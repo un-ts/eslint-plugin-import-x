@@ -16,6 +16,7 @@ export default {
     'import-x/no-named-as-default': 'warn',
     'import-x/no-named-as-default-member': 'warn',
     'import-x/no-duplicates': 'warn',
+    'import-x/no-self-import': 'warn',
   },
 
   // need all these for parsing dependencies (even if _your_ code doesn't need
