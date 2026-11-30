@@ -122,9 +122,17 @@ export default createRule<[Options?], MessageId>({
               (importer.specifiers.length > 0 &&
                 importer.specifiers.every(
                   s => 'importKind' in s && s.importKind === 'type',
-                ))))
+                )))) ||
+          // export type { Foo } from './foo', export type * from './foo'
+          ((importer.type === 'ExportNamedDeclaration' ||
+            importer.type === 'ExportAllDeclaration') &&
+            importer.exportKind === 'type') ||
+          // export { type Foo } from './foo'
+          (importer.type === 'ExportNamedDeclaration' &&
+            importer.specifiers.length > 0 &&
+            importer.specifiers.every(s => s.exportKind === 'type'))
         ) {
-          return // ignore type imports
+          return // ignore type imports and re-exports
         }
 
         const imported = ModuleInfo.get(sourceNode.value, context)

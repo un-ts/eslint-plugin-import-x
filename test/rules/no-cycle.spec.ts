@@ -78,6 +78,19 @@ ruleTester.run('no-cycle', rule, {
     tValid({
       code: `import type FooType = require("./es6/depth-one")`,
     }),
+    // so are type-only re-exports
+    tValid({
+      code: `export type { FooType } from "./es6/depth-one"`,
+    }),
+    tValid({
+      code: `export { type FooType, type BarType } from "./es6/depth-one"`,
+    }),
+    tValid({
+      code: `export type * from "./es6/depth-one"`,
+    }),
+    tValid({
+      code: `export type * as types from "./es6/depth-one"`,
+    }),
     tValid({
       code: `function bar(){ return import("./es6/depth-one"); } // #2265 1`,
       options: [{ allowUnsafeDynamicCyclicDependency: true }],
@@ -119,6 +132,14 @@ ruleTester.run('no-cycle', rule, {
     // a value import-equals declaration still closes the cycle
     tInvalid({
       code: 'import depthOne = require("./es6/depth-one")',
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'export { type FooType, foo } from "./es6/depth-one"',
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'export * from "./es6/depth-one"',
       errors: [{ messageId: 'cycle' }],
     }),
     tInvalid({
