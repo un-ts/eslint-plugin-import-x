@@ -20,6 +20,13 @@ function isPossibleDirective(node: TSESTree.ProgramStatement) {
   )
 }
 
+// `eslint-mdx` with `remark-frontmatter` parses front matter into a node that
+// always comes first, before any code
+function isFrontMatter(node: TSESTree.ProgramStatement) {
+  const type: string = node.type
+  return type === 'MDYaml' || type === 'MDToml'
+}
+
 // `@dec() export class A {}` starts at `export`, after its decorators
 function getStartWithDecorators(node: TSESTree.ProgramStatement) {
   const declaration =
@@ -86,7 +93,10 @@ export default createRule<[Options?], MessageId>({
         let lastSortNodesIndex = 0
 
         for (const [index, node] of body.entries()) {
-          if (!anyExpressions && isPossibleDirective(node)) {
+          if (
+            !anyExpressions &&
+            (isPossibleDirective(node) || isFrontMatter(node))
+          ) {
             lastDirective = node
             continue
           }
@@ -181,7 +191,8 @@ export default createRule<[Options?], MessageId>({
                   ] as const
 
                   // Directives such as `'use client'` only work at the very top,
-                  // so imports moved up go after them
+                  // and front matter must stay first, so imports moved up go
+                  // after them
                   const insertAfterNode = lastLegalImp ?? lastDirective
 
                   // Without a semicolon only a line break ends an import, so one
