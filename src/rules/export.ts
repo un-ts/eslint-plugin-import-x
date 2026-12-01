@@ -187,18 +187,19 @@ function isTypescriptNamespaceMerging(nodes: Set<TSESTree.Node>) {
   const implementations = noNamespaceNodes.filter(
     node => node.parent!.type === 'FunctionDeclaration',
   ).length
+  // a namespace merges with overloads and at most one implementation
+  const functionMerges =
+    implementations <= 1 &&
+    ((types.size === 2 &&
+      (types.has('FunctionDeclaration') || types.has('TSDeclareFunction'))) ||
+      (types.size === 3 &&
+        types.has('FunctionDeclaration') &&
+        types.has('TSDeclareFunction')))
 
   return (
     types.has('TSModuleDeclaration') &&
     (types.size === 1 ||
-      // Merging with functions
-      (implementations <= 1 &&
-        ((types.size === 2 &&
-          (types.has('FunctionDeclaration') ||
-            types.has('TSDeclareFunction'))) ||
-          (types.size === 3 &&
-            types.has('FunctionDeclaration') &&
-            types.has('TSDeclareFunction')))) ||
+      functionMerges ||
       // Merging with classes or enums
       (types.size === 2 &&
         (types.has('ClassDeclaration') || types.has('TSEnumDeclaration')) &&
@@ -405,7 +406,7 @@ export default createRule<[], MessageId>({
             // `namespace B.C {}` declares `B` in this scope
             id.type === AST_NODE_TYPES.TSQualifiedName
               ? namespaceName(id).split('/')[0]
-              : (id as TSESTree.Identifier).name,
+              : namespaceName(id),
             id,
             parent,
             declarationKind(node.declaration) === 'type' || isTypeVariableDecl,

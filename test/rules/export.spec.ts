@@ -1034,6 +1034,14 @@ describe('TypeScript', () => {
         `,
         ...parserConfig,
       }),
+      // so do default interfaces, whatever their names
+      tValid({
+        code: `
+          export default interface A { a: string }
+          export default interface B { b: string }
+        `,
+        ...parserConfig,
+      }),
       // an unexported child namespace is local to its block
       tValid({
         code: `
