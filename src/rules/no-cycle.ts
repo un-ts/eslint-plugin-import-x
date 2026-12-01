@@ -14,6 +14,7 @@ import {
 export interface Options extends ModuleOptions {
   allowUnsafeDynamicCyclicDependency?: boolean
   ignoreExternal?: boolean
+  includeTypes?: boolean
   maxDepth?: number | '∞'
 }
 
@@ -65,6 +66,12 @@ export default createRule<[Options?], MessageId>({
           type: 'boolean',
           default: false,
         },
+        includeTypes: {
+          description:
+            'also report cycles through type-only imports and exports',
+          type: 'boolean',
+          default: false,
+        },
       }),
     ],
     messages: {
@@ -110,27 +117,28 @@ export default createRule<[Options?], MessageId>({
         }
 
         if (
+          !options.includeTypes &&
           // import type x = require('./foo')
-          (importer.type === 'TSImportEqualsDeclaration' &&
+          ((importer.type === 'TSImportEqualsDeclaration' &&
             importer.importKind === 'type') ||
-          (importer.type === 'ImportDeclaration' &&
-            // import type { Foo } (TS and Flow)
-            (importer.importKind === 'type' ||
-              // import { type Foo } (Flow)
-              // `import './foo'` and `import {} from './foo'` have no
-              // specifiers: they are side-effect imports, not type imports
-              (importer.specifiers.length > 0 &&
-                importer.specifiers.every(
-                  s => 'importKind' in s && s.importKind === 'type',
-                )))) ||
-          // export type { Foo } from './foo', export type * from './foo'
-          ((importer.type === 'ExportNamedDeclaration' ||
-            importer.type === 'ExportAllDeclaration') &&
-            importer.exportKind === 'type') ||
-          // export { type Foo } from './foo'
-          (importer.type === 'ExportNamedDeclaration' &&
-            importer.specifiers.length > 0 &&
-            importer.specifiers.every(s => s.exportKind === 'type'))
+            (importer.type === 'ImportDeclaration' &&
+              // import type { Foo } (TS and Flow)
+              (importer.importKind === 'type' ||
+                // import { type Foo } (Flow)
+                // `import './foo'` and `import {} from './foo'` have no
+                // specifiers: they are side-effect imports, not type imports
+                (importer.specifiers.length > 0 &&
+                  importer.specifiers.every(
+                    s => 'importKind' in s && s.importKind === 'type',
+                  )))) ||
+            // export type { Foo } from './foo', export type * from './foo'
+            ((importer.type === 'ExportNamedDeclaration' ||
+              importer.type === 'ExportAllDeclaration') &&
+              importer.exportKind === 'type') ||
+            // export { type Foo } from './foo'
+            (importer.type === 'ExportNamedDeclaration' &&
+              importer.specifiers.length > 0 &&
+              importer.specifiers.every(s => s.exportKind === 'type')))
         ) {
           return // ignore type imports and re-exports
         }
@@ -173,7 +181,7 @@ export default createRule<[Options?], MessageId>({
               ({ source, isOnlyImportingTypes, dynamic }) =>
                 !ignoreModule(source.value as string) &&
                 // Ignore only type imports
-                !isOnlyImportingTypes &&
+                (options.includeTypes || !isOnlyImportingTypes) &&
                 /**
                  * If cyclic dependency is allowed via dynamic import, drop
                  * only the dynamic declarations for this path rather than the

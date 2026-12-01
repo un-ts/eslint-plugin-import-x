@@ -24,7 +24,7 @@ import { b } from './dep-b.js' // reported: Dependency cycle detected.
 This rule does _not_ detect imports that resolve directly to the linted module;
 for that, see [`no-self-import`].
 
-This rule ignores type-only imports and re-exports in Flow and TypeScript syntax (`import type`, `import typeof` and `export type ... from`), which have no runtime effect.
+This rule ignores type-only imports and re-exports in Flow and TypeScript syntax (`import type`, `import typeof` and `export type ... from`), which have no runtime effect, unless the [`includeTypes`](#includetypes) option is set.
 
 ## Rule Details
 
@@ -101,6 +101,30 @@ export function getBar() {
 ```
 
 > Cyclic dependency are **always** a dangerous anti-pattern as discussed extensively in [#2265](https://github.com/import-js/eslint-plugin-import/issues/2265). Please be extra careful about using this option.
+
+#### `includeTypes`
+
+Type-only imports and re-exports are ignored by default. Set `includeTypes` to `true` to report cycles through them too, if you want to keep types free of cycles as well:
+
+```ts
+/*eslint import-x/no-cycle: [2, { includeTypes: true }]*/
+
+// dep-b.ts
+import type { A } from './dep-a.js'
+
+export interface B {
+  a: A
+}
+```
+
+```ts
+// dep-a.ts
+import type { B } from './dep-b.js' // reported: Dependency cycle detected.
+
+export interface A {
+  b: B
+}
+```
 
 ## When Not To Use It
 

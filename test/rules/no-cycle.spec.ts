@@ -142,6 +142,47 @@ ruleTester.run('no-cycle', rule, {
       code: 'export * from "./es6/depth-one"',
       errors: [{ messageId: 'cycle' }],
     }),
+    // `includeTypes` follows type-only imports and re-exports too
+    tInvalid({
+      code: 'import type { FooType } from "./es6/depth-one"',
+      options: [{ includeTypes: true }],
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'import type FooType = require("./es6/depth-one")',
+      options: [{ includeTypes: true }],
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'export type { FooType } from "./es6/depth-one"',
+      options: [{ includeTypes: true }],
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'export type * from "./es6/depth-one"',
+      options: [{ includeTypes: true }],
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'import { bar } from "./flow-types-only-importing-type"',
+      options: [{ includeTypes: true }],
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'import { bar } from "./flow-typeof"',
+      options: [{ includeTypes: true }],
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ messageId: 'cycle' }],
+    }),
+    tInvalid({
+      code: 'import { bar } from "./flow-types"',
+      options: [{ includeTypes: true }],
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [
+        createCycleSourceError('./flow-types-depth-two:3=>./es6/depth-one:1'),
+      ],
+    }),
     tInvalid({
       code: 'import { bar } from "./flow-types-some-type-imports"',
       languageOptions: { parser: require(parsers.BABEL) },
