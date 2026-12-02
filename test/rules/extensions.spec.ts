@@ -1655,6 +1655,14 @@ describe('TypeScript', () => {
         settings: { 'import-x/resolver': { typescript: true } },
         options: [{ js: 'never', jsx: 'always', json: 'always' }],
       }),
+      tValid({
+        code: 'import { Foo } from "./extensions-inference/mts/types";',
+        filename: testFilePath('./foo.ts'),
+        settings: {
+          'import-x/resolver': { typescript: { extensions: ['.d.mts'] } },
+        },
+        options: [{ mjs: 'always' }],
+      }),
 
       // pathGroupOverrides: no patterns match good bespoke specifiers
       tValid({
@@ -1775,6 +1783,35 @@ describe('TypeScript', () => {
                   fixedImportPath: './dist-import/index.js',
                 },
                 output: 'import { foo } from "./dist-import/index.js";',
+              },
+            ],
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import { foo } from "./extensions-inference/mts/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: {
+          'import-x/resolver': { typescript: { extensions: ['.d.mts'] } },
+        },
+        options: [{ mjs: 'always' }],
+        errors: [
+          {
+            messageId: 'missingKnown',
+            data: {
+              extension: 'mjs',
+              importPath: './extensions-inference/mts/index',
+            },
+            suggestions: [
+              {
+                messageId: 'addMissing',
+                data: {
+                  extension: 'mjs',
+                  importPath: './extensions-inference/mts/index',
+                  fixedImportPath: './extensions-inference/mts/index.mjs',
+                },
+                output:
+                  'import { foo } from "./extensions-inference/mts/index.mjs";',
               },
             ],
           },
