@@ -1,8 +1,7 @@
 import fs from 'node:fs'
 
-import * as tsParser from '@typescript-eslint/parser'
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { TSESLint } from '@typescript-eslint/utils'
 
 import { createRuleTestCaseFunctions, parsers, testFilePath } from '../utils.js'
 
@@ -253,25 +252,13 @@ describe('TypeScript', () => {
 })
 
 describe('MDX front matter', () => {
-  // `eslint-mdx` with `remark-frontmatter` puts front matter first in the body
-  const frontMatterParser = {
-    parseForESLint(code: string, options?: tsParser.ParserOptions) {
-      const frontMatter = /^---\n[\s\S]*?\n---/.exec(code)![0]
-      const result = tsParser.parseForESLint(
-        frontMatter.replaceAll(/[^\n]/g, ' ') + code.slice(frontMatter.length),
-        options,
-      )
-      const lines = frontMatter.split('\n')
-      result.ast.body.unshift({
-        type: 'MDYaml',
-        value: lines.slice(1, -1).join('\n'),
-        range: [0, frontMatter.length],
-        loc: {
-          start: { line: 1, column: 0 },
-          end: { line: lines.length, column: 3 },
-        },
-      } as unknown as TSESTree.ProgramStatement)
-      return result
+  const mdxConfig = {
+    filename: testFilePath('front-matter/example.mdx'),
+    languageOptions: {
+      parser: cjsRequire<TSESLint.Parser.LooseParserModule>('eslint-mdx'),
+      parserOptions: {
+        remarkConfigPath: testFilePath('front-matter/.remarkrc.json'),
+      },
     },
   }
 
@@ -279,16 +266,20 @@ describe('MDX front matter', () => {
     valid: [
       tValid({
         code: "---\ntitle: Example\n---\n\nimport path from 'node:path'\n",
-        languageOptions: { parser: frontMatterParser },
+        ...mdxConfig,
+      }),
+      tValid({
+        code: "+++\ntitle = 'Example'\n+++\n\nimport path from 'node:path'\n",
+        ...mdxConfig,
       }),
     ],
     invalid: [
       tInvalid({
-        code: "---\ntitle: Example\n---\n\nfoo()\nimport path from 'node:path'\n",
-        languageOptions: { parser: frontMatterParser },
+        code: "---\ntitle: Example\n---\n\nexport const a = 1\n\nimport path from 'node:path'\n",
+        ...mdxConfig,
         errors: [{ messageId: 'order' }],
         output:
-          "---\ntitle: Example\n---\nimport path from 'node:path'\n\nfoo()\n",
+          "---\ntitle: Example\n---\nimport path from 'node:path'\n\nexport const a = 1\n",
       }),
     ],
   })
