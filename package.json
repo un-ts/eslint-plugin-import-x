@@ -177,6 +177,7 @@
   },
   "resolutions": {
     "@typescript-eslint/utils": "^8.56.0",
+    "eslint-import-context": "^0.2.2",
     "minimatch@npm:10.0.1": "^11.0.8",
     "minimatch@npm:^10.2.1": "^11.0.8"
   },
