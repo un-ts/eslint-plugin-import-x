@@ -21,6 +21,8 @@ import {
 
 const dtsRe = /\.d\.[cm]?ts$/
 
+const runtimeExtensions = ['js', 'jsx', 'mjs', 'cjs'] as const
+
 const modifierValues = ['always', 'ignorePackages', 'never'] as const
 
 const modifierSchema = {
@@ -588,7 +590,7 @@ export default createRule<Options, MessageId>({
             !inference.extension &&
             !(
               resolvedToDts &&
-              ['js', 'jsx', 'mjs', 'cjs'].some(candidate =>
+              runtimeExtensions.some(candidate =>
                 hasRuntimeFile(resolvedPath, candidate),
               )
             )

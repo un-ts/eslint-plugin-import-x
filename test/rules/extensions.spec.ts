@@ -41,6 +41,27 @@ const conflictResolverSettings = {
   ],
 }
 
+const dtsRuntimeSiblingResolverSettings = {
+  'import-x/resolver-next': [
+    {
+      name: 'dts-runtime-sibling',
+      interfaceVersion: 3 as const,
+      resolve(modulePath: string) {
+        if (
+          modulePath === './dist-import/index' ||
+          modulePath === './dist-import/index.js'
+        ) {
+          return {
+            found: true,
+            path: testFilePath('dist-import/index.d.ts'),
+          }
+        }
+        return { found: false }
+      },
+    },
+  ],
+}
+
 ruleTester.run('extensions', rule, {
   valid: [
     tValid({ code: 'import a from "@/a"' }),
@@ -814,31 +835,6 @@ ruleTester.run('extensions', rule, {
           data: { importPath: '@name/pkg/test' },
           line: 1,
           column: 19,
-        },
-      ],
-    }),
-
-    tInvalid({
-      // #658: a declaration file with a runtime sibling carries that runtime
-      // extension, so the missing extension is real
-      code: 'import { foo } from "./dist-import/index";',
-      settings: {
-        'import-x/resolver-next': [
-          {
-            interfaceVersion: 3,
-            name: 'extensionless-dts',
-            resolve: (modulePath: string) =>
-              modulePath === './dist-import/index'
-                ? { found: true, path: testFilePath('dist-import/index.d.ts') }
-                : { found: false },
-          },
-        ],
-      },
-      options: ['always'],
-      errors: [
-        {
-          messageId: 'missing',
-          data: { importPath: './dist-import/index' },
         },
       ],
     }),
@@ -2057,22 +2053,7 @@ describe('TypeScript', () => {
         // extension carried by that sibling
         code: 'import { foo } from "./dist-import/index";',
         filename: testFilePath('./foo.ts'),
-        settings: {
-          'import-x/resolver-next': [
-            {
-              interfaceVersion: 3,
-              name: 'dts-runtime-sibling',
-              resolve: (modulePath: string) =>
-                modulePath === './dist-import/index' ||
-                modulePath === './dist-import/index.js'
-                  ? {
-                      found: true,
-                      path: testFilePath('dist-import/index.d.ts'),
-                    }
-                  : { found: false },
-            },
-          ],
-        },
+        settings: dtsRuntimeSiblingResolverSettings,
         options: ['always'],
         errors: [
           {
@@ -2084,22 +2065,7 @@ describe('TypeScript', () => {
       tInvalid({
         code: 'import { foo } from "./dist-import/index";',
         filename: testFilePath('./foo.ts'),
-        settings: {
-          'import-x/resolver-next': [
-            {
-              interfaceVersion: 3,
-              name: 'dts-runtime-sibling',
-              resolve: (modulePath: string) =>
-                modulePath === './dist-import/index' ||
-                modulePath === './dist-import/index.js'
-                  ? {
-                      found: true,
-                      path: testFilePath('dist-import/index.d.ts'),
-                    }
-                  : { found: false },
-            },
-          ],
-        },
+        settings: dtsRuntimeSiblingResolverSettings,
         options: ['always', { pattern: { js: 'always' }, fix: true }],
         errors: [
           {
