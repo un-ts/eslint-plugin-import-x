@@ -61,10 +61,10 @@ jobs:
           yarn add -D eslint@${{ matrix.eslint }} eslint-plugin-unicorn@56
           yarn --no-immutable
 
-      - name: Install old rolldown
-        if: ${{ matrix.node == 18 }}
+      - name: Use legacy build toolchain on Node.js < 22
+        if: ${{ matrix.node < 22 }}
         run: |
-          yarn add -D rolldown@1.0.0-beta.43
+          yarn add -D tsdown@0.13.4 rolldown@1.0.0-beta.43
           yarn --no-immutable
 
       - name: Install Dependencies
