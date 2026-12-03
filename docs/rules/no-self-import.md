@@ -1,5 +1,7 @@
 # import-x/no-self-import
 
+⚠️ This rule _warns_ in the following configs: ☑️ `flat/recommended`, ☑️ `recommended`.
+
 <!-- end auto-generated rule header -->
 
 Forbid a module from importing itself. This can sometimes happen during refactoring.
