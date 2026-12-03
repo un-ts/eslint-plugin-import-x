@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
+import type { TSESLint } from '@typescript-eslint/utils'
 
 import { createRuleTestCaseFunctions, parsers, testFilePath } from '../utils.js'
 
@@ -245,6 +246,40 @@ describe('TypeScript', () => {
         options: ['absolute-first'],
         ...parserConfig,
         errors: [{ messageId: 'absolute' }],
+      }),
+    ],
+  })
+})
+
+describe('MDX front matter', () => {
+  const mdxConfig = {
+    filename: testFilePath('front-matter/example.mdx'),
+    languageOptions: {
+      parser: cjsRequire<TSESLint.Parser.LooseParserModule>('eslint-mdx'),
+      parserOptions: {
+        remarkConfigPath: testFilePath('front-matter/.remarkrc.json'),
+      },
+    },
+  }
+
+  ruleTester.run('first', rule, {
+    valid: [
+      tValid({
+        code: "---\ntitle: Example\n---\n\nimport path from 'node:path'\n",
+        ...mdxConfig,
+      }),
+      tValid({
+        code: "+++\ntitle = 'Example'\n+++\n\nimport path from 'node:path'\n",
+        ...mdxConfig,
+      }),
+    ],
+    invalid: [
+      tInvalid({
+        code: "---\ntitle: Example\n---\n\nexport const a = 1\n\nimport path from 'node:path'\n",
+        ...mdxConfig,
+        errors: [{ messageId: 'order' }],
+        output:
+          "---\ntitle: Example\n---\nimport path from 'node:path'\n\nexport const a = 1\n",
       }),
     ],
   })

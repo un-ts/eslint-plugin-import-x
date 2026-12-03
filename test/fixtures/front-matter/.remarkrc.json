@@ -1,0 +1,11 @@
+{
+  "plugins": [
+    [
+      "remark-frontmatter",
+      [
+        "yaml",
+        "toml"
+      ]
+    ]
+  ]
+}
