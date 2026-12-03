@@ -574,14 +574,20 @@ export default createRule<Options, MessageId>({
                   candidate =>
                     resolve(appendExtension(importPath, candidate), context),
                 )
-          // For a declaration file this branch is only reached when the import
-          // path itself has no extension (its extension would be authoritative
-          // otherwise). Such an import has no runtime extension to enforce when
-          // no required candidate resolves to a runtime file: the declaration
-          // is not the runtime target (#658). Without this, the empty extension
-          // falls back to the default modifier and reports that the extension
-          // cannot be determined.
-          if (resolvedToDts && !inference.ambiguous && !inference.extension) {
+          // A resolved target with no extension has no runtime extension to
+          // carry when inference found no required candidate with a runtime
+          // file (#658). For a declaration file this branch is only reached
+          // when the import path has no extension (its extension would be
+          // authoritative otherwise); for a plain extensionless file the same
+          // applies. Without this, the empty extension falls back to the
+          // default modifier and reports that the extension cannot be
+          // determined, but there is no extension to add.
+          if (
+            resolvedPath &&
+            !extension &&
+            !inference.ambiguous &&
+            !inference.extension
+          ) {
             return
           }
           extension = inference.extension

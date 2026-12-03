@@ -1673,6 +1673,27 @@ describe('TypeScript', () => {
         settings: { 'import-x/resolver': { typescript: true } },
         options: ['ignorePackages', { ts: 'never', tsx: 'never' }],
       }),
+      // #658: a resolved target with no extension has no extension to add
+      tValid({
+        code: 'import tool from "./extensions-inference/tool";',
+        filename: testFilePath('./foo.ts'),
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'extensionless',
+              resolve: (modulePath: string) =>
+                modulePath === './extensions-inference/tool'
+                  ? {
+                      found: true,
+                      path: testFilePath('extensions-inference/tool'),
+                    }
+                  : { found: false },
+            },
+          ],
+        },
+        options: ['always'],
+      }),
 
       // pathGroupOverrides: no patterns match good bespoke specifiers
       tValid({
