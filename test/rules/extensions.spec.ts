@@ -2053,6 +2053,64 @@ describe('TypeScript', () => {
       }),
 
       tInvalid({
+        // #658: a declaration file with a runtime sibling still misses the
+        // extension carried by that sibling
+        code: 'import { foo } from "./dist-import/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'dts-runtime-sibling',
+              resolve: (modulePath: string) =>
+                modulePath === './dist-import/index' ||
+                modulePath === './dist-import/index.js'
+                  ? {
+                      found: true,
+                      path: testFilePath('dist-import/index.d.ts'),
+                    }
+                  : { found: false },
+            },
+          ],
+        },
+        options: ['always'],
+        errors: [
+          {
+            messageId: 'missing',
+            data: { importPath: './dist-import/index' },
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import { foo } from "./dist-import/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'dts-runtime-sibling',
+              resolve: (modulePath: string) =>
+                modulePath === './dist-import/index' ||
+                modulePath === './dist-import/index.js'
+                  ? {
+                      found: true,
+                      path: testFilePath('dist-import/index.d.ts'),
+                    }
+                  : { found: false },
+            },
+          ],
+        },
+        options: ['always', { pattern: { js: 'always' }, fix: true }],
+        errors: [
+          {
+            messageId: 'missingKnown',
+            data: { extension: 'js', importPath: './dist-import/index' },
+          },
+        ],
+        output: 'import { foo } from "./dist-import/index.js";',
+      }),
+
+      tInvalid({
         name: 'extensions should infer an extension when the resolver maps it to another extension',
         code: 'import alias from "./extensions-inference/alias"',
         options: ['always', { pattern: { js: 'always' }, fix: true }],
