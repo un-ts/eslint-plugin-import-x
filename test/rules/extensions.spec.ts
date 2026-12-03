@@ -41,6 +41,27 @@ const conflictResolverSettings = {
   ],
 }
 
+const dtsRuntimeSiblingResolverSettings = {
+  'import-x/resolver-next': [
+    {
+      name: 'dts-runtime-sibling',
+      interfaceVersion: 3 as const,
+      resolve(modulePath: string) {
+        if (
+          modulePath === './dist-import/index' ||
+          modulePath === './dist-import/index.js'
+        ) {
+          return {
+            found: true,
+            path: testFilePath('dist-import/index.d.ts'),
+          }
+        }
+        return { found: false }
+      },
+    },
+  ],
+}
+
 ruleTester.run('extensions', rule, {
   valid: [
     tValid({ code: 'import a from "@/a"' }),
@@ -1664,6 +1685,37 @@ describe('TypeScript', () => {
         options: [{ mjs: 'always' }],
       }),
 
+      // #658: an extensionless import of a declaration file with no runtime
+      // file next to it has no extension to enforce, even when the default
+      // modifier would require one
+      tValid({
+        code: 'import { Foo } from "./extensions-inference/types";',
+        filename: testFilePath('./foo.ts'),
+        settings: { 'import-x/resolver': { typescript: true } },
+        options: ['ignorePackages', { ts: 'never', tsx: 'never' }],
+      }),
+      // #658: a resolved target with no extension has no extension to add
+      tValid({
+        code: 'import tool from "./extensions-inference/tool";',
+        filename: testFilePath('./foo.ts'),
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'extensionless',
+              resolve: (modulePath: string) =>
+                modulePath === './extensions-inference/tool'
+                  ? {
+                      found: true,
+                      path: testFilePath('extensions-inference/tool'),
+                    }
+                  : { found: false },
+            },
+          ],
+        },
+        options: ['always'],
+      }),
+
       // pathGroupOverrides: no patterns match good bespoke specifiers
       tValid({
         code: `
@@ -1994,6 +2046,34 @@ describe('TypeScript', () => {
           },
         ],
         output: 'import types from "./extensions-inference/types.d.ts"',
+      }),
+
+      tInvalid({
+        // #658: a declaration file with a runtime sibling still misses the
+        // extension carried by that sibling
+        code: 'import { foo } from "./dist-import/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: dtsRuntimeSiblingResolverSettings,
+        options: ['always'],
+        errors: [
+          {
+            messageId: 'missing',
+            data: { importPath: './dist-import/index' },
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import { foo } from "./dist-import/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: dtsRuntimeSiblingResolverSettings,
+        options: ['always', { pattern: { js: 'always' }, fix: true }],
+        errors: [
+          {
+            messageId: 'missingKnown',
+            data: { extension: 'js', importPath: './dist-import/index' },
+          },
+        ],
+        output: 'import { foo } from "./dist-import/index.js";',
       }),
 
       tInvalid({

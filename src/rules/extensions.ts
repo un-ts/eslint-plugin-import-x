@@ -21,6 +21,8 @@ import {
 
 const dtsRe = /\.d\.[cm]?ts$/
 
+const runtimeExtensions = ['js', 'jsx', 'mjs', 'cjs'] as const
+
 const modifierValues = ['always', 'ignorePackages', 'never'] as const
 
 const modifierSchema = {
@@ -574,6 +576,27 @@ export default createRule<Options, MessageId>({
                   candidate =>
                     resolve(appendExtension(importPath, candidate), context),
                 )
+          // A resolved target with no extension has no runtime extension to
+          // carry when inference found no required candidate with a runtime
+          // file (#658). For a declaration file this branch is only reached
+          // when the import path has no extension (its extension would be
+          // authoritative otherwise); for a plain extensionless file the same
+          // applies. A declaration file still needs an extension when a
+          // runtime sibling exists, since that sibling carries it.
+          if (
+            resolvedPath &&
+            !extension &&
+            !inference.ambiguous &&
+            !inference.extension &&
+            !(
+              resolvedToDts &&
+              runtimeExtensions.some(candidate =>
+                hasRuntimeFile(resolvedPath, candidate),
+              )
+            )
+          ) {
+            return
+          }
           extension = inference.extension
           const extensionRequired = isUseOfExtensionRequired(
             extension,
