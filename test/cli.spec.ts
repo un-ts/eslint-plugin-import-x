@@ -26,7 +26,6 @@ import importPlugin from 'eslint-plugin-import-x'
           },
         },
         plugins: {
-          // @ts-expect-error - incompatible types
           'eslint-plugin-import-x': importPlugin,
         },
       })
@@ -42,7 +41,6 @@ import importPlugin from 'eslint-plugin-import-x'
         overrideConfigFile: 'fixtures/just-json-files/.eslintrc.json',
         ignore: false,
         plugins: {
-          // @ts-expect-error - incompatible types
           'eslint-plugin-import-x': importPlugin,
         },
       })
