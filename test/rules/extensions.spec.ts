@@ -818,6 +818,31 @@ ruleTester.run('extensions', rule, {
       ],
     }),
 
+    tInvalid({
+      // #658: a declaration file with a runtime sibling carries that runtime
+      // extension, so the missing extension is real
+      code: 'import { foo } from "./dist-import/index";',
+      settings: {
+        'import-x/resolver-next': [
+          {
+            interfaceVersion: 3,
+            name: 'extensionless-dts',
+            resolve: (modulePath: string) =>
+              modulePath === './dist-import/index'
+                ? { found: true, path: testFilePath('dist-import/index.d.ts') }
+                : { found: false },
+          },
+        ],
+      },
+      options: ['always'],
+      errors: [
+        {
+          messageId: 'missing',
+          data: { importPath: './dist-import/index' },
+        },
+      ],
+    }),
+
     // Node.js subpath imports (#437)
     tInvalid({
       code: 'import { helper } from "#utils/helper"',

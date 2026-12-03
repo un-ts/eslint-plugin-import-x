@@ -579,14 +579,19 @@ export default createRule<Options, MessageId>({
           // file (#658). For a declaration file this branch is only reached
           // when the import path has no extension (its extension would be
           // authoritative otherwise); for a plain extensionless file the same
-          // applies. Without this, the empty extension falls back to the
-          // default modifier and reports that the extension cannot be
-          // determined, but there is no extension to add.
+          // applies. A declaration file still needs an extension when a
+          // runtime sibling exists, since that sibling carries it.
           if (
             resolvedPath &&
             !extension &&
             !inference.ambiguous &&
-            !inference.extension
+            !inference.extension &&
+            !(
+              resolvedToDts &&
+              ['js', 'jsx', 'mjs', 'cjs'].some(candidate =>
+                hasRuntimeFile(resolvedPath, candidate),
+              )
+            )
           ) {
             return
           }
