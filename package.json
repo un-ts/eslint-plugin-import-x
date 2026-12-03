@@ -85,7 +85,7 @@
     "comment-parser": "^1.4.1",
     "debug": "^4.4.1",
     "es-module-lexer": "^3.0.3",
-    "eslint-import-context": "^0.1.9",
+    "eslint-import-context": "^0.2.2",
     "is-glob": "^4.0.3",
     "minimatch": "^9.0.3 || ^10.1.2 || ^11.0.8",
     "semver": "^7.7.2",
