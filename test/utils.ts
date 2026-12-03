@@ -8,9 +8,9 @@ import type {
   RunTests as TSESLintRunTests,
 } from '@typescript-eslint/rule-tester'
 import type { TSESLint } from '@typescript-eslint/utils'
-import eslintPkg from 'eslint/package.json'
+import eslintPkg from 'eslint/package.json' with { type: 'json' }
 import * as semver from 'semver'
-import typescriptPkg from 'typescript/package.json'
+import typescriptPkg from 'typescript/package.json' with { type: 'json' }
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
 import type { PluginSettings, RuleContext } from 'eslint-plugin-import-x'

@@ -47,7 +47,7 @@
   "scripts": {
     "build": "run-p 'build:*'",
     "build:tsc": "tsc -p src",
-    "build:tsdown": "tsdown --no-clean -d lib -f cjs src/index.ts",
+    "build:tsdown": "tsdown",
     "clean": "premove coverage lib context/lib .eslintcache",
     "format": "prettier --write .",
     "lint": "run-p 'lint:*'",
@@ -170,7 +170,7 @@
     "simple-git-hooks": "^2.13.0",
     "tinyexec": "^1.0.1",
     "ts-node": "^10.9.2",
-    "tsdown": "^0.12.9",
+    "tsdown": "^0.23.8",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.0",
     "yarn-berry-deduplicate": "^6.1.3"
@@ -195,5 +195,17 @@
     "# interfere with unit test and fail it for some reason.",
     "# test/fixtures",
     "CHANGELOG.md"
-  ]
+  ],
+  "tsdown": {
+    "clean": false,
+    "deps": {
+      "onlyBundle": false
+    },
+    "entry": "src/index.ts",
+    "format": "cjs",
+    "outDir": "lib",
+    "outputOptions": {
+      "exports": "named"
+    }
+  }
 }

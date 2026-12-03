@@ -1,14 +1,16 @@
 {
-  "extends": "@1stg/tsconfig/node16",
+  "extends": "@1stg/tsconfig/nodenext",
   "compilerOptions": {
     "lib": ["ES2022"],
-    "verbatimModuleSyntax": false,
-    "rootDir": ".",
     "paths": {
       "eslint-plugin-import-x": ["./src/index.ts"],
       "eslint-plugin-import-x/*": ["./src/*.ts"],
       "eslint-plugin-import-x/package.json": ["./package.json"]
-    }
+    },
+    "rootDir": ".",
+    "target": "ES2021",
+    "types": ["jest", "node"],
+    "verbatimModuleSyntax": false
   },
   "exclude": ["test/fixtures", "lib"]
 }

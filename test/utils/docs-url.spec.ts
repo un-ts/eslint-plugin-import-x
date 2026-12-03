@@ -1,4 +1,4 @@
-import pkg from 'eslint-plugin-import-x/package.json'
+import pkg from 'eslint-plugin-import-x/package.json' with { type: 'json' }
 import { docsUrl } from 'eslint-plugin-import-x/utils'
 
 describe('docsUrl', () => {
