@@ -47,7 +47,7 @@
   "scripts": {
     "build": "run-p 'build:*'",
     "build:tsc": "tsc -p src",
-    "build:tsdown": "tsdown --no-clean -d lib -f cjs src/index.ts",
+    "build:tsdown": "tsdown",
     "clean": "premove coverage lib context/lib .eslintcache",
     "format": "prettier --write .",
     "lint": "run-p 'lint:*'",
@@ -197,9 +197,13 @@
     "CHANGELOG.md"
   ],
   "tsdown": {
+    "clean": false,
     "deps": {
       "onlyBundle": false
     },
+    "entry": "src/index.ts",
+    "format": "cjs",
+    "outDir": "lib",
     "outputOptions": {
       "exports": "named"
     }
