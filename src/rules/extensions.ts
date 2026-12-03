@@ -574,6 +574,19 @@ export default createRule<Options, MessageId>({
                   candidate =>
                     resolve(appendExtension(importPath, candidate), context),
                 )
+          // An extensionless import that resolves to a declaration file has no
+          // runtime extension to enforce when no required candidate resolves to
+          // a runtime file: the declaration is not the runtime target (#658).
+          // Without this, the empty extension falls back to the default
+          // modifier and reports that the extension cannot be determined.
+          if (
+            resolvedToDts &&
+            !extension &&
+            !inference.ambiguous &&
+            !inference.extension
+          ) {
+            return
+          }
           extension = inference.extension
           const extensionRequired = isUseOfExtensionRequired(
             extension,

@@ -1664,6 +1664,16 @@ describe('TypeScript', () => {
         options: [{ mjs: 'always' }],
       }),
 
+      // #658: an extensionless import of a declaration file with no runtime
+      // file next to it has no extension to enforce, even when the default
+      // modifier would require one
+      tValid({
+        code: 'import { Foo } from "./extensions-inference/types";',
+        filename: testFilePath('./foo.ts'),
+        settings: { 'import-x/resolver': { typescript: true } },
+        options: ['ignorePackages', { ts: 'never', tsx: 'never' }],
+      }),
+
       // pathGroupOverrides: no patterns match good bespoke specifiers
       tValid({
         code: `
