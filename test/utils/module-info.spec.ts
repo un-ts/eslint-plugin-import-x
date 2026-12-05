@@ -845,6 +845,8 @@ describe('ModuleInfo', () => {
       ['deep-es7/b.js', true],
       ['cycles/typescript-depth-one-side-effect.ts', true],
       ['cycles/typescript-depth-one-commented-side-effect.ts', true],
+      ['typescript-export-after-block-comment.ts', true],
+      ['typescript-export-after-closing-brace.ts', true],
       ['common.js', false],
     ] as const
 
