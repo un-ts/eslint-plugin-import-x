@@ -112,7 +112,7 @@ export default createRule<[Options?], MessageId>({
           hasCJSExportReference &&
           !isEntryPoint &&
           !options.exceptions?.some(glob =>
-            minimatch(filename, glob, { nocomment: true }),
+            minimatch(filename, glob, { dot: true, nocomment: true }),
           ) &&
           !isImportBinding
         ) {

@@ -422,11 +422,15 @@ function testConfig(
   // Array of globs.
   return config.some(
     c =>
-      minimatch(filename, c) ||
+      minimatch(filename, c, { dot: true }) ||
       minimatch(filename, path.resolve(context.cwd, c), {
+        dot: true,
         windowsPathsNoEscape: true,
       }) ||
-      minimatch(filename, path.resolve(c), { windowsPathsNoEscape: true }),
+      minimatch(filename, path.resolve(c), {
+        dot: true,
+        windowsPathsNoEscape: true,
+      }),
   )
 }
 

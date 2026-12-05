@@ -141,6 +141,12 @@ ruleTester.run('no-extraneous-dependencies', rule, {
       options: [{ devDependencies: ['*.test.js', '*.spec.js'] }],
       filename: path.resolve('foo.spec.js'),
     }),
+    // `**` matches folders whose name starts with a dot
+    tValid({
+      code: 'import jest from "jest"',
+      options: [{ devDependencies: ['**/*.spec.js'] }],
+      filename: path.resolve('.worktrees/feature/foo.spec.js'),
+    }),
     tValid({ code: 'require(6)' }),
     tValid({
       code: 'import "comment-parser"',
