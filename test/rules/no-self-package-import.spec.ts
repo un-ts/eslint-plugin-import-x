@@ -140,6 +140,11 @@ ruleTester.run('no-self-package-import', rule, {
     }),
     tValid({
       code: 'import pkg from "@no-self-package-import/package"',
+      filename: testFilePath('no-self-package-import/.storybook/test/foo.js'),
+      options: [{ allowInFiles: ['**/test/**'] }],
+    }),
+    tValid({
+      code: 'import pkg from "@no-self-package-import/package"',
       filename: testFilePath('no-self-package-import/test/foo.spec.js'),
       options: [
         { allowInFiles: ['test/fixtures/no-self-package-import/test/*.js'] },
