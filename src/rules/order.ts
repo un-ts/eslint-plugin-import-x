@@ -414,20 +414,19 @@ function mayDisableRule({ id, sourceCode }: RuleContext) {
   })
 }
 
-// The range of every fix starts at the import it moves past, so the fixes of one
-// block overlap. ESLint applies one per pass and stops after 10 passes, then the
-// block stays half sorted until the next run. So all reports of a block share one
-// fix that moves all of its imports at once, unless they can be disabled.
+/** Where the line `index` is on starts. */
+function lineStart(text: string, index: number) {
+  return text.lastIndexOf('\n', index - 1) + 1
+}
+
 /** Whether only spaces and tabs come before `index` on its line. */
-function startsLine(text: string, index: number) {
-  return /^[\t ]*$/.test(
-    text.slice(text.lastIndexOf('\n', index - 1) + 1, index),
-  )
+function onlyIndentationBefore(text: string, index: number) {
+  return /^[\t ]*$/.test(text.slice(lineStart(text, index), index))
 }
 
 /** The spaces and tabs that start the line `index` is on. */
 function lineIndentation(text: string, index: number) {
-  return /^[\t ]*/.exec(text.slice(text.lastIndexOf('\n', index - 1) + 1))![0]
+  return /^[\t ]*/.exec(text.slice(lineStart(text, index)))![0]
 }
 
 /**
@@ -439,11 +438,14 @@ function findInsertionStart(
   root: TSESTree.Node,
 ) {
   const start = findStartOfLineWithComments(sourceCode, root)
-  if (startsLine(sourceCode.text, start)) {
+  if (onlyIndentationBefore(sourceCode.text, start)) {
     return start
   }
-  const rest = sourceCode.text.slice(start)
-  return start + rest.length - rest.trimStart().length
+  // Only spaces and tabs can come between `start` and `root`
+  return (
+    start +
+    /^[\t ]*/.exec(sourceCode.text.slice(start, root.range[0]))![0].length
+  )
 }
 
 /**
@@ -459,8 +461,10 @@ function findMovedImportRange(
   const { text } = sourceCode
   const start = findStartOfLineWithComments(sourceCode, root)
   let end = findEndOfLineWithComments(sourceCode, root)
-  if (startsLine(text, start)) {
-    return { start, end, code: text.slice(start, end) }
+  if (onlyIndentationBefore(text, start)) {
+    const code = text.slice(start, end)
+    // Code that goes on after it on its line keeps the space in between
+    return { start, end, code: /\n$/.test(code) ? code : code.trimEnd() }
   }
   const lineBreak = /\r?\n$/.exec(text.slice(start, end))?.[0] ?? ''
   end -= lineBreak.length
@@ -474,6 +478,10 @@ function findMovedImportRange(
   }
 }
 
+// The range of every fix starts at the import it moves past, so the fixes of one
+// block overlap. ESLint applies one per pass and stops after 10 passes, then the
+// block stays half sorted until the next run. So all reports of a block share one
+// fix that moves all of its imports at once, unless they can be disabled.
 function makeMoveAllFix(
   context: RuleContext,
   moves: Array<{ target: ImportEntryWithRank; imp: ImportEntryWithRank }>,
@@ -518,22 +526,26 @@ function makeMoveAllFix(
           .sort((a, b) =>
             order === 'before' ? a.rank - b.rank : b.rank - a.rank,
           )
-          .map(imp => {
+          .map((imp, index) => {
             const { code } = findMovedImportRange(
               sourceCode,
               findRootNode(imp.node),
             )
             const line = code.endsWith('\n') ? code : `${code}\n`
+            if (onlyIndentationBefore(text, at) || order === 'after') {
+              return line
+            }
             // In front of an import that follows other code on its line, the
-            // moved import ends that line, so it takes no indentation along
-            return startsLine(text, at) || order === 'after'
-              ? line
-              : line.trimStart()
+            // first moved import ends that line, so it takes no indentation
+            // along, and the others start lines at that line's indentation
+            return (
+              (index === 0 ? '' : lineIndentation(text, at)) + line.trimStart()
+            )
           })
           .join('') +
         // ...and the import it moved in front of goes on at the next line's
         // indentation
-        (order === 'before' && !startsLine(text, at)
+        (order === 'before' && !onlyIndentationBefore(text, at)
           ? lineIndentation(text, at)
           : ''),
     })),

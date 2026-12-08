@@ -2502,8 +2502,8 @@ ruleTester.run('order', rule, {
     tInvalid({
       code: `import z from 'z'; /* c */ import t from './t';\nimport fs from 'fs';\nimport b from 'b';\nimport a from 'a';\n`,
       output: [
-        `import t from './t';\nimport fs from 'fs';\nimport z from 'z'; /* c */ \nimport b from 'b';\nimport a from 'a';\n`,
-        `import fs from 'fs';\nimport z from 'z'; /* c */ \nimport b from 'b';\nimport a from 'a';\nimport t from './t';\n`,
+        `import t from './t';\nimport fs from 'fs';\nimport z from 'z'; /* c */\nimport b from 'b';\nimport a from 'a';\n`,
+        `import fs from 'fs';\nimport z from 'z'; /* c */\nimport b from 'b';\nimport a from 'a';\nimport t from './t';\n`,
       ],
       errors: [
         createOrderError(['`z` import', 'after', 'import of `fs`']),
@@ -2525,6 +2525,16 @@ ruleTester.run('order', rule, {
       code: `  import 'x'; import b from './b'; import fs from 'fs';\r\n  foo()\r\n`,
       output: `  import 'x'; import fs from 'fs';\r\n  import b from './b';\r\n  foo()\r\n`,
       errors: [createOrderError(['`fs` import', 'before', 'import of `./b`'])],
+    }),
+    // only the first of several imports moved in front of an import that
+    // follows other code on its line continues that line
+    tInvalid({
+      code: `  import 'x'; import a from './a'\n  import b from './b'\n  import fs from 'fs'\n  import path from 'path'\n`,
+      output: `  import 'x'; import fs from 'fs'\n  import path from 'path'\n  import a from './a'\n  import b from './b'\n`,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./a`']),
+        createOrderError(['`path` import', 'before', 'import of `./a`']),
+      ],
     }),
     // the last line of a file can have no line break to put an import after
     tInvalid({
