@@ -76,10 +76,14 @@ describe(getLeadingComments, () => {
     expect(
       collect("// @ts-check\nimport b from 'b'", getLeadingComments, 0),
     ).toHaveLength(0)
-    // any comment run at the start of the file is its header and stays there
+    // a next-line directive is collected even when it opens the file so it
+    // stays attached to its import when that import is reordered
     expect(
       collect("// @ts-expect-error\nimport b from 'b'", getLeadingComments, 0),
-    ).toHaveLength(0)
+    ).toHaveLength(1)
+    expect(
+      collect("// @ts-ignore\nimport b from 'b'", getLeadingComments, 0),
+    ).toHaveLength(1)
     // a next-line directive above a later import is still collected
     expect(
       collect(
@@ -88,6 +92,15 @@ describe(getLeadingComments, () => {
         1,
       ),
     ).toHaveLength(1)
+  })
+
+  it('does not collect a triple-slash reference between imports', () => {
+    // references after the first statement are not moved; leave them in place
+    expect(
+      leading(
+        "import a from 'a'\n/// <reference path='x.d.ts' />\nimport b from 'b'",
+      ),
+    ).toHaveLength(0)
   })
 
   it('does not collect @ts-nocheck when preceded only by other comments', () => {

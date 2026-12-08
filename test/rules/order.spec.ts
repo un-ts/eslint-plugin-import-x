@@ -1423,13 +1423,28 @@ ruleTester.run('order', rule, {
         // biome-ignore lint/style/noNamespaceImport: reason
         import fs from 'fs';
       `,
-      // A comment run at the start of the file is its header, so the
-      // `@ts-ignore` above the first import stays at the top
+      // next-line directive moves with its import, not a file header
       output: `
-        // @ts-ignore
         /* prettier-ignore */
         // biome-ignore lint/style/noNamespaceImport: reason
         import fs from 'fs';
+        // @ts-ignore
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        // @ts-expect-error missing declarations
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      // suppression directive moves with async so it is not lost after sorting
+      output: `
+        import fs from 'fs';
+        // @ts-expect-error missing declarations
         import async from 'async';
       `,
       errors: [

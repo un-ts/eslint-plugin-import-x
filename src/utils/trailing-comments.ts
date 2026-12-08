@@ -26,6 +26,9 @@ export function getTrailingComments(
 // Also matches the triple-slash and block forms TypeScript accepts
 const TS_CHECK_PRAGMA = /^[/*\s]*@ts-(?:no)?check([\s:]|$)/i
 
+// Next-line directives that suppress errors on the following line; not headers
+const TS_NEXT_LINE_DIRECTIVE = /^[ \t/*]*@ts-(?:expect-error|ignore)\b/i
+
 /**
  * The comments on the lines right above the node, each alone on its line, with
  * no blank line between them and the node, in source order.
@@ -51,14 +54,27 @@ export function getLeadingComments(
     if (TS_CHECK_PRAGMA.test(prev.value)) {
       break
     }
+    // Triple-slash directives are ignored by TypeScript after the first
+    // statement, so moving them to the top would change their semantics
+    if (
+      prev.type === 'Line' &&
+      /^\s*\/\s*<(reference|amd-module|amd-dependency)/.test(prev.value)
+    ) {
+      break
+    }
     comments.unshift(prev)
     below = prev
     prev = before
   }
   // A run that reaches the start of the file is its header (a license, a
-  // triple-slash reference, docblock pragmas...), not part of the node below
-  // it, and stays above every statement
-  if (comments.length > 0 && !sourceCode.getTokenBefore(comments[0])) {
+  // docblock pragma...), not part of the node below it, and stays above every
+  // statement. @ts-expect-error and @ts-ignore are next-line directives, not
+  // headers, so they still move with the import they sit above.
+  if (
+    comments.length > 0 &&
+    !sourceCode.getTokenBefore(comments[0]) &&
+    !TS_NEXT_LINE_DIRECTIVE.test(comments[0].value)
+  ) {
     return []
   }
   return comments
