@@ -376,6 +376,21 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
     errors: [createNotFoundInNamespaceError('c', 'names')],
   }),
 
+  // `export` on the same line as a closing block comment or brace
+  ...[
+    'typescript-export-after-block-comment',
+    'typescript-export-after-closing-brace',
+  ].map(file =>
+    tInvalid({
+      code: `import * as ns from './${file}'; ns.helloWorld()`,
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+      errors: [createNotFoundInNamespaceError('helloWorld', 'ns')],
+    }),
+  ),
+
   tInvalid({
     code: "import * as names from './named-exports'; console.log(names['a']);",
     errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],

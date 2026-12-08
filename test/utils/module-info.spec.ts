@@ -845,12 +845,32 @@ describe('ModuleInfo', () => {
       ['deep-es7/b.js', true],
       ['cycles/typescript-depth-one-side-effect.ts', true],
       ['cycles/typescript-depth-one-commented-side-effect.ts', true],
+      ['typescript-export-after-block-comment.ts', true],
+      ['typescript-export-after-closing-brace.ts', true],
       ['common.js', false],
     ] as const
 
     for (const [testFile, expectedRegexResult] of testFiles) {
       it(`works for ${testFile} (${expectedRegexResult})`, () => {
         const content = fs.readFileSync(`./test/fixtures/${testFile}`, 'utf8')
+        expect(isMaybeUnambiguousModule(content)).toBe(expectedRegexResult)
+      })
+    }
+
+    // Inline, so these cases cannot be lost to a formatter rewriting a fixture
+    const contents = [
+      // a declaration opened by an inline JSDoc comment is a module
+      ['/** Doc comment. */ export function hello() {}', true],
+      // code before `export`/`import` on the same line
+      ['function noop() {} export function hello() {}', true],
+      ['(function () {})() export const a = 1', true],
+      ['/* x */ import fs from "fs"', true],
+      // still definitely not a module
+      ['const fs = require("fs")\nmodule.exports = {}', false],
+    ] as const
+
+    for (const [content, expectedRegexResult] of contents) {
+      it(`works for ${JSON.stringify(content)} (${expectedRegexResult})`, () => {
         expect(isMaybeUnambiguousModule(content)).toBe(expectedRegexResult)
       })
     }
