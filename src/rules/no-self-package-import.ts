@@ -23,11 +23,15 @@ function isFileAllowed(allowInFiles: string[], context: RuleContext) {
   const filename = context.physicalFilename
   return allowInFiles.some(
     glob =>
-      minimatch(filename, glob) ||
+      minimatch(filename, glob, { dot: true }) ||
       minimatch(filename, path.resolve(context.cwd, glob), {
+        dot: true,
         windowsPathsNoEscape: true,
       }) ||
-      minimatch(filename, path.resolve(glob), { windowsPathsNoEscape: true }),
+      minimatch(filename, path.resolve(glob), {
+        dot: true,
+        windowsPathsNoEscape: true,
+      }),
   )
 }
 

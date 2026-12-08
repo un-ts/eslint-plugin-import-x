@@ -74,6 +74,14 @@ ruleTester.run('no-import-module-exports', rule, {
     }),
     tValid({
       code: `
+        import foo from 'path';
+        module.exports = foo;
+      `,
+      filename: path.resolve('test/fixtures/.bin/entry-point.js'),
+      options: [{ exceptions: ['**/entry-point.js'] }],
+    }),
+    tValid({
+      code: `
         import * as process from 'process';
         console.log(process.env);
       `,

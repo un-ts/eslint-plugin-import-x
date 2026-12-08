@@ -24,12 +24,14 @@ function testIsAllow(
 
   return globs.some(
     glob =>
-      minimatch(filePath, glob, { nocomment: true }) ||
+      minimatch(filePath, glob, { dot: true, nocomment: true }) ||
       minimatch(filePath, path.resolve(context.cwd, glob), {
+        dot: true,
         nocomment: true,
         windowsPathsNoEscape: true,
       }) ||
       minimatch(filePath, path.resolve(glob), {
+        dot: true,
         nocomment: true,
         windowsPathsNoEscape: true,
       }),

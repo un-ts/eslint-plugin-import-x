@@ -64,6 +64,16 @@ ruleTester.run('no-unassigned-import', rule, {
       options: [{ allow: ['babel-register'] }],
     }),
     tValid({
+      code: 'import "./.storybook/preview.css"',
+      filename: path.resolve('src/app.js'),
+      options: [{ allow: ['**/*.css'] }],
+    }),
+    tValid({
+      code: 'require("./.storybook/preview.css")',
+      filename: path.resolve('src/app.js'),
+      options: [{ allow: ['**/*.css'] }],
+    }),
+    tValid({
       code: 'import "./styles/app.css"',
       filename: path.resolve('src/app.js'),
       options: [{ allow: ['src/styles/**'] }],
