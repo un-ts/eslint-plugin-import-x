@@ -121,11 +121,16 @@ function requireResolver(name: string, sourceFile: string): LegacyResolver {
 }
 
 function loadResolver(name: string, sourceFile: string) {
-  // Try to resolve package with conventional name
-  const resolver =
-    tryRequire(`eslint-import-resolver-${name}`, sourceFile) ||
-    tryRequire(name, sourceFile) ||
-    tryRequire(path.resolve(getBaseDir(sourceFile), name))
+  const resolver = LEGACY_NODE_RESOLVERS.has(name)
+    ? // only `eslint-import-resolver-node` itself, a `node` module of the project is not a resolver
+      tryRequire(
+        name === 'node' ? 'eslint-import-resolver-node' : name,
+        sourceFile,
+      )
+    : // Try to resolve package with conventional name
+      tryRequire(`eslint-import-resolver-${name}`, sourceFile) ||
+      tryRequire(name, sourceFile) ||
+      tryRequire(path.resolve(getBaseDir(sourceFile), name))
 
   if (!resolver) {
     // ignore `node` resolver not found error, we'll use the new one instead
