@@ -856,5 +856,23 @@ describe('ModuleInfo', () => {
         expect(isMaybeUnambiguousModule(content)).toBe(expectedRegexResult)
       })
     }
+
+    // Inline, so these cases cannot be lost to a formatter rewriting a fixture
+    const contents = [
+      // a declaration opened by an inline JSDoc comment is a module
+      ['/** Doc comment. */ export function hello() {}', true],
+      // code before `export`/`import` on the same line
+      ['function noop() {} export function hello() {}', true],
+      ['(function () {})() export const a = 1', true],
+      ['/* x */ import fs from "fs"', true],
+      // still definitely not a module
+      ['const fs = require("fs")\nmodule.exports = {}', false],
+    ] as const
+
+    for (const [content, expectedRegexResult] of contents) {
+      it(`works for ${JSON.stringify(content)} (${expectedRegexResult})`, () => {
+        expect(isMaybeUnambiguousModule(content)).toBe(expectedRegexResult)
+      })
+    }
   })
 })

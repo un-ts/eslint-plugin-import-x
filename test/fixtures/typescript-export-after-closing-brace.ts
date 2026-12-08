@@ -1,2 +1,1 @@
-function noop() {}
-export function hello() {}
+function noop() {} export function hello() {}
