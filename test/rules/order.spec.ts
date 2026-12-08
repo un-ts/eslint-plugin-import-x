@@ -1520,7 +1520,6 @@ ruleTester.run('order', rule, {
         `
         /* multiline1
           comment1 */  var fs = require('fs');` +
-        ' ' +
         `
           var async = require('async'); /* multiline2
           comment2 *//* multiline3
@@ -2534,6 +2533,34 @@ ruleTester.run('order', rule, {
       errors: [
         createOrderError(['`fs` import', 'before', 'import of `./a`']),
         createOrderError(['`path` import', 'before', 'import of `./a`']),
+      ],
+    }),
+    // an import moved off a line keeps the indentation of that line for the
+    // imports left on it, and no trailing space from the separator
+    tInvalid({
+      code: `  import c from 'c'; import a from 'a'; import b from 'b';\n`,
+      output: `  import a from 'a'; import b from 'b';\n  import c from 'c';\n`,
+      options: [{ alphabetize: { order: 'asc' } }],
+      errors: [createOrderError(['`c` import', 'after', 'import of `b`'])],
+    }),
+    // same, in a CRLF file: the last line of the moved import keeps CRLF
+    tInvalid({
+      code: `  import c from 'c'; import a from 'a'; import b from 'b';\r\n  foo()\r\n`,
+      output: `  import a from 'a'; import b from 'b';\r\n  import c from 'c';\r\n  foo()\r\n`,
+      options: [{ alphabetize: { order: 'asc' } }],
+      errors: [createOrderError(['`c` import', 'after', 'import of `b`'])],
+    }),
+    // a moved import leaves no trailing space behind on the line it goes to
+    tInvalid({
+      code: `import z from 'z';  import b from 'b';  import a from 'a'\n`,
+      output: [
+        `import b from 'b';\nimport z from 'z';import a from 'a'\n`,
+        `import a from 'a'\nimport b from 'b';\nimport z from 'z';\n`,
+      ],
+      options: [{ alphabetize: { order: 'asc' } }],
+      errors: [
+        createOrderError(['`b` import', 'before', 'import of `z`']),
+        createOrderError(['`a` import', 'before', 'import of `z`']),
       ],
     }),
     // the last line of a file can have no line break to put an import after
