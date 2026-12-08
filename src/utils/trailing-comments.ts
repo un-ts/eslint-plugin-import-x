@@ -26,8 +26,9 @@ export function getTrailingComments(
 // Also matches the triple-slash and block forms TypeScript accepts
 const TS_CHECK_PRAGMA = /^[/*\s]*@ts-(?:no)?check([\s:]|$)/i
 
-// Next-line directives that suppress errors on the following line; not headers
-const TS_NEXT_LINE_DIRECTIVE = /^[ \t/*]*@ts-(?:expect-error|ignore)\b/i
+// Directives about the line below them, so they belong to it, not to a header
+const NEXT_LINE_DIRECTIVE =
+  /^[ \t/*]*(?:@ts-(?:expect-error|ignore)\b|(?:eslint|oxlint)-disable-next-line\b|biome-ignore\b|prettier-ignore\b|type-coverage:ignore-next-line\b)/i
 
 /**
  * The comments on the lines right above the node, each alone on its line, with
@@ -68,14 +69,14 @@ export function getLeadingComments(
   }
   // A run that reaches the start of the file is its header (a license, a
   // docblock pragma...), not part of the node below it, and stays above every
-  // statement. @ts-expect-error and @ts-ignore are next-line directives, not
-  // headers, so they still move with the import they sit above.
-  if (
-    comments.length > 0 &&
-    !sourceCode.getTokenBefore(comments[0]) &&
-    !TS_NEXT_LINE_DIRECTIVE.test(comments[0].value)
-  ) {
-    return []
+  // statement. Next-line directives (`@ts-expect-error`,
+  // `eslint-disable-next-line`...) are not header, so they and the comments
+  // after them still move with the import they sit above.
+  if (comments.length > 0 && !sourceCode.getTokenBefore(comments[0])) {
+    const directive = comments.findIndex(comment =>
+      NEXT_LINE_DIRECTIVE.test(comment.value),
+    )
+    return directive === -1 ? [] : comments.slice(directive)
   }
   return comments
 }

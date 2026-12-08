@@ -1451,6 +1451,39 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    tInvalid({
+      code: `
+        // oxlint-disable-next-line no-restricted-imports
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      output: `
+        import fs from 'fs';
+        // oxlint-disable-next-line no-restricted-imports
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        // Copyright 2024
+        // biome-ignore lint/style/noDefaultExport: reason
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      // the header stays, the directive below it moves with async
+      output: `
+        // Copyright 2024
+        import fs from 'fs';
+        // biome-ignore lint/style/noDefaultExport: reason
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
     // the comments that start the file stay above every import
     tInvalid({
       code: `
