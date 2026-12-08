@@ -1484,6 +1484,22 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    // file-wide suppressions such as biome-ignore-all stay at the top of the file
+    tInvalid({
+      code: `
+        // biome-ignore-all lint: generated
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      output: `
+        // biome-ignore-all lint: generated
+        import fs from 'fs';
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
     // the comments that start the file stay above every import
     tInvalid({
       code: `
