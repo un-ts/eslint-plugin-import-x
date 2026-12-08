@@ -207,7 +207,7 @@ function findStartOfLineWithComments(
   const startOfTokens =
     tokensToEndOfLine.length > 0 ? tokensToEndOfLine[0].range[0] : node.range[0]
   let result = startOfTokens
-  for (let i = startOfTokens - 1; i > 0; i--) {
+  for (let i = startOfTokens - 1; i >= 0; i--) {
     if (sourceCode.text[i] !== ' ' && sourceCode.text[i] !== '\t') {
       break
     }
@@ -414,6 +414,79 @@ function mayDisableRule({ id, sourceCode }: RuleContext) {
   })
 }
 
+/** The start of the line `index` is on. */
+function lineStart(text: string, index: number) {
+  return text.lastIndexOf('\n', index - 1) + 1
+}
+
+/** Whether only spaces and tabs come before `index` on its line. */
+function onlyIndentationBefore(text: string, index: number) {
+  return /^[\t ]*$/.test(text.slice(lineStart(text, index), index))
+}
+
+/** The spaces and tabs that start the line `index` is on. */
+function lineIndentation(text: string, index: number) {
+  return /^[\t ]*/.exec(text.slice(lineStart(text, index)))![0]
+}
+
+/**
+ * Where imports moved in front of `root` go: the start of its line, or, when
+ * other code comes before it on that line, `root` itself.
+ */
+function findInsertionStart(
+  sourceCode: TSESLint.SourceCode,
+  root: TSESTree.Node,
+) {
+  const start = findStartOfLineWithComments(sourceCode, root)
+  if (onlyIndentationBefore(sourceCode.text, start)) {
+    return start
+  }
+  // Skip the line's indentation. A same-line comment before the import is
+  // already at `start`, so it stays behind the imports moved in.
+  return (
+    start +
+    /^[\t ]*/.exec(sourceCode.text.slice(start, root.range[0]))![0].length
+  )
+}
+
+/**
+ * The text an import takes along when it moves, and the range it leaves.
+ *
+ * An import that follows other code on its line leaves the line break to that
+ * code, and moves with the line's indentation instead of the space before it.
+ */
+function findMovedImportRange(
+  sourceCode: TSESLint.SourceCode,
+  root: TSESTree.Node,
+) {
+  const { text } = sourceCode
+  const start = findStartOfLineWithComments(sourceCode, root)
+  let end = findEndOfLineWithComments(sourceCode, root)
+  if (onlyIndentationBefore(text, start)) {
+    const code = text.slice(start, end)
+    if (/\n$/.test(code)) {
+      return { start, end, code, removal: '' }
+    }
+    // Code that goes on after it on its line keeps the space in between, and
+    // the indentation of the line it is left on
+    return {
+      start,
+      end,
+      code: code.trimEnd(),
+      removal: end < text.length ? lineIndentation(text, start) : '',
+    }
+  }
+  const lineBreak = /\r?\n$/.exec(text.slice(start, end))?.[0] ?? ''
+  end -= lineBreak.length
+  return {
+    start,
+    end,
+    code:
+      lineIndentation(text, start) + text.slice(start, end).trim() + lineBreak,
+    removal: '',
+  }
+}
+
 // The range of every fix starts at the import it moves past, so the fixes of one
 // block overlap. ESLint applies one per pass and stops after 10 passes, then the
 // block stays half sorted until the next run. So all reports of a block share one
@@ -427,7 +500,20 @@ function makeMoveAllFix(
   const { sourceCode } = context
   const { text } = sourceCode
   const insertions = new Map<number, ImportEntryWithRank[]>()
-  const removals: Array<[number, number]> = []
+  const removals: Array<{ start: number; end: number; code: string }> = []
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const movedRanges = new Map<
+    TSESTree.Node,
+    ReturnType<typeof findMovedImportRange>
+  >()
+  const movedImportRange = (root: TSESTree.Node) => {
+    let range = movedRanges.get(root)
+    if (!range) {
+      range = findMovedImportRange(sourceCode, root)
+      movedRanges.set(root, range)
+    }
+    return range
+  }
 
   for (const { target, imp } of moves) {
     const targetRoot = findRootNode(target.node)
@@ -438,13 +524,11 @@ function makeMoveAllFix(
     ) {
       const at =
         order === 'before'
-          ? findStartOfLineWithComments(sourceCode, targetRoot)
+          ? findInsertionStart(sourceCode, targetRoot)
           : findEndOfLineWithComments(sourceCode, targetRoot)
       insertions.set(at, [...(insertions.get(at) ?? []), imp])
-      removals.push([
-        findStartOfLineWithComments(sourceCode, impRoot),
-        findEndOfLineWithComments(sourceCode, impRoot),
-      ])
+      const { start, end, removal } = movedImportRange(impRoot)
+      removals.push({ start, end, code: removal })
     }
   }
 
@@ -458,23 +542,33 @@ function makeMoveAllFix(
       end: at,
       code:
         // The last line of a file can have no line break to put an import after
-        (at > 0 && text[at - 1] !== '\n' && order === 'after' ? '\n' : '') +
+        (at > 0 && text[at - 1] !== '\n' && order === 'after' ? eol : '') +
         imps
           // Ranks are negated when moving down, see `makeOutOfOrderReport`
           .sort((a, b) =>
             order === 'before' ? a.rank - b.rank : b.rank - a.rank,
           )
-          .map(imp => {
-            const root = findRootNode(imp.node)
-            const code = text.slice(
-              findStartOfLineWithComments(sourceCode, root),
-              findEndOfLineWithComments(sourceCode, root),
+          .map((imp, index) => {
+            const { code } = movedImportRange(findRootNode(imp.node))
+            const line = code.endsWith('\n') ? code : code + eol
+            if (onlyIndentationBefore(text, at) || order === 'after') {
+              return line
+            }
+            // In front of an import that follows other code on its line, the
+            // first moved import ends that line, so it takes no indentation
+            // along, and the others start lines at that line's indentation
+            return (
+              (index === 0 ? '' : lineIndentation(text, at)) + line.trimStart()
             )
-            return code.endsWith('\n') ? code : `${code}\n`
           })
-          .join(''),
+          .join('') +
+        // ...and the import it moved in front of goes on at the next line's
+        // indentation
+        (order === 'before' && !onlyIndentationBefore(text, at)
+          ? lineIndentation(text, at)
+          : ''),
     })),
-    ...removals.map(([start, end]) => ({ start, end, code: '' })),
+    ...removals,
   ].sort((a, b) => a.start - b.start || a.end - b.end)
 
   const rangeStart = edits[0].start

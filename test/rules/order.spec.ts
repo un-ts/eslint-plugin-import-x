@@ -1520,9 +1520,8 @@ ruleTester.run('order', rule, {
         `
         /* multiline1
           comment1 */  var fs = require('fs');` +
-        ' ' +
         `
-  var async = require('async'); /* multiline2
+          var async = require('async'); /* multiline2
           comment2 *//* multiline3
           comment3 */
       `,
@@ -2502,12 +2501,66 @@ ruleTester.run('order', rule, {
     tInvalid({
       code: `import z from 'z'; /* c */ import t from './t';\nimport fs from 'fs';\nimport b from 'b';\nimport a from 'a';\n`,
       output: [
-        `import t from './t';\nimport fs from 'fs';\nimport z from 'z'; /* c */ \nimport b from 'b';\nimport a from 'a';\n`,
-        `import fs from 'fs';\nimport z from 'z'; /* c */ \nimport b from 'b';\nimport a from 'a';\nimport t from './t';\n`,
+        `import t from './t';\nimport fs from 'fs';\nimport z from 'z'; /* c */\nimport b from 'b';\nimport a from 'a';\n`,
+        `import fs from 'fs';\nimport z from 'z'; /* c */\nimport b from 'b';\nimport a from 'a';\nimport t from './t';\n`,
       ],
       errors: [
         createOrderError(['`z` import', 'after', 'import of `fs`']),
         createOrderError(['`./t` import', 'after', 'import of `a`']),
+      ],
+    }),
+    // an import that follows another on its line leaves the line break to it
+    tInvalid({
+      code: `import b from './b'; import fs from 'fs';\n`,
+      output: `import fs from 'fs';\nimport b from './b';\n`,
+      errors: [createOrderError(['`fs` import', 'before', 'import of `./b`'])],
+    }),
+    tInvalid({
+      code: `import b from './b'\nimport c from './c'; import fs from 'fs'\nfoo()\n`,
+      output: `import fs from 'fs'\nimport b from './b'\nimport c from './c';\nfoo()\n`,
+      errors: [createOrderError(['`fs` import', 'before', 'import of `./b`'])],
+    }),
+    tInvalid({
+      code: `  import 'x'; import b from './b'; import fs from 'fs';\r\n  foo()\r\n`,
+      output: `  import 'x'; import fs from 'fs';\r\n  import b from './b';\r\n  foo()\r\n`,
+      errors: [createOrderError(['`fs` import', 'before', 'import of `./b`'])],
+    }),
+    // only the first of several imports moved in front of an import that
+    // follows other code on its line continues that line
+    tInvalid({
+      code: `  import 'x'; import a from './a'\n  import b from './b'\n  import fs from 'fs'\n  import path from 'path'\n`,
+      output: `  import 'x'; import fs from 'fs'\n  import path from 'path'\n  import a from './a'\n  import b from './b'\n`,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./a`']),
+        createOrderError(['`path` import', 'before', 'import of `./a`']),
+      ],
+    }),
+    // an import moved off a line keeps the indentation of that line for the
+    // imports left on it, and no trailing space from the separator
+    tInvalid({
+      code: `  import c from 'c'; import a from 'a'; import b from 'b';\n`,
+      output: `  import a from 'a'; import b from 'b';\n  import c from 'c';\n`,
+      options: [{ alphabetize: { order: 'asc' } }],
+      errors: [createOrderError(['`c` import', 'after', 'import of `b`'])],
+    }),
+    // same, in a CRLF file: the last line of the moved import keeps CRLF
+    tInvalid({
+      code: `  import c from 'c'; import a from 'a'; import b from 'b';\r\n  foo()\r\n`,
+      output: `  import a from 'a'; import b from 'b';\r\n  import c from 'c';\r\n  foo()\r\n`,
+      options: [{ alphabetize: { order: 'asc' } }],
+      errors: [createOrderError(['`c` import', 'after', 'import of `b`'])],
+    }),
+    // a moved import leaves no trailing space behind on the line it goes to
+    tInvalid({
+      code: `import z from 'z';  import b from 'b';  import a from 'a'\n`,
+      output: [
+        `import b from 'b';\nimport z from 'z';import a from 'a'\n`,
+        `import a from 'a'\nimport b from 'b';\nimport z from 'z';\n`,
+      ],
+      options: [{ alphabetize: { order: 'asc' } }],
+      errors: [
+        createOrderError(['`b` import', 'before', 'import of `z`']),
+        createOrderError(['`a` import', 'before', 'import of `z`']),
       ],
     }),
     // the last line of a file can have no line break to put an import after
