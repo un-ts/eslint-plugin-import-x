@@ -1423,11 +1423,63 @@ ruleTester.run('order', rule, {
         // biome-ignore lint/style/noNamespaceImport: reason
         import fs from 'fs';
       `,
+      // A comment run at the start of the file is its header, so the
+      // `@ts-ignore` above the first import stays at the top
       output: `
+        // @ts-ignore
         /* prettier-ignore */
         // biome-ignore lint/style/noNamespaceImport: reason
         import fs from 'fs';
-        // @ts-ignore
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    // the comments that start the file stay above every import
+    tInvalid({
+      code: `
+        // Copyright 2024
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      output: `
+        // Copyright 2024
+        import fs from 'fs';
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        /// <reference types="node" />
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      output: `
+        /// <reference types="node" />
+        import fs from 'fs';
+        import async from 'async';
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        /**
+         * @vitest-environment jsdom
+         */
+        import async from 'async';
+        import fs from 'fs';
+      `,
+      output: `
+        /**
+         * @vitest-environment jsdom
+         */
+        import fs from 'fs';
         import async from 'async';
       `,
       errors: [

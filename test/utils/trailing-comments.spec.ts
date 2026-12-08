@@ -76,9 +76,17 @@ describe(getLeadingComments, () => {
     expect(
       collect("// @ts-check\nimport b from 'b'", getLeadingComments, 0),
     ).toHaveLength(0)
-    // next-line directives (like @ts-expect-error) should still be collected
+    // any comment run at the start of the file is its header and stays there
     expect(
       collect("// @ts-expect-error\nimport b from 'b'", getLeadingComments, 0),
+    ).toHaveLength(0)
+    // a next-line directive above a later import is still collected
+    expect(
+      collect(
+        "import a from 'a'\n// @ts-expect-error\nimport b from 'b'",
+        getLeadingComments,
+        1,
+      ),
     ).toHaveLength(1)
   })
 
