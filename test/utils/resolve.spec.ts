@@ -220,6 +220,24 @@ describe('resolve', () => {
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
   })
 
+  it('does not load a `node` module beside package.json as the default resolver', () => {
+    const context = testContext()
+
+    const testContextReports: Array<TSESLint.ReportDescriptor<string>> = []
+
+    context.report = reportInfo => {
+      testContextReports.push(reportInfo)
+    }
+
+    expect(
+      resolve('./a', {
+        ...context,
+        physicalFilename: testFilePath('legacy-node-resolver-lookup/index.js'),
+      }),
+    ).toBe(testFilePath('legacy-node-resolver-lookup/a.js'))
+    expect(testContextReports).toEqual([])
+  })
+
   it('respects import-x/resolve extensions', () => {
     const context = testContext({
       'import-x/resolve': { extensions: ['.jsx'] },
