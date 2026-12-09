@@ -55,7 +55,10 @@ export default createRule<[Options?], MessageId>({
         }
       } else if (identifierOrPattern?.type === 'ArrayPattern') {
         for (const el of identifierOrPattern.elements) {
-          captureDeclaration(el)
+          // holes (`[, a]`) are `null` and don't export anything
+          if (el) {
+            captureDeclaration(el)
+          }
         }
       } else {
         // assume it's a single standard identifier

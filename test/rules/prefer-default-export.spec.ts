@@ -142,6 +142,10 @@ ruleTester.run('prefer-default-export', rule, {
       code: `export const [a] = ["foo"]`,
       errors: [createSingleError('ExportNamedDeclaration')],
     }),
+    tInvalid({
+      code: `export const [, a] = ["foo", "bar"]`,
+      errors: [createSingleError('ExportNamedDeclaration')],
+    }),
   ],
 })
 
