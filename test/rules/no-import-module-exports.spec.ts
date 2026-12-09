@@ -54,6 +54,20 @@ ruleTester.run('no-import-module-exports', rule, {
     }),
     tValid({
       code: `
+        import 'something'
+        export const module = {}
+        module.foo = 42
+      `,
+    }),
+    tValid({
+      code: `
+        import thing from 'other-thing'
+        const exports = {}
+        exports.thing = thing
+      `,
+    }),
+    tValid({
+      code: `
         import foo from 'path';
         module.exports = foo;
       `,
@@ -170,6 +184,34 @@ ruleTester.run('no-import-module-exports', rule, {
       code: `
         import thing from 'other-thing'
         exports.foo = bar
+      `,
+      errors: [NOT_ALLOWED_ERROR],
+    }),
+    tInvalid({
+      code: `
+        import thing from 'starwars'
+        module.exports = thing
+      `,
+      languageOptions: {
+        globals: { module: 'readonly', exports: 'writable' },
+      },
+      errors: [NOT_ALLOWED_ERROR],
+    }),
+    tInvalid({
+      code: `
+        import thing from 'starwars'
+        const names = modules.map(module => module.name)
+        module.exports = thing
+      `,
+      errors: [NOT_ALLOWED_ERROR],
+    }),
+    tInvalid({
+      code: `
+        import thing from 'starwars'
+        function setup(exports) {
+          exports.ready = true
+        }
+        exports.thing = thing
       `,
       errors: [NOT_ALLOWED_ERROR],
     }),
