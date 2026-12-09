@@ -60,6 +60,10 @@ export default createRule<[Options?], MessageId>({
             captureDeclaration(el)
           }
         }
+      } else if (identifierOrPattern?.type === 'AssignmentPattern') {
+        captureDeclaration(identifierOrPattern.left)
+      } else if (identifierOrPattern?.type === 'RestElement') {
+        captureDeclaration(identifierOrPattern.argument)
       } else {
         // assume it's a single standard identifier
         specifierExportCount++
