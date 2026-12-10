@@ -360,23 +360,30 @@ function canCrossNodeWhileReorder(node: TSESTree.Node) {
   )
 }
 
-// Removing `b` from `a\nimport b from 'b'\n(c)()` would turn the rest into `a(c)()`
+// Removing `b` from `a\nimport b from 'b'\n(c)()` would turn the rest into
+// `a(c)()`. The imports next to it may be moved away by the same fix, so the
+// whole run of them counts
 function joinsStatementsWhenRemoved(
   sourceCode: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  node: TSESTree.ImportDeclaration,
 ) {
-  const before = sourceCode.getTokenBefore(node)
-  const after = sourceCode.getTokenAfter(node)
-  if (
-    !before ||
-    !after ||
-    before.value === ';' ||
-    !/^[(+\-/[`]/.test(after.value)
-  ) {
-    return false
+  const { body } = node.parent as TSESTree.Program | TSESTree.TSModuleBlock
+  let first = body.indexOf(node)
+  let last = first
+  while (body[first - 1]?.type === 'ImportDeclaration') {
+    first--
   }
-  const previous = sourceCode.getNodeByRangeIndex(before.range[0])
-  return !previous || findRootNode(previous).type !== 'ImportDeclaration'
+  while (body[last + 1]?.type === 'ImportDeclaration') {
+    last++
+  }
+  const before = sourceCode.getTokenBefore(body[first])
+  const after = sourceCode.getTokenAfter(body[last])
+  return (
+    !!before &&
+    !!after &&
+    before.value !== ';' &&
+    /^[(+\-/[`]/.test(after.value)
+  )
 }
 
 // Imports are hoisted, so the code between them runs after both anyway

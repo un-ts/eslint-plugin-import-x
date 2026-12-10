@@ -3030,6 +3030,22 @@ ruleTester.run('order', rule, {
       options: [{ forceFix: true }],
       errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
     }),
+    // Option forceFix: no fix when removing several imports would join the statements around them
+    tInvalid({
+      code: `
+        import z from 'z';
+        import y from 'y';
+        const value = fn
+        import fs from 'fs'
+        import path from 'path'
+        (arg)()
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `z`']),
+        createOrderError(['`path` import', 'before', 'import of `z`']),
+      ],
+    }),
     // Option forceFix: statements around the import are terminated
     tInvalid({
       code: `
