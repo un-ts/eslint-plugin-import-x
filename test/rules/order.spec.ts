@@ -2985,6 +2985,78 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    // Option forceFix: reorder crosses a function call
+    tInvalid({
+      code: `
+        import async from 'async';
+        fn_call();
+        import fs from 'fs';
+      `,
+      output: `
+        import fs from 'fs';
+        import async from 'async';
+        fn_call();
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    // Option forceFix: reorder crosses an unassigned import
+    tInvalid({
+      code: `
+        import async from 'async';
+        import './aa';
+        import fs from 'fs';
+      `,
+      output: `
+        import fs from 'fs';
+        import async from 'async';
+        import './aa';
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    // Option forceFix: requires still cannot cross a function call
+    tInvalid({
+      code: `
+        const env = require('./config');
+
+        Object.keys(env);
+
+        const http = require('http');
+        const express = require('express');
+
+        http.createServer(express());
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`./config` import', 'after', 'import of `express`']),
+      ],
+    }),
+    // Option forceFix: unassigned imports are moved too
+    tInvalid({
+      code: `
+        import fs from 'fs';
+        import './styles.css';
+        import path from 'path';
+      `,
+      output: `
+        import fs from 'fs';
+        import path from 'path';
+        import './styles.css';
+      `,
+      options: [{ forceFix: true, warnOnUnassignedImports: true }],
+      errors: [
+        createOrderError([
+          '`path` import',
+          'before',
+          'import of `./styles.css`',
+        ]),
+      ],
+    }),
     // Option alphabetize: {order: 'asc'}
     tInvalid({
       code: `

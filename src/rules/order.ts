@@ -360,7 +360,19 @@ function canCrossNodeWhileReorder(node: TSESTree.Node) {
   )
 }
 
-function canReorderItems(firstNode: TSESTree.Node, secondNode: TSESTree.Node) {
+function canReorderItems(
+  firstNode: TSESTree.Node,
+  secondNode: TSESTree.Node,
+  forceFix: boolean,
+) {
+  // Imports are hoisted, so the code between them runs after both anyway
+  if (
+    forceFix &&
+    firstNode.type === 'ImportDeclaration' &&
+    secondNode.type === 'ImportDeclaration'
+  ) {
+    return true
+  }
   const parent = firstNode.parent
   if (!parent || !('body' in parent) || !Array.isArray(parent.body)) {
     return false
@@ -496,6 +508,7 @@ function makeMoveAllFix(
   moves: Array<{ target: ImportEntryWithRank; imp: ImportEntryWithRank }>,
   order: 'before' | 'after',
   isExports: boolean,
+  forceFix: boolean,
 ): TSESLint.RuleFix | null {
   const { sourceCode } = context
   const { text } = sourceCode
@@ -520,7 +533,7 @@ function makeMoveAllFix(
     const impRoot = findRootNode(imp.node)
     if (
       !isSameImport(target, imp) &&
-      (isExports || canReorderItems(targetRoot, impRoot))
+      (isExports || canReorderItems(targetRoot, impRoot, forceFix))
     ) {
       const at =
         order === 'before'
@@ -595,6 +608,7 @@ function fixOutOfOrder(
   secondNode: ImportEntry,
   order: 'before' | 'after',
   category: Category,
+  forceFix: boolean,
   makeFix: () => TSESLint.RuleFix | null,
 ) {
   const isNamed = category === categories.named
@@ -694,7 +708,7 @@ function fixOutOfOrder(
       })
     }
   } else {
-    const canFix = isExports || canReorderItems(firstRoot, secondRoot)
+    const canFix = isExports || canReorderItems(firstRoot, secondRoot, forceFix)
     context.report({
       node: secondNode.node,
       ...messageOptions,
@@ -709,6 +723,7 @@ function reportOutOfOrder(
   outOfOrder: ImportEntryWithRank[],
   order: 'before' | 'after',
   category: Category,
+  forceFix: boolean,
 ) {
   const moves = outOfOrder.map(imp => ({
     target: imported.find(importedItem => importedItem.rank > imp.rank)!,
@@ -718,7 +733,7 @@ function reportOutOfOrder(
   const moveAllFix =
     category === categories.named || mayDisableRule(context)
       ? null
-      : makeMoveAllFix(context, moves, order, isExports)
+      : makeMoveAllFix(context, moves, order, isExports, forceFix)
   for (const move of moves) {
     fixOutOfOrder(
       context,
@@ -726,7 +741,10 @@ function reportOutOfOrder(
       move.imp,
       order,
       category,
-      () => moveAllFix ?? makeMoveAllFix(context, [move], order, isExports),
+      forceFix,
+      () =>
+        moveAllFix ??
+        makeMoveAllFix(context, [move], order, isExports, forceFix),
     )
   }
 }
@@ -735,6 +753,7 @@ function makeOutOfOrderReport(
   context: RuleContext,
   imported: ImportEntryWithRank[],
   category: Category,
+  forceFix = false,
 ) {
   const outOfOrder = findOutOfOrder(imported)
   if (outOfOrder.length === 0) {
@@ -751,10 +770,11 @@ function makeOutOfOrderReport(
       reversedOrder,
       'after',
       category,
+      forceFix,
     )
     return
   }
-  reportOutOfOrder(context, imported, outOfOrder, 'before', category)
+  reportOutOfOrder(context, imported, outOfOrder, 'before', category, forceFix)
 }
 
 const compareString = (a: string, b: string) => {
@@ -1361,6 +1381,7 @@ export interface Options {
   alphabetize?: Partial<AlphabetizeOptions>
   consolidateIslands?: 'inside-groups' | 'never'
   distinctGroup?: boolean
+  forceFix?: boolean
   groups?: ReadonlyArray<Arrayable<ImportType>>
   pathGroupsExcludedImportTypes?: ImportType[]
   pathGroups?: PathGroup[]
@@ -1438,6 +1459,10 @@ export default createRule<[Options?], MessageId>({
             enum: ['inside-groups', 'never'],
           },
           sortTypesGroup: {
+            type: 'boolean',
+            default: false,
+          },
+          forceFix: {
             type: 'boolean',
             default: false,
           },
@@ -1906,7 +1931,12 @@ export default createRule<[Options?], MessageId>({
             )
           }
 
-          makeOutOfOrderReport(context, imported, categories.import)
+          makeOutOfOrderReport(
+            context,
+            imported,
+            categories.import,
+            options.forceFix,
+          )
         }
 
         for (const exported of exportMap.values()) {
