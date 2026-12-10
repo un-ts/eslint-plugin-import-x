@@ -2401,6 +2401,27 @@ ruleTester.run('order', rule, {
       ],
       errors: [{ messageId: 'noLineBetweenGroups', line: 2 }],
     }),
+    // Fix newlines-between when a comment line sits above the next import
+    tInvalid({
+      code: `
+        var fs = require('fs');
+
+        // comment
+        var index = require('./');
+      `,
+      output: `
+        var fs = require('fs');
+        // comment
+        var index = require('./');
+      `,
+      options: [
+        {
+          groups: [['builtin'], ['index']],
+          'newlines-between': 'never',
+        },
+      ],
+      errors: [{ messageId: 'noLineBetweenGroups', line: 2 }],
+    }),
     // Cannot fix newlines-between with multiline comment after
     tInvalid({
       code: `
