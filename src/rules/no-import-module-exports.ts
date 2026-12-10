@@ -1,11 +1,11 @@
 import path from 'node:path'
 
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { TSESTree } from '@typescript-eslint/utils'
 import { minimatch } from 'minimatch'
 
 import { cjsRequire } from '../require.js'
 import type { RuleContext } from '../types.js'
-import { createRule, pkgUp } from '../utils/index.js'
+import { createRule, declaredScope, pkgUp } from '../utils/index.js'
 
 function getEntryPoint(context: RuleContext) {
   const pkgPath = pkgUp({
@@ -18,28 +18,6 @@ function getEntryPoint(context: RuleContext) {
     // in which case `cjsRequire.resolve` would throw.
     return null
   }
-}
-
-function findScope(context: RuleContext, identifier: string) {
-  const { scopeManager } = context.sourceCode
-  return scopeManager?.scopes
-
-    .slice()
-    .reverse()
-    .find(scope =>
-      scope.variables.some(variable =>
-        variable.identifiers.some(node => node.name === identifier),
-      ),
-    )
-}
-
-function findDefinition(objectScope: TSESLint.Scope.Scope, identifier: string) {
-  const variable = objectScope.variables.find(
-    variable => variable.name === identifier,
-  )!
-  return variable.defs.find(
-    def => 'name' in def.name && def.name.name === identifier,
-  )
 }
 
 export interface Options {
@@ -90,31 +68,27 @@ export default createRule<[Options?], MessageId>({
 
         const filename = context.physicalFilename
         const isEntryPoint = entryPoint === filename
-        const isIdentifier = node.object.type === 'Identifier'
 
-        if (!('name' in node.object)) {
+        if (
+          node.object.type !== 'Identifier' ||
+          !/^(module|exports)$/.test(node.object.name)
+        ) {
           return
         }
 
-        const hasKeywords = /^(module|exports)$/.test(node.object.name)
-        const objectScope = hasKeywords
-          ? findScope(context, node.object.name)
-          : undefined
-        const variableDefinition =
-          objectScope && findDefinition(objectScope, node.object.name)
-
-        const isImportBinding = variableDefinition?.type === 'ImportBinding'
+        // `module` or `exports` declared in this file (an import, a variable or
+        // a parameter) is not the CommonJS one, so check what this identifier
+        // refers to from where it is used
+        const scopeType = declaredScope(context, node.object)
         const hasCJSExportReference =
-          hasKeywords && (!objectScope || objectScope.type === 'module')
+          scopeType === undefined || scopeType === 'global'
 
         if (
-          isIdentifier &&
           hasCJSExportReference &&
           !isEntryPoint &&
           !options.exceptions?.some(glob =>
             minimatch(filename, glob, { dot: true, nocomment: true }),
-          ) &&
-          !isImportBinding
+          )
         ) {
           for (const importDeclaration of importDeclarations) {
             context.report({
