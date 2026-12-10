@@ -121,16 +121,11 @@ function requireResolver(name: string, sourceFile: string): LegacyResolver {
 }
 
 function loadResolver(name: string, sourceFile: string) {
-  const resolver = LEGACY_NODE_RESOLVERS.has(name)
-    ? // only `eslint-import-resolver-node` itself, a `node` module of the project is not a resolver
-      tryRequire(
-        name === 'node' ? 'eslint-import-resolver-node' : name,
-        sourceFile,
-      )
-    : // Try to resolve package with conventional name
-      tryRequire(`eslint-import-resolver-${name}`, sourceFile) ||
-      tryRequire(name, sourceFile) ||
-      tryRequire(path.resolve(getBaseDir(sourceFile), name))
+  // Try to resolve package with conventional name
+  const resolver =
+    tryRequire(`eslint-import-resolver-${name}`, sourceFile) ||
+    tryRequire(name, sourceFile) ||
+    tryRequire(path.resolve(getBaseDir(sourceFile), name))
 
   if (!resolver) {
     // ignore `node` resolver not found error, we'll use the new one instead
@@ -144,6 +139,12 @@ function loadResolver(name: string, sourceFile: string) {
   }
 
   if (!isLegacyResolverValid(resolver)) {
+    // a `node` module that is not a resolver, like `dist/esm/node/` of a
+    // package, is not an error either, we'll use the new one instead
+    if (LEGACY_NODE_RESOLVERS.has(name)) {
+      return undefined!
+    }
+
     const err = new Error(`${name} with invalid interface loaded as resolver`)
     err.name = IMPORT_RESOLVE_ERROR_NAME
     throw err
