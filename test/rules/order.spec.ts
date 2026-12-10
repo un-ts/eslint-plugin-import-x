@@ -3019,6 +3019,34 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    // Option forceFix: no fix when removing the import would join the statements around it
+    tInvalid({
+      code: `
+        import z from 'z';
+        const value = fn
+        import fs from 'fs'
+        (arg)()
+      `,
+      options: [{ forceFix: true }],
+      errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
+    }),
+    // Option forceFix: statements around the import are terminated
+    tInvalid({
+      code: `
+        import z from 'z';
+        const value = fn;
+        import fs from 'fs'
+        (arg)()
+      `,
+      output: `
+        import fs from 'fs'
+        import z from 'z';
+        const value = fn;
+        (arg)()
+      `,
+      options: [{ forceFix: true }],
+      errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
+    }),
     // Option forceFix: requires still cannot cross a function call
     tInvalid({
       code: `

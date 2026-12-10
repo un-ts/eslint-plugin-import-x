@@ -360,17 +360,45 @@ function canCrossNodeWhileReorder(node: TSESTree.Node) {
   )
 }
 
+// Removing `b` from `a\nimport b from 'b'\n(c)()` would turn the rest into `a(c)()`
+function joinsStatementsWhenRemoved(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.Node,
+) {
+  const before = sourceCode.getTokenBefore(node)
+  const after = sourceCode.getTokenAfter(node)
+  if (
+    !before ||
+    !after ||
+    before.value === ';' ||
+    !/^[(+\-/[`]/.test(after.value)
+  ) {
+    return false
+  }
+  const previous = sourceCode.getNodeByRangeIndex(before.range[0])
+  return !previous || findRootNode(previous).type !== 'ImportDeclaration'
+}
+
+// Imports are hoisted, so the code between them runs after both anyway
+function canMoveImportPastCode(
+  sourceCode: TSESLint.SourceCode,
+  target: TSESTree.Node,
+  moved: TSESTree.Node,
+) {
+  return (
+    target.type === 'ImportDeclaration' &&
+    moved.type === 'ImportDeclaration' &&
+    !joinsStatementsWhenRemoved(sourceCode, moved)
+  )
+}
+
 function canReorderItems(
+  sourceCode: TSESLint.SourceCode,
   firstNode: TSESTree.Node,
   secondNode: TSESTree.Node,
   forceFix: boolean,
 ) {
-  // Imports are hoisted, so the code between them runs after both anyway
-  if (
-    forceFix &&
-    firstNode.type === 'ImportDeclaration' &&
-    secondNode.type === 'ImportDeclaration'
-  ) {
+  if (forceFix && canMoveImportPastCode(sourceCode, firstNode, secondNode)) {
     return true
   }
   const parent = firstNode.parent
@@ -533,7 +561,7 @@ function makeMoveAllFix(
     const impRoot = findRootNode(imp.node)
     if (
       !isSameImport(target, imp) &&
-      (isExports || canReorderItems(targetRoot, impRoot, forceFix))
+      (isExports || canReorderItems(sourceCode, targetRoot, impRoot, forceFix))
     ) {
       const at =
         order === 'before'
@@ -708,7 +736,8 @@ function fixOutOfOrder(
       })
     }
   } else {
-    const canFix = isExports || canReorderItems(firstRoot, secondRoot, forceFix)
+    const canFix =
+      isExports || canReorderItems(sourceCode, firstRoot, secondRoot, forceFix)
     context.report({
       node: secondNode.node,
       ...messageOptions,
