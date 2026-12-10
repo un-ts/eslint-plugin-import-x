@@ -382,7 +382,7 @@ function joinsStatementsWhenRemoved(
     !!before &&
     !!after &&
     before.value !== ';' &&
-    /^[(+\-/[`]/.test(after.value)
+    /^[(+\-/<[`]/.test(after.value)
   )
 }
 

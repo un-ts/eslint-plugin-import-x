@@ -3030,6 +3030,18 @@ ruleTester.run('order', rule, {
       options: [{ forceFix: true }],
       errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
     }),
+    // Option forceFix: no fix when removing the import would turn a type assertion into type arguments
+    tInvalid({
+      code: `
+        import z from 'z';
+        const value = fn
+        import fs from 'fs'
+        <T>(arg)
+      `,
+      filename: testFilePath('foo.ts'),
+      options: [{ forceFix: true }],
+      errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
+    }),
     // Option forceFix: no fix when removing several imports would join the statements around them
     tInvalid({
       code: `
