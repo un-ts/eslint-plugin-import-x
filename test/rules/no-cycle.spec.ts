@@ -129,6 +129,17 @@ ruleTester.run('no-cycle', rule, {
   ],
 
   invalid: [
+    // a `.ts` file whose only module syntax is an import bound to `$` is
+    // still a module, so the cycle through it is visible
+    tInvalid({
+      code: `import $b from './dollar-cycle-b'`,
+      filename: testFilePath('cycles/dollar-cycle-a.ts'),
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+      errors: [{ messageId: 'cycle' }],
+    }),
     // a value import-equals declaration still closes the cycle
     tInvalid({
       code: 'import depthOne = require("./es6/depth-one")',

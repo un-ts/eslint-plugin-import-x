@@ -865,8 +865,12 @@ describe('ModuleInfo', () => {
       ['function noop() {} export function hello() {}', true],
       ['(function () {})() export const a = 1', true],
       ['/* x */ import fs from "fs"', true],
+      // a binding that does not start with an ASCII word character
+      ['import $ from "jquery"', true],
+      ['import π from "pkg"', true],
       // still definitely not a module
       ['const fs = require("fs")\nmodule.exports = {}', false],
+      ['const s = "importantly we are not a module"', false],
     ] as const
 
     for (const [content, expectedRegexResult] of contents) {
