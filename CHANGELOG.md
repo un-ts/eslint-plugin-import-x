@@ -1,5 +1,25 @@
 # eslint-plugin-import-x
 
+## 4.19.1
+
+### Patch Changes
+
+- [#662](https://github.com/un-ts/eslint-plugin-import-x/pull/662) [`8583ceb`](https://github.com/un-ts/eslint-plugin-import-x/commit/8583cebdd586397467c0d55d708e3e79aa560f02) Thanks [@itisrmk](https://github.com/itisrmk)! - fix(no-extraneous-dependencies, no-self-package-import, no-import-module-exports, no-unassigned-import): match file globs against paths inside folders whose name starts with a dot
+
+- [#667](https://github.com/un-ts/eslint-plugin-import-x/pull/667) [`65aaaaf`](https://github.com/un-ts/eslint-plugin-import-x/commit/65aaaafe4578bdd83e1ab7dde7a0f2c8e9a4141a) Thanks [@thekhegay](https://github.com/thekhegay)! - fix: use the new node resolver when a `node` module beside `package.json` is not a resolver, instead of failing every import
+
+- [#670](https://github.com/un-ts/eslint-plugin-import-x/pull/670) [`c4454fd`](https://github.com/un-ts/eslint-plugin-import-x/commit/c4454fd79824d982332760ace9201faae9949b41) Thanks [@bardrop](https://github.com/bardrop)! - fix(no-import-module-exports): look up `module` and `exports` from the scope where they are used, so a variable or parameter with that name elsewhere in the file no longer hides a real `module.exports`, and a variable declared in the file is not taken as CommonJS
+
+- [#638](https://github.com/un-ts/eslint-plugin-import-x/pull/638) [`7190aaf`](https://github.com/un-ts/eslint-plugin-import-x/commit/7190aaf5aaf080880d4e55053431856547ec53c9) Thanks [@SwastikTripathi](https://github.com/SwastikTripathi)! - fix(order): keep line breaks when the fix moves an import that shares its line with another statement
+
+- [#635](https://github.com/un-ts/eslint-plugin-import-x/pull/635) [`5498a3d`](https://github.com/un-ts/eslint-plugin-import-x/commit/5498a3d176797b7512e028979e679ee0e3193de3) Thanks [@SwastikTripathi](https://github.com/SwastikTripathi)! - fix(order): move the comments directly above an import, such as `// @ts-expect-error`, with the import
+
+- [#668](https://github.com/un-ts/eslint-plugin-import-x/pull/668) [`98a57ba`](https://github.com/un-ts/eslint-plugin-import-x/commit/98a57ba38841457dc8a719a633d592f245db1af1) Thanks [@goul4rt](https://github.com/goul4rt)! - fix(prefer-default-export): count exports correctly for array destructuring holes (`export const [, a] = x`) and nested patterns behind a default or rest (`export const [{ a, b } = {}] = x`)
+
+- [#661](https://github.com/un-ts/eslint-plugin-import-x/pull/661) [`8277214`](https://github.com/un-ts/eslint-plugin-import-x/commit/8277214b60a52793d8ba7a25588ea9dc9ce379ff) Thanks [@itisrmk](https://github.com/itisrmk)! - fix: treat a file as a possible module when `export`/`import` follows a closing block comment, `}` or `)` on the same line
+
+- [#665](https://github.com/un-ts/eslint-plugin-import-x/pull/665) [`c294b88`](https://github.com/un-ts/eslint-plugin-import-x/commit/c294b88dae2918fe29cdfb197ca4618accde1490) Thanks [@JounQin](https://github.com/JounQin)! - fix: detect a module whose `import` binds a name that starts with `$` or a non-ASCII character, such as `import $ from 'jquery'`
+
 ## 4.19.0
 
 ### Minor Changes
