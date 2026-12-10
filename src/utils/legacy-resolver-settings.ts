@@ -141,7 +141,7 @@ function loadResolver(name: string, sourceFile: string) {
   if (!isLegacyResolverValid(resolver)) {
     // a `node` module that is not a resolver, like `dist/esm/node/` of a
     // package, is not an error either, we'll use the new one instead
-    if (LEGACY_NODE_RESOLVERS.has(name)) {
+    if (name === 'node') {
       return undefined!
     }
 
