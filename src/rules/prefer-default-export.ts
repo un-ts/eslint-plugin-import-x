@@ -48,25 +48,39 @@ export default createRule<[Options?], MessageId>({
     const { target = 'single' } = context.options[0] || {}
 
     function captureDeclaration(identifierOrPattern?: TSESTree.Node | null) {
-      if (identifierOrPattern?.type === 'ObjectPattern') {
-        // recursively capture
-        for (const property of identifierOrPattern.properties) {
-          captureDeclaration(property.value)
-        }
-      } else if (identifierOrPattern?.type === 'ArrayPattern') {
-        for (const el of identifierOrPattern.elements) {
-          // holes (`[, a]`) are `null` and don't export anything
-          if (el) {
-            captureDeclaration(el)
+      switch (identifierOrPattern?.type) {
+        case 'ObjectPattern': {
+          // recursively capture
+          for (const property of identifierOrPattern.properties) {
+            captureDeclaration(property.value)
           }
+
+          break
         }
-      } else if (identifierOrPattern?.type === 'AssignmentPattern') {
-        captureDeclaration(identifierOrPattern.left)
-      } else if (identifierOrPattern?.type === 'RestElement') {
-        captureDeclaration(identifierOrPattern.argument)
-      } else {
-        // assume it's a single standard identifier
-        specifierExportCount++
+        case 'ArrayPattern': {
+          for (const el of identifierOrPattern.elements) {
+            // holes (`[, a]`) are `null` and don't export anything
+            if (el) {
+              captureDeclaration(el)
+            }
+          }
+
+          break
+        }
+        case 'AssignmentPattern': {
+          captureDeclaration(identifierOrPattern.left)
+
+          break
+        }
+        case 'RestElement': {
+          captureDeclaration(identifierOrPattern.argument)
+
+          break
+        }
+        default: {
+          // assume it's a single standard identifier
+          specifierExportCount++
+        }
       }
     }
 
