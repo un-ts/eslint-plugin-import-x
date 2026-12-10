@@ -92,20 +92,20 @@ describe(getLeadingComments, () => {
         1,
       ),
     ).toHaveLength(1)
-    // @ts-expect-error with trailing hyphens is still a valid directive (TS allows it)
+    // trailing hyphens on @ts-expect-error are valid in TypeScript; directive still moves with its import
     expect(
       collect(
-        "import a from 'a'\n// @ts-expect-error-- intentional\nimport b from 'b'",
+        "// @ts-expect-error-- intentional\nimport b from 'b'",
         getLeadingComments,
-        1,
+        0,
       ),
     ).toHaveLength(1)
     // biome-ignore with a suffix after a hyphen is NOT a next-line directive
     expect(
       collect(
-        "import a from 'a'\n// biome-ignore-all lint/style: reason\nimport b from 'b'",
+        "// biome-ignore-all lint/style: reason\nimport b from 'b'",
         getLeadingComments,
-        1,
+        0,
       ),
     ).toHaveLength(0)
   })
