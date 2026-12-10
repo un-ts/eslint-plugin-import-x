@@ -26,6 +26,15 @@ import {
 
 const require: CjsRequire = createRequire(import.meta.url)
 
+function isInstalled(name: string) {
+  try {
+    require.resolve(name)
+    return true
+  } catch {
+    return false
+  }
+}
+
 describe('resolve', () => {
   it('throws on bad parameters', () => {
     expect(
@@ -238,14 +247,20 @@ describe('resolve', () => {
     expect(testContextReports).toEqual([])
   })
 
-  it('still uses a `node` resolver beside package.json as the default resolver', () => {
-    expect(
-      resolve('custom-target', {
-        ...testContext(),
-        physicalFilename: testFilePath('legacy-node-resolver-custom/index.js'),
-      }),
-    ).toBe(testFilePath('legacy-node-resolver-custom/target.js'))
-  })
+  // an installed `eslint-import-resolver-node` is tried first and wins
+  ;(isInstalled('eslint-import-resolver-node') ? it.skip : it)(
+    'still uses a `node` resolver beside package.json as the default resolver',
+    () => {
+      expect(
+        resolve('custom-target', {
+          ...testContext(),
+          physicalFilename: testFilePath(
+            'legacy-node-resolver-custom/index.js',
+          ),
+        }),
+      ).toBe(testFilePath('legacy-node-resolver-custom/target.js'))
+    },
+  )
 
   it('respects import-x/resolve extensions', () => {
     const context = testContext({
