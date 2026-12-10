@@ -26,9 +26,11 @@ export function getTrailingComments(
 // Also matches the triple-slash and block forms TypeScript accepts
 const TS_CHECK_PRAGMA = /^[/*\s]*@ts-(?:no)?check([\s:]|$)/i
 
-// Directives about the line below them, so they belong to it, not to a header
+// Directives about the line below them, so they belong to it, not to a header.
+// @ts-* directives use (?!\w) to allow trailing hyphens (e.g. @ts-expect-error--),
+// while other directives use (?![\w-]) to block e.g. biome-ignore-all.
 const NEXT_LINE_DIRECTIVE =
-  /^[ \t/*]*(?:@ts-(?:expect-error|ignore)|(?:eslint|oxlint)-disable-next-line|biome-ignore|prettier-ignore|type-coverage:ignore-next-line)(?![\w-])/i
+  /^[ \t/*]*(?:@ts-(?:expect-error|ignore)(?!\w)|(?:(?:eslint|oxlint)-disable-next-line|biome-ignore|prettier-ignore|type-coverage:ignore-next-line)(?![\w-]))/i
 
 /**
  * The comments on the lines right above the node, each alone on its line, with
