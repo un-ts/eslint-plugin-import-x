@@ -26,6 +26,18 @@ function createSingleError(
 ruleTester.run('prefer-default-export', rule, {
   valid: [
     tValid({
+      code: `export const [{ a, b } = {}] = x`,
+    }),
+    tValid({
+      code: `export const { x: { a, b } = {} } = obj`,
+    }),
+    tValid({
+      code: `export const [[a, b] = []] = x`,
+    }),
+    tValid({
+      code: `export const [...[a, b]] = x`,
+    }),
+    tValid({
       code: `
         export const foo = 'foo';
         export const bar = 'bar';`,
@@ -140,6 +152,10 @@ ruleTester.run('prefer-default-export', rule, {
     }),
     tInvalid({
       code: `export const [a] = ["foo"]`,
+      errors: [createSingleError('ExportNamedDeclaration')],
+    }),
+    tInvalid({
+      code: `export const [, a] = ["foo", "bar"]`,
       errors: [createSingleError('ExportNamedDeclaration')],
     }),
   ],
