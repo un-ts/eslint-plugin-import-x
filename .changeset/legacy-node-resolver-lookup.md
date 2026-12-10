@@ -2,4 +2,4 @@
 "eslint-plugin-import-x": patch
 ---
 
-fix: do not load a `node` file or folder beside `package.json` as the default `node` resolver
+fix: use the new node resolver when a `node` module beside `package.json` is not a resolver, instead of failing every import
