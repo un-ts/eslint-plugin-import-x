@@ -100,8 +100,12 @@ export default createRule<[Options?], MessageId>({
 
       const fileExtensions = getFileExtensions(context.settings)
       const regexUnnecessaryIndex = new RegExp(
-        `.*\\/index(\\${[...fileExtensions].join('|\\')})?$`,
+        `^[^?#]*\\/index(\\${[...fileExtensions].join('|\\')})?$`,
       )
+      // `index` with an extension that is not configured (e.g. `index.vue`):
+      // reported only when the resolver maps the directory to the same file.
+      // Nothing before it may be a query or hash, so `x.js?raw=/index.vue` is left alone
+      const regexIndexWithOtherExtension = /^[^?#]*\/index\.[^/?#]+$/
 
       /**
        * Whether `importDir` (e.g. `@/pages`, resolving to
@@ -138,7 +142,8 @@ export default createRule<[Options?], MessageId>({
       if (!importPath.startsWith('.')) {
         if (
           options.noUselessIndex &&
-          regexUnnecessaryIndex.test(importPath) &&
+          (regexUnnecessaryIndex.test(importPath) ||
+            regexIndexWithOtherExtension.test(importPath)) &&
           !importPath.startsWith('#') &&
           importType(importPath, context) === 'internal'
         ) {
@@ -196,6 +201,19 @@ export default createRule<[Options?], MessageId>({
         }
 
         return reportWithProposedPath(parentDirectory)
+      }
+
+      if (
+        options.noUselessIndex &&
+        resolvedPath &&
+        regexIndexWithOtherExtension.test(importPath)
+      ) {
+        const parentDirectory = path.posix.dirname(importPath)
+        for (const proposedPath of [parentDirectory, `${parentDirectory}/`]) {
+          if (resolve(proposedPath, context) === resolvedPath) {
+            return reportWithProposedPath(proposedPath)
+          }
+        }
       }
 
       // Path is shortest possible + starts from the current directory --> Return directly

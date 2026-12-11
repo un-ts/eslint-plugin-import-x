@@ -23,6 +23,12 @@ const aliasSettings = {
   ],
 }
 
+const vueSettings = {
+  'import-x/resolver-next': [
+    createNodeResolver({ extensions: ['.js', '.vue'] }),
+  ],
+}
+
 function runResolverTests(resolver: 'node' | 'webpack') {
   ruleTester.run(`no-useless-path-segments (${resolver})`, rule, {
     valid: [
@@ -148,6 +154,46 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         },
       }), // unscoped alias root -- a wildcard `app/importType/*` mapping does not cover `app/importType`
 
+      tValid({
+        code: 'import "./vue-index/index.vue"',
+        options: [{ noUselessIndex: true }],
+      }), // the resolver does not map ./vue-index to index.vue
+      tValid({
+        // `/index.vue` is part of the query; dropping it would only change the query value
+        code: 'import "./vue-index/index.vue?raw=/index.vue"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'strip-query',
+              resolve: (source: string, file: string) =>
+                createNodeResolver({ extensions: ['.js', '.vue'] }).resolve(
+                  source.replace(/[?#].*$/, ''),
+                  file,
+                ),
+            },
+          ],
+        },
+      }),
+      tValid({
+        // `/index.js` (a configured extension) is part of the query; dropping it would only change the query value
+        code: 'import "./vue-index/index.vue?raw=/index.js"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'strip-query',
+              resolve: (source: string, file: string) =>
+                createNodeResolver({ extensions: ['.js', '.vue'] }).resolve(
+                  source.replace(/[?#].*$/, ''),
+                  file,
+                ),
+            },
+          ],
+        },
+      }),
       tValid({
         code: 'import(".")',
         languageOptions: { parser: require(parsers.BABEL) },
@@ -537,6 +583,65 @@ function runResolverTests(resolver: 'node' | 'webpack') {
             },
           },
         ], // ./importPath.js does not exist
+      }),
+
+      // index with an extension the resolver maps the directory to
+      tInvalid({
+        code: 'import "./vue-index/index.vue"',
+        output: 'import "./vue-index"',
+        options: [{ noUselessIndex: true }],
+        settings: vueSettings,
+        errors: [
+          {
+            messageId: 'useless',
+            data: {
+              importPath: './vue-index/index.vue',
+              proposedPath: './vue-index',
+            },
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import "@/vue-index/index.vue"',
+        output: 'import "@/vue-index"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            createNodeResolver({
+              alias: { '@': [testFilePath('.')] },
+              extensions: ['.js', '.vue'],
+            }),
+          ],
+        },
+        errors: [
+          {
+            messageId: 'useless',
+            data: {
+              importPath: '@/vue-index/index.vue',
+              proposedPath: '@/vue-index',
+            },
+          },
+        ],
+      }),
+
+      tInvalid({
+        code: 'import "./dts-index/index.d.ts"',
+        output: 'import "./dts-index"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            createNodeResolver({ extensions: ['.js', '.d.ts'] }),
+          ],
+        },
+        errors: [
+          {
+            messageId: 'useless',
+            data: {
+              importPath: './dts-index/index.d.ts',
+              proposedPath: './dts-index',
+            },
+          },
+        ],
       }),
 
       // aliased imports + noUselessIndex
