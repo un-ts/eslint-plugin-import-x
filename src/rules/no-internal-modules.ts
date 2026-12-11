@@ -29,12 +29,14 @@ function toSteps(somePath: string) {
 // as `lodash/**` should match `lodash`, so each brace alternative ending in
 // `/**` also matches its directory. A negated pattern matches neither.
 function toMatcher(pattern: string) {
-  const mm = new Minimatch(pattern)
+  const mm = new Minimatch(pattern, { dot: true })
   const dirs: Minimatch[] = []
   for (const glob of mm.globSet) {
     const dir = glob.replace(/(\/\*\*)+$/, '')
     if (dir !== glob) {
-      dirs.push(new Minimatch(dir, { nocomment: true, nonegate: true }))
+      dirs.push(
+        new Minimatch(dir, { dot: true, nocomment: true, nonegate: true }),
+      )
     }
   }
   const inDir = (path: string) => dirs.some(dir => dir.match(path))

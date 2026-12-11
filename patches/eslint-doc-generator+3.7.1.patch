@@ -1,38 +1,5 @@
-diff --git a/node_modules/eslint-doc-generator/README.md b/node_modules/eslint-doc-generator/README.md
-diff --git a/node_modules/eslint-doc-generator/dist/bin/eslint-doc-generator.d.ts b/node_modules/eslint-doc-generator/dist/bin/eslint-doc-generator.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/ai.d.ts b/node_modules/eslint-doc-generator/dist/lib/ai.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/ai.js b/node_modules/eslint-doc-generator/dist/lib/ai.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/boolean.d.ts b/node_modules/eslint-doc-generator/dist/lib/boolean.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/boolean.js b/node_modules/eslint-doc-generator/dist/lib/boolean.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/cli.d.ts b/node_modules/eslint-doc-generator/dist/lib/cli.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/cli.js b/node_modules/eslint-doc-generator/dist/lib/cli.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/comment-markers.d.ts b/node_modules/eslint-doc-generator/dist/lib/comment-markers.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/comment-markers.js b/node_modules/eslint-doc-generator/dist/lib/comment-markers.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/config-format.d.ts b/node_modules/eslint-doc-generator/dist/lib/config-format.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/config-format.js b/node_modules/eslint-doc-generator/dist/lib/config-format.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/config-list.d.ts b/node_modules/eslint-doc-generator/dist/lib/config-list.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/config-list.js b/node_modules/eslint-doc-generator/dist/lib/config-list.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/context.d.ts b/node_modules/eslint-doc-generator/dist/lib/context.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/context.js b/node_modules/eslint-doc-generator/dist/lib/context.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/emojis.d.ts b/node_modules/eslint-doc-generator/dist/lib/emojis.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/emojis.js b/node_modules/eslint-doc-generator/dist/lib/emojis.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/eol.d.ts b/node_modules/eslint-doc-generator/dist/lib/eol.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/eol.js b/node_modules/eslint-doc-generator/dist/lib/eol.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/frontmatter.d.ts b/node_modules/eslint-doc-generator/dist/lib/frontmatter.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/frontmatter.js b/node_modules/eslint-doc-generator/dist/lib/frontmatter.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/generator.d.ts b/node_modules/eslint-doc-generator/dist/lib/generator.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/generator.js b/node_modules/eslint-doc-generator/dist/lib/generator.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/import.d.ts b/node_modules/eslint-doc-generator/dist/lib/import.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/import.js b/node_modules/eslint-doc-generator/dist/lib/import.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/index.d.ts b/node_modules/eslint-doc-generator/dist/lib/index.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/index.js b/node_modules/eslint-doc-generator/dist/lib/index.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/markdown.d.ts b/node_modules/eslint-doc-generator/dist/lib/markdown.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/markdown.js b/node_modules/eslint-doc-generator/dist/lib/markdown.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/mock-plugin.d.ts b/node_modules/eslint-doc-generator/dist/lib/mock-plugin.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/mock-plugin.js b/node_modules/eslint-doc-generator/dist/lib/mock-plugin.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/option-parsers.d.ts b/node_modules/eslint-doc-generator/dist/lib/option-parsers.d.ts
 diff --git a/node_modules/eslint-doc-generator/dist/lib/option-parsers.js b/node_modules/eslint-doc-generator/dist/lib/option-parsers.js
-index d24e746..98b225a
+index d24e746..98b225a 100644
 --- a/node_modules/eslint-doc-generator/dist/lib/option-parsers.js
 +++ b/node_modules/eslint-doc-generator/dist/lib/option-parsers.js
 @@ -27,9 +27,9 @@ export function parseConfigEmojiOptions(plugin, configEmoji) {
@@ -48,41 +15,3 @@ index d24e746..98b225a
              return [{ config, emoji }];
          });
      // Add default emojis for the common configs for which the user hasn't already specified an emoji.
-diff --git a/node_modules/eslint-doc-generator/dist/lib/options.d.ts b/node_modules/eslint-doc-generator/dist/lib/options.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/options.js b/node_modules/eslint-doc-generator/dist/lib/options.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/package-json.d.ts b/node_modules/eslint-doc-generator/dist/lib/package-json.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/package-json.js b/node_modules/eslint-doc-generator/dist/lib/package-json.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/plugin-config-resolution.d.ts b/node_modules/eslint-doc-generator/dist/lib/plugin-config-resolution.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/plugin-config-resolution.js b/node_modules/eslint-doc-generator/dist/lib/plugin-config-resolution.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/plugin-configs.d.ts b/node_modules/eslint-doc-generator/dist/lib/plugin-configs.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/plugin-configs.js b/node_modules/eslint-doc-generator/dist/lib/plugin-configs.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/plugin-prefix.d.ts b/node_modules/eslint-doc-generator/dist/lib/plugin-prefix.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/plugin-prefix.js b/node_modules/eslint-doc-generator/dist/lib/plugin-prefix.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-doc-notices.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-doc-notices.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-doc-notices.js b/node_modules/eslint-doc-generator/dist/lib/rule-doc-notices.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-doc-title.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-doc-title.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-doc-title.js b/node_modules/eslint-doc-generator/dist/lib/rule-doc-title.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-link.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-link.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-link.js b/node_modules/eslint-doc-generator/dist/lib/rule-link.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-list-columns.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-list-columns.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-list-columns.js b/node_modules/eslint-doc-generator/dist/lib/rule-list-columns.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-list-legend.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-list-legend.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-list-legend.js b/node_modules/eslint-doc-generator/dist/lib/rule-list-legend.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-list.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-list.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-list.js b/node_modules/eslint-doc-generator/dist/lib/rule-list.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-options-list.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-options-list.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-options-list.js b/node_modules/eslint-doc-generator/dist/lib/rule-options-list.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-options.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-options.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-options.js b/node_modules/eslint-doc-generator/dist/lib/rule-options.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-type.d.ts b/node_modules/eslint-doc-generator/dist/lib/rule-type.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/rule-type.js b/node_modules/eslint-doc-generator/dist/lib/rule-type.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/string.d.ts b/node_modules/eslint-doc-generator/dist/lib/string.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/string.js b/node_modules/eslint-doc-generator/dist/lib/string.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-ai.d.ts b/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-ai.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-ai.js b/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-ai.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-builtin.d.ts b/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-builtin.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-builtin.js b/node_modules/eslint-doc-generator/dist/lib/suggest-emojis-builtin.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/suggest-emojis.d.ts b/node_modules/eslint-doc-generator/dist/lib/suggest-emojis.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/suggest-emojis.js b/node_modules/eslint-doc-generator/dist/lib/suggest-emojis.js
-diff --git a/node_modules/eslint-doc-generator/dist/lib/types.d.ts b/node_modules/eslint-doc-generator/dist/lib/types.d.ts
-diff --git a/node_modules/eslint-doc-generator/dist/lib/types.js b/node_modules/eslint-doc-generator/dist/lib/types.js
