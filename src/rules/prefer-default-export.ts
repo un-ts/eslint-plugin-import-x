@@ -15,7 +15,7 @@ export default createRule<[Options?], MessageId>({
     docs: {
       category: 'Style guide',
       description:
-        'Prefer a default export if module exports a single name or multiple names.',
+        'Prefer a default export if module exports a single name, or multiple names when using the `any` target.',
     },
     schema: [
       {

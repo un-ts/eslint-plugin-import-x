@@ -1,6 +1,6 @@
 # import-x/export
 
-📝 Forbid any invalid exports, i.e. re-export of the same name.
+📝 Forbid any invalid exports, i.e. re-export of the same name or duplicate local exports.
 
 💼 This rule is enabled in the following configs: ❗ `errors`, ❗ `flat/errors`, ☑️ `flat/recommended`, ☑️ `recommended`.
 

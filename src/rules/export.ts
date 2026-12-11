@@ -296,7 +296,7 @@ export default createRule<[], MessageId>({
     docs: {
       category: 'Helpful warnings',
       description:
-        'Forbid any invalid exports, i.e. re-export of the same name.',
+        'Forbid any invalid exports, i.e. re-export of the same name or duplicate local exports.',
     },
     schema: [],
     messages: {
