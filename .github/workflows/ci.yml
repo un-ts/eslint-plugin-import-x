@@ -12,11 +12,13 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   ci:
     name: Lint and Test with Node.js ${{ matrix.node }} and ESLint ${{ matrix.eslint }} on ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         os:
