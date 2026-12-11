@@ -134,7 +134,6 @@
     "@typescript-eslint/parser": "^8.56.0",
     "@typescript-eslint/rule-tester": "^8.56.0",
     "@typescript-eslint/utils": "^8.56.0",
-    "@typescript/native": "npm:typescript@^7.0.2",
     "@unts/patch-package": "^8.1.1",
     "babel-eslint-parser-8-cjs": "^0.0.1-babel-8-0-0-rc-2",
     "clean-pkg-json": "^2.0.0",
@@ -173,7 +172,7 @@
     "tinyexec": "^1.0.1",
     "ts-node": "^10.9.2",
     "tsdown": "^0.23.8",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.0",
     "yarn-berry-deduplicate": "^8.0.0"
   },
