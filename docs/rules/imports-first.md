@@ -2,7 +2,7 @@
 
 📝 Replaced by `import-x/first`.
 
-❌ This rule has been [deprecated](https://github.com/un-ts/eslint-plugin-import-x/blob/main/CHANGELOG.md#changed-24) since v2.0.0. It was replaced by [`first`](https://github.com/un-ts/eslint-plugin-import-x/blob/v4.20.0/docs/rules/first.md) (Replaced by `import-x/first`.). Replaced by `import-x/first`.
+❌ This rule has been [deprecated](https://github.com/un-ts/eslint-plugin-import-x/blob/main/CHANGELOG.md#changed-24) since v2.0.0. It was replaced by [`first`](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/first.md) (Replaced by `import-x/first`.). Replaced by `import-x/first`.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
 

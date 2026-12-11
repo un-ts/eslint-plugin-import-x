@@ -14,7 +14,7 @@ export default createRule({
       replacedBy: [
         {
           message: 'Replaced by `import-x/first`.',
-          rule: { name: 'first', url: docsUrl('first') },
+          rule: { name: 'first', url: docsUrl('first', 'main') },
         },
       ],
     },
