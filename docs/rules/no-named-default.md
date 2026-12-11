@@ -1,6 +1,6 @@
 # import-x/no-named-default
 
-📝 Forbid `import { default as name }` syntax.
+📝 Forbid named imports of the default export.
 
 <!-- end auto-generated rule header -->
 
