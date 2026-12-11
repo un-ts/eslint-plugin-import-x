@@ -64,7 +64,7 @@ jobs:
       - name: Install ESLint ${{ matrix.eslint }}
         if: ${{ matrix.eslint != 10 }}
         run: |
-          yarn add -D eslint@${{ matrix.eslint }} eslint-plugin-unicorn@56
+          yarn add -D eslint@${{ matrix.eslint }} eslint-plugin-unicorn@56 npm-run-all2@${{ matrix.node == 18 ? 7 : matrix.node == 20 ? 8 : 9 }}
           yarn --no-immutable
 
       - name: Use legacy build toolchain on Node.js < 22
@@ -82,7 +82,7 @@ jobs:
         run: yarn add -D eslint-import-resolver-node
 
       - name: Build and Test
-        run: yarn test-compiled && yarn test
+        run: yarn run-s test-compiled test
 
       - name: Lint
         run: yarn lint
