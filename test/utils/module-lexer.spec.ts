@@ -343,9 +343,7 @@ export default b
     })
     expect(
       lexModule(`const from = 1\nexport default from`, 'f.js'),
-    ).toMatchObject({
-      format: 'module',
-    })
+    ).toMatchObject({ format: 'module' })
   })
 
   it('classifies star exports with comments in the statement', () => {
@@ -716,9 +714,7 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
     // a plain script keeps its parse-free route even when it mentions the word
     expect(
       lexModule(`const s = ';export enum E'\nmodule.exports = s`, 'f.js'),
-    ).toMatchObject({
-      format: 'script',
-    })
+    ).toMatchObject({ format: 'script' })
   })
 
   it('keeps the heads the lexer does read on the lexer route', () => {

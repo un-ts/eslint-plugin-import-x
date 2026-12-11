@@ -599,7 +599,9 @@ function createUnusedError(
     invalid: [
       tInvalid({
         options: unusedExportsOptions,
-        code: `export { k } from '${testFilePath('./no-unused-modules/file-k.js')}'`,
+        code: `export { k } from '${testFilePath(
+          './no-unused-modules/file-k.js',
+        )}'`,
         filename: testFilePath('./no-unused-modules/file-j.js'),
         errors: [createUnusedError('k')],
       }),
@@ -658,7 +660,9 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { f } from '${testFilePath('./no-unused-modules/file-f.js')}'`,
+        code: `import { f } from '${testFilePath(
+          './no-unused-modules/file-f.js',
+        )}'`,
         options: unusedExportsOptions,
         filename: testFilePath('./no-unused-modules/file-0.js'),
       }),
@@ -734,7 +738,9 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { c } from '${testFilePath('./no-unused-modules/file-b.js')}'`,
+        code: `import { c } from '${testFilePath(
+          './no-unused-modules/file-b.js',
+        )}'`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
       }),
@@ -772,7 +778,9 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { g1 as g } from '${testFilePath('./no-unused-modules/file-g.js')}'`,
+        code: `import { g1 as g } from '${testFilePath(
+          './no-unused-modules/file-g.js',
+        )}'`,
         options: unusedExportsOptions,
         filename: testFilePath('./no-unused-modules/file-0.js'),
       }),
@@ -791,7 +799,9 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { a1, a2 } from '${testFilePath('./no-unused-modules/file-a.js')}'`,
+        code: `import { a1, a2 } from '${testFilePath(
+          './no-unused-modules/file-a.js',
+        )}'`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
       }),
@@ -844,7 +854,9 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `/* import * as m from '${testFilePath('./no-unused-modules/file-m.js')}' */`,
+        code: `/* import * as m from '${testFilePath(
+          './no-unused-modules/file-m.js',
+        )}' */`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
       }),
@@ -889,7 +901,9 @@ function createUnusedError(
     valid: [],
     invalid: [
       tInvalid({
-        code: `export { m1, m} from '${testFilePath('./no-unused-modules/file-m.js')}';`,
+        code: `export { m1, m} from '${testFilePath(
+          './no-unused-modules/file-m.js',
+        )}';`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
         errors: [createUnusedError('m1'), createUnusedError('m')],
@@ -915,7 +929,9 @@ function createUnusedError(
     ],
     invalid: [
       tInvalid({
-        code: `export { default, m1 } from '${testFilePath('./no-unused-modules/file-m.js')}';`,
+        code: `export { default, m1 } from '${testFilePath(
+          './no-unused-modules/file-m.js',
+        )}';`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
         errors: [createUnusedError('default'), createUnusedError('m1')],
@@ -998,7 +1014,9 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import * as m from '${testFilePath('./no-unused-modules/file-m.js')}'`,
+          code: `import * as m from '${testFilePath(
+            './no-unused-modules/file-m.js',
+          )}'`,
           filename: testFilePath('./no-unused-modules/file-added-0.js'),
           options: unusedExportsOptions,
         }),
@@ -1027,7 +1045,9 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import def from '${testFilePath('./no-unused-modules/file-added-0.js')}'`,
+          code: `import def from '${testFilePath(
+            './no-unused-modules/file-added-0.js',
+          )}'`,
           filename: testFilePath('./no-unused-modules/file-0.js'),
           options: unusedExportsOptions,
         }),
@@ -1044,7 +1064,9 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `export * from '${testFilePath('./no-unused-modules/file-added-0.js')}'`,
+          code: `export * from '${testFilePath(
+            './no-unused-modules/file-added-0.js',
+          )}'`,
           filename: testFilePath('./no-unused-modules/file-0.js'),
           options: unusedExportsOptions,
         }),
@@ -1080,7 +1102,9 @@ function createUnusedError(
       valid: [],
       invalid: [
         tInvalid({
-          code: `export { a } from '${testFilePath('./no-unused-modules/file-added-0.js')}'`,
+          code: `export { a } from '${testFilePath(
+            './no-unused-modules/file-added-0.js',
+          )}'`,
           filename: testFilePath('./no-unused-modules/file-0.js'),
           options: unusedExportsOptions,
           errors: [createUnusedError('a')],
@@ -1099,17 +1123,16 @@ function createUnusedError(
         fs.writeFileSync(
           testFilePath('./no-unused-modules/file-added-1.js'),
           '',
-          {
-            encoding: 'utf8',
-            flag: 'w',
-          },
+          { encoding: 'utf8', flag: 'w' },
         )
       })
 
       ruleTester.run('no-unused-modules', rule, {
         valid: [
           tValid({
-            code: `export * from '${testFilePath('./no-unused-modules/file-added-1.js')}'`,
+            code: `export * from '${testFilePath(
+              './no-unused-modules/file-added-1.js',
+            )}'`,
             filename: testFilePath('./no-unused-modules/file-0.js'),
             options: unusedExportsOptions,
           }),
@@ -1153,7 +1176,9 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import added from '${testFilePath('./no-unused-modules/file-added-2.js')}'`,
+          code: `import added from '${testFilePath(
+            './no-unused-modules/file-added-2.js',
+          )}'`,
           filename: testFilePath('./no-unused-modules/file-added-1.js'),
           options: unusedExportsOptions,
         }),
@@ -1186,7 +1211,9 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import { added } from '${testFilePath('./no-unused-modules/file-added-3.js')}'`,
+          code: `import { added } from '${testFilePath(
+            './no-unused-modules/file-added-3.js',
+          )}'`,
           filename: testFilePath('./no-unused-modules/file-added-1.js'),
           options: unusedExportsOptions,
         }),
@@ -1237,10 +1264,7 @@ function createUnusedError(
       fs.writeFileSync(
         testFilePath('./no-unused-modules/file-added-4.js.js'),
         '',
-        {
-          encoding: 'utf8',
-          flag: 'w',
-        },
+        { encoding: 'utf8', flag: 'w' },
       )
     })
     ruleTester.run('no-unused-modules', rule, {

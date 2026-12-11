@@ -174,10 +174,7 @@ describe(countModuleSurface, () => {
 
   it('counts `export =` as an export', () => {
     expect(surfaceOf('import x = require("x")\nexport = x', tsContext)).toEqual(
-      {
-        exports: 1,
-        declarations: 0,
-      },
+      { exports: 1, declarations: 0 },
     )
   })
 

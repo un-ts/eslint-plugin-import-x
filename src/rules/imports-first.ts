@@ -9,7 +9,7 @@ export default createRule({
     ...first.meta,
     deprecated: {
       message: 'Replaced by `import-x/first`.',
-      url: 'https://github.com/import-js/eslint-plugin-import/blob/main/CHANGELOG.md#changed-24',
+      url: 'https://github.com/un-ts/eslint-plugin-import-x/blob/main/CHANGELOG.md#changed-24',
       deprecatedSince: '2.0.0',
       replacedBy: [
         {

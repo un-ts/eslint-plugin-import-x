@@ -256,80 +256,80 @@ settings:
 
 ### Helpful warnings
 
-| Name                                                                   | Description                                                                           | 💼          | ⚠️          | 🚫  | 🔧  | 💡  | ❌  |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------ | :---------- | :---------- | :-- | :-- | :-- | :-- |
-| [export](docs/rules/export.md)                                         | Forbid any invalid exports, i.e. re-export of the same name.                          | ❗ ❗ ☑️ ☑️ |             |     |     |     |     |
-| [no-deprecated](docs/rules/no-deprecated.md)                           | Forbid imported names marked with `@deprecated` documentation tag.                    |             |             |     |     |     |     |
-| [no-empty-named-blocks](docs/rules/no-empty-named-blocks.md)           | Forbid empty named import blocks.                                                     |             |             |     | 🔧  | 💡  |     |
-| [no-extraneous-dependencies](docs/rules/no-extraneous-dependencies.md) | Forbid the use of extraneous packages.                                                |             |             |     |     |     |     |
-| [no-mutable-exports](docs/rules/no-mutable-exports.md)                 | Forbid the use of mutable exports with `var` or `let`.                                |             |             |     |     |     |     |
-| [no-named-as-default](docs/rules/no-named-as-default.md)               | Forbid use of exported name as identifier of default export.                          |             | ☑️ 🚸 ☑️ 🚸 |     |     |     |     |
-| [no-named-as-default-member](docs/rules/no-named-as-default-member.md) | Forbid use of exported name as property of default export.                            |             | ☑️ 🚸 ☑️ 🚸 |     |     |     |     |
-| [no-rename-default](docs/rules/no-rename-default.md)                   | Forbid importing a default export by a different name.                                |             | 🚸 🚸       |     |     |     |     |
-| [no-unused-modules](docs/rules/no-unused-modules.md)                   | Forbid modules without exports, or exports without matching import in another module. |             |             |     |     |     |     |
+| Name                                                                                                | Description                                                                           | 💼          | ⚠️          | 🚫  | 🔧  | 💡  | ❌  |
+| :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ | :---------- | :---------- | :-- | :-- | :-- | :-- |
+| [export](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                     | Forbid any invalid exports, i.e. re-export of the same name.                          | ❗ ❗ ☑️ ☑️ |             |     |     |     |     |
+| [no-deprecated](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)              | Forbid imported names marked with `@deprecated` documentation tag.                    |             |             |     |     |     |     |
+| [no-empty-named-blocks](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)      | Forbid empty named import blocks.                                                     |             |             |     | 🔧  | 💡  |     |
+| [no-extraneous-dependencies](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/) | Forbid the use of extraneous packages.                                                |             |             |     |     |     |     |
+| [no-mutable-exports](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)         | Forbid the use of mutable exports with `var` or `let`.                                |             |             |     |     |     |     |
+| [no-named-as-default](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)        | Forbid use of exported name as identifier of default export.                          |             | ☑️ 🚸 ☑️ 🚸 |     |     |     |     |
+| [no-named-as-default-member](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/) | Forbid use of exported name as property of default export.                            |             | ☑️ 🚸 ☑️ 🚸 |     |     |     |     |
+| [no-rename-default](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)          | Forbid importing a default export by a different name.                                |             | 🚸 🚸       |     |     |     |     |
+| [no-unused-modules](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)          | Forbid modules without exports, or exports without matching import in another module. |             |             |     |     |     |     |
 
 ### Module systems
 
-| Name                                                               | Description                                                          | 💼  | ⚠️  | 🚫  | 🔧  | 💡  | ❌  |
-| :----------------------------------------------------------------- | :------------------------------------------------------------------- | :-- | :-- | :-- | :-- | :-- | :-- |
-| [no-amd](docs/rules/no-amd.md)                                     | Forbid AMD `require` and `define` calls.                             |     |     |     |     |     |     |
-| [no-commonjs](docs/rules/no-commonjs.md)                           | Forbid CommonJS `require` calls and `module.exports` or `exports.*`. |     |     |     |     |     |     |
-| [no-import-module-exports](docs/rules/no-import-module-exports.md) | Forbid import statements with CommonJS module.exports.               |     |     |     | 🔧  |     |     |
-| [no-nodejs-modules](docs/rules/no-nodejs-modules.md)               | Forbid Node.js builtin modules.                                      |     |     |     |     |     |     |
-| [unambiguous](docs/rules/unambiguous.md)                           | Forbid potentially ambiguous parse goal (`script` vs. `module`).     |     |     |     |     |     |     |
+| Name                                                                                              | Description                                                          | 💼  | ⚠️  | 🚫  | 🔧  | 💡  | ❌  |
+| :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------- | :-- | :-- | :-- | :-- | :-- | :-- |
+| [no-amd](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                   | Forbid AMD `require` and `define` calls.                             |     |     |     |     |     |     |
+| [no-commonjs](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)              | Forbid CommonJS `require` calls and `module.exports` or `exports.*`. |     |     |     |     |     |     |
+| [no-import-module-exports](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/) | Forbid import statements with CommonJS module.exports.               |     |     |     | 🔧  |     |     |
+| [no-nodejs-modules](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)        | Forbid Node.js builtin modules.                                      |     |     |     |     |     |     |
+| [unambiguous](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)              | Forbid potentially ambiguous parse goal (`script` vs. `module`).     |     |     |     |     |     |     |
 
 ### Performance
 
-| Name                                                                       | Description                          | 💼  | ⚠️  | 🚫  | 🔧  | 💡  | ❌  |
-| :------------------------------------------------------------------------- | :----------------------------------- | :-- | :-- | :-- | :-- | :-- | :-- |
-| [avoid-barrel-files](docs/rules/avoid-barrel-files.md)                     | Forbid authoring of barrel files.    |     |     |     |     |     |     |
-| [avoid-importing-barrel-files](docs/rules/avoid-importing-barrel-files.md) | Forbid importing barrel files.       |     |     |     |     |     |     |
-| [avoid-namespace-import](docs/rules/avoid-namespace-import.md)             | Forbid namespace imports.            |     |     |     |     |     |     |
-| [avoid-re-export-all](docs/rules/avoid-re-export-all.md)                   | Forbid re-exporting * from a module. |     |     |     |     |     |     |
+| Name                                                                                                  | Description                          | 💼  | ⚠️  | 🚫  | 🔧  | 💡  | ❌  |
+| :---------------------------------------------------------------------------------------------------- | :----------------------------------- | :-- | :-- | :-- | :-- | :-- | :-- |
+| [avoid-barrel-files](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)           | Forbid authoring of barrel files.    |     |     |     |     |     |     |
+| [avoid-importing-barrel-files](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/) | Forbid importing barrel files.       |     |     |     |     |     |     |
+| [avoid-namespace-import](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)       | Forbid namespace imports.            |     |     |     |     |     |     |
+| [avoid-re-export-all](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)          | Forbid re-exporting * from a module. |     |     |     |     |     |     |
 
 ### Static analysis
 
-| Name                                                                   | Description                                                                          | 💼          | ⚠️    | 🚫    | 🔧  | 💡  | ❌  |
-| :--------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :---------- | :---- | :---- | :-- | :-- | :-- |
-| [default](docs/rules/default.md)                                       | Ensure a default export is present, given a default import.                          | ❗ ❗ ☑️ ☑️ |       |       |     |     |     |
-| [named](docs/rules/named.md)                                           | Ensure named imports correspond to a named export in the remote file.                | ❗ ❗ ☑️ ☑️ |       | ⌨️ ⌨️ |     |     |     |
-| [namespace](docs/rules/namespace.md)                                   | Ensure imported namespaces contain dereferenced properties as they are dereferenced. | ❗ ❗ ☑️ ☑️ |       |       |     |     |     |
-| [no-absolute-path](docs/rules/no-absolute-path.md)                     | Forbid import of modules using absolute paths.                                       |             |       |       | 🔧  |     |     |
-| [no-cycle](docs/rules/no-cycle.md)                                     | Forbid a module from importing a module with a dependency path back to itself.       |             |       |       |     |     |     |
-| [no-dynamic-require](docs/rules/no-dynamic-require.md)                 | Forbid `require()` calls with expressions.                                           |             |       |       |     |     |     |
-| [no-internal-modules](docs/rules/no-internal-modules.md)               | Forbid importing the submodules of other modules.                                    |             |       |       |     |     |     |
-| [no-relative-packages](docs/rules/no-relative-packages.md)             | Forbid importing packages through relative paths.                                    |             |       |       | 🔧  |     |     |
-| [no-relative-parent-imports](docs/rules/no-relative-parent-imports.md) | Forbid importing modules from parent directories.                                    |             |       |       |     |     |     |
-| [no-restricted-paths](docs/rules/no-restricted-paths.md)               | Enforce which files can be imported in a given folder.                               |             |       |       |     |     |     |
-| [no-self-import](docs/rules/no-self-import.md)                         | Forbid a module from importing itself.                                               |             | ☑️ ☑️ |       |     |     |     |
-| [no-self-package-import](docs/rules/no-self-package-import.md)         | Forbid a package from importing itself through its own `exports` map.                |             |       |       |     |     |     |
-| [no-unresolved](docs/rules/no-unresolved.md)                           | Ensure imports point to a file/module that can be resolved.                          | ❗ ❗ ☑️ ☑️ |       |       |     |     |     |
-| [no-useless-path-segments](docs/rules/no-useless-path-segments.md)     | Forbid unnecessary path segments in import and require statements.                   |             |       |       | 🔧  |     |     |
-| [no-webpack-loader-syntax](docs/rules/no-webpack-loader-syntax.md)     | Forbid webpack loader syntax in imports.                                             |             |       |       |     |     |     |
+| Name                                                                                                | Description                                                                          | 💼          | ⚠️    | 🚫    | 🔧  | 💡  | ❌  |
+| :-------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :---------- | :---- | :---- | :-- | :-- | :-- |
+| [default](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                    | Ensure a default export is present, given a default import.                          | ❗ ❗ ☑️ ☑️ |       |       |     |     |     |
+| [named](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                      | Ensure named imports correspond to a named export in the remote file.                | ❗ ❗ ☑️ ☑️ |       | ⌨️ ⌨️ |     |     |     |
+| [namespace](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                  | Ensure imported namespaces contain dereferenced properties as they are dereferenced. | ❗ ❗ ☑️ ☑️ |       |       |     |     |     |
+| [no-absolute-path](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)           | Forbid import of modules using absolute paths.                                       |             |       |       | 🔧  |     |     |
+| [no-cycle](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                   | Forbid a module from importing a module with a dependency path back to itself.       |             |       |       |     |     |     |
+| [no-dynamic-require](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)         | Forbid `require()` calls with expressions.                                           |             |       |       |     |     |     |
+| [no-internal-modules](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)        | Forbid importing the submodules of other modules.                                    |             |       |       |     |     |     |
+| [no-relative-packages](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)       | Forbid importing packages through relative paths.                                    |             |       |       | 🔧  |     |     |
+| [no-relative-parent-imports](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/) | Forbid importing modules from parent directories.                                    |             |       |       |     |     |     |
+| [no-restricted-paths](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)        | Enforce which files can be imported in a given folder.                               |             |       |       |     |     |     |
+| [no-self-import](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)             | Forbid a module from importing itself.                                               |             | ☑️ ☑️ |       |     |     |     |
+| [no-self-package-import](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)     | Forbid a package from importing itself through its own `exports` map.                |             |       |       |     |     |     |
+| [no-unresolved](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)              | Ensure imports point to a file/module that can be resolved.                          | ❗ ❗ ☑️ ☑️ |       |       |     |     |     |
+| [no-useless-path-segments](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)   | Forbid unnecessary path segments in import and require statements.                   |             |       |       | 🔧  |     |     |
+| [no-webpack-loader-syntax](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)   | Forbid webpack loader syntax in imports.                                             |             |       |       |     |     |     |
 
 ### Style guide
 
-| Name                                                                             | Description                                                                          | 💼  | ⚠️          | 🚫  | 🔧  | 💡  | ❌  |
-| :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :-- | :---------- | :-- | :-- | :-- | :-- |
-| [consistent-type-specifier-style](docs/rules/consistent-type-specifier-style.md) | Enforce or ban the use of inline type-only markers for named imports.                |     |             |     | 🔧  |     |     |
-| [dynamic-import-chunkname](docs/rules/dynamic-import-chunkname.md)               | Enforce a leading comment with the webpackChunkName for dynamic imports.             |     |             |     |     | 💡  |     |
-| [exports-last](docs/rules/exports-last.md)                                       | Ensure all exports appear after other statements.                                    |     |             |     |     |     |     |
-| [extensions](docs/rules/extensions.md)                                           | Ensure consistent use of file extension within the import path.                      |     |             |     | 🔧  | 💡  |     |
-| [first](docs/rules/first.md)                                                     | Ensure all imports appear before other statements.                                   |     |             |     | 🔧  |     |     |
-| [group-exports](docs/rules/group-exports.md)                                     | Prefer named exports to be grouped together in a single export declaration.          |     |             |     |     |     |     |
-| [imports-first](docs/rules/imports-first.md)                                     | Replaced by `import-x/first`.                                                        |     |             |     | 🔧  |     | ❌  |
-| [max-dependencies](docs/rules/max-dependencies.md)                               | Enforce the maximum number of dependencies a module can have.                        |     |             |     |     |     |     |
-| [newline-after-import](docs/rules/newline-after-import.md)                       | Enforce a newline after import statements.                                           |     |             |     | 🔧  |     |     |
-| [no-anonymous-default-export](docs/rules/no-anonymous-default-export.md)         | Forbid anonymous values as default exports.                                          |     |             |     |     |     |     |
-| [no-default-export](docs/rules/no-default-export.md)                             | Forbid default exports.                                                              |     |             |     |     |     |     |
-| [no-duplicates](docs/rules/no-duplicates.md)                                     | Forbid repeated import of the same module in multiple places.                        |     | ☑️ 🚸 ☑️ 🚸 |     | 🔧  |     |     |
-| [no-named-default](docs/rules/no-named-default.md)                               | Forbid named default exports.                                                        |     |             |     |     |     |     |
-| [no-named-export](docs/rules/no-named-export.md)                                 | Forbid named exports.                                                                |     |             |     |     |     |     |
-| [no-namespace](docs/rules/no-namespace.md)                                       | Forbid namespace (a.k.a. "wildcard" `*`) imports.                                    |     |             |     | 🔧  |     |     |
-| [no-unassigned-import](docs/rules/no-unassigned-import.md)                       | Forbid unassigned imports.                                                           |     |             |     |     |     |     |
-| [order](docs/rules/order.md)                                                     | Enforce a convention in module import order.                                         |     |             |     | 🔧  |     |     |
-| [prefer-default-export](docs/rules/prefer-default-export.md)                     | Prefer a default export if module exports a single name or multiple names.           |     |             |     |     |     |     |
-| [prefer-namespace-import](docs/rules/prefer-namespace-import.md)                 | Enforce using namespace imports for specific modules, like `react`/`react-dom`, etc. |     |             |     | 🔧  |     |     |
+| Name                                                                                                     | Description                                                                          | 💼  | ⚠️          | 🚫  | 🔧  | 💡  | ❌  |
+| :------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :-- | :---------- | :-- | :-- | :-- | :-- |
+| [consistent-type-specifier-style](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/) | Enforce or ban the use of inline type-only markers for named imports.                |     |             |     | 🔧  |     |     |
+| [dynamic-import-chunkname](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)        | Enforce a leading comment with the webpackChunkName for dynamic imports.             |     |             |     |     | 💡  |     |
+| [exports-last](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                    | Ensure all exports appear after other statements.                                    |     |             |     |     |     |     |
+| [extensions](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                      | Ensure consistent use of file extension within the import path.                      |     |             |     | 🔧  | 💡  |     |
+| [first](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                           | Ensure all imports appear before other statements.                                   |     |             |     | 🔧  |     |     |
+| [group-exports](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                   | Prefer named exports to be grouped together in a single export declaration.          |     |             |     |     |     |     |
+| [imports-first](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                   | Replaced by `import-x/first`.                                                        |     |             |     | 🔧  |     | ❌  |
+| [max-dependencies](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                | Enforce the maximum number of dependencies a module can have.                        |     |             |     |     |     |     |
+| [newline-after-import](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)            | Enforce a newline after import statements.                                           |     |             |     | 🔧  |     |     |
+| [no-anonymous-default-export](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)     | Forbid anonymous values as default exports.                                          |     |             |     |     |     |     |
+| [no-default-export](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)               | Forbid default exports.                                                              |     |             |     |     |     |     |
+| [no-duplicates](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                   | Forbid repeated import of the same module in multiple places.                        |     | ☑️ 🚸 ☑️ 🚸 |     | 🔧  |     |     |
+| [no-named-default](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                | Forbid named default exports.                                                        |     |             |     |     |     |     |
+| [no-named-export](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                 | Forbid named exports.                                                                |     |             |     |     |     |     |
+| [no-namespace](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                    | Forbid namespace (a.k.a. "wildcard" `*`) imports.                                    |     |             |     | 🔧  |     |     |
+| [no-unassigned-import](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)            | Forbid unassigned imports.                                                           |     |             |     |     |     |     |
+| [order](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)                           | Enforce a convention in module import order.                                         |     |             |     | 🔧  |     |     |
+| [prefer-default-export](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)           | Prefer a default export if module exports a single name or multiple names.           |     |             |     |     |     |     |
+| [prefer-namespace-import](https://github.com/un-ts/eslint-plugin-import-x/blob/main/docs/rules/)         | Enforce using namespace imports for specific modules, like `react`/`react-dom`, etc. |     |             |     | 🔧  |     |     |
 
 <!-- end auto-generated rules list -->
 
