@@ -1,5 +1,15 @@
 # eslint-plugin-import-x
 
+## 4.20.0
+
+### Minor Changes
+
+- [#671](https://github.com/un-ts/eslint-plugin-import-x/pull/671) [`a72f554`](https://github.com/un-ts/eslint-plugin-import-x/commit/a72f55429c8b8077ce9afbda6e19faa036cb814e) Thanks [@thekhegay](https://github.com/thekhegay)! - feat(order): add `forceFix` option to move `import` declarations past other code and unassigned imports
+
+### Patch Changes
+
+- [#673](https://github.com/un-ts/eslint-plugin-import-x/pull/673) [`fd205b5`](https://github.com/un-ts/eslint-plugin-import-x/commit/fd205b566077955e1ef0ee910fb9fcd36b967962) Thanks [@SwastikTripathi](https://github.com/SwastikTripathi)! - fix(no-useless-path-segments): report `index` with an extension that is not configured, such as `./foo/index.vue`, when the resolver maps `./foo` to the same file
+
 ## 4.19.1
 
 ### Patch Changes
