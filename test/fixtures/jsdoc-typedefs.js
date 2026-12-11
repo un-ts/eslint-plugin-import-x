@@ -1,4 +1,4 @@
-/** @typedef {{ a: number, b: { c: string } }} MyTypedef */
+/** @typedef {{ a: number; b: { c: string } }} MyTypedef */
 
 /**
  * @callback MyCallback
