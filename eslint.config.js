@@ -21,7 +21,14 @@ const noEslintrc = +version.split('.')[0] > 8
 
 export default defineConfig(
   {
-    ignores: ['.yarn', 'lib', 'coverage', 'test/fixtures', 'CHANGELOG.md', '!.*.js'],
+    ignores: [
+      '.yarn',
+      'lib',
+      'coverage',
+      'test/fixtures',
+      'CHANGELOG.md',
+      '!.*.js',
+    ],
   },
   js.configs.recommended,
   configs.recommended,
