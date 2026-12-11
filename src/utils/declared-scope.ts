@@ -2,10 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
 
-export function declaredScope(
-  context: RuleContext,
-  identifier: TSESTree.Identifier,
-) {
+export function declaredScope(context: RuleContext, identifier: TSESTree.Identifier) {
   // Look up the reference for this exact identifier: another reference with
   // the same name in this scope (e.g. a type annotation that names the module
   // namespace) can resolve to a different variable. Walk up because a reference

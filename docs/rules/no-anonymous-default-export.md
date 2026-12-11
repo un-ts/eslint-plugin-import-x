@@ -1,5 +1,7 @@
 # import-x/no-anonymous-default-export
 
+📝 Forbid anonymous values as default exports.
+
 <!-- end auto-generated rule header -->
 
 Reports if a module's default export is unnamed. This includes several types of unnamed data types; literals, object expressions, arrays, anonymous functions, arrow functions, and anonymous class declarations.

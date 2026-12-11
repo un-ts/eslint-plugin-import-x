@@ -1,5 +1,7 @@
 # import-x/first
 
+📝 Ensure all imports appear before other statements.
+
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
 
 <!-- end auto-generated rule header -->

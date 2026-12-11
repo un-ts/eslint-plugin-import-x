@@ -18,12 +18,9 @@ function isDynamicImport(node: TSESTree.CallExpression) {
   )
 }
 
-function isStaticValue(
-  node: TSESTree.Node,
-): node is TSESTree.Literal | TSESTree.TemplateLiteral {
+function isStaticValue(node: TSESTree.Node): node is TSESTree.Literal | TSESTree.TemplateLiteral {
   return (
-    node.type === 'Literal' ||
-    (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+    node.type === 'Literal' || (node.type === 'TemplateLiteral' && node.expressions.length === 0)
   )
 }
 

@@ -12,13 +12,11 @@ export default createRule<[], MessageId>({
     type: 'problem',
     docs: {
       category: 'Static analysis',
-      description:
-        'Ensure a default export is present, given a default import.',
+      description: 'Ensure a default export is present, given a default import.',
     },
     schema: [],
     messages: {
-      noDefaultExport:
-        'No default export found in imported module "{{module}}".',
+      noDefaultExport: 'No default export found in imported module "{{module}}".',
     },
   },
   defaultOptions: [],
@@ -28,9 +26,7 @@ export default createRule<[], MessageId>({
       node: TSESTree.ImportDeclaration | TSESTree.ExportNamedDeclaration,
     ) {
       const defaultSpecifier = (
-        node.specifiers as Array<
-          TSESTree.ImportClause | TSESTree.ExportSpecifier
-        >
+        node.specifiers as Array<TSESTree.ImportClause | TSESTree.ExportSpecifier>
       ).find(specifier => specifier.type === specifierType)
 
       if (!defaultSpecifier) {
@@ -44,10 +40,7 @@ export default createRule<[], MessageId>({
       if (imports.parseError) {
         reportModuleParseErrors(context, imports, node)
       } else if (
-        !(
-          getModuleFormat(imports) === 'ambiguous' &&
-          mayBeCommonJS(imports, context.settings)
-        ) &&
+        !(getModuleFormat(imports) === 'ambiguous' && mayBeCommonJS(imports, context.settings)) &&
         imports.getExport('default') === undefined
       ) {
         context.report({

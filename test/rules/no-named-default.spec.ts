@@ -1,11 +1,7 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import {
-  createRuleTestCaseFunctions,
-  SYNTAX_VALID_CASES,
-  parsers,
-} from '../utils.js'
+import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, parsers } from '../utils.js'
 import type { RuleRunTests } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'

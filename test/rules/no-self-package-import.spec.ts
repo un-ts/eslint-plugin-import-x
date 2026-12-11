@@ -59,14 +59,12 @@ ruleTester.run('no-self-package-import', rule, {
       filename,
     }),
     // Node.js rejects `exports` mixing subpath and condition keys
-    ...[
-      'no-self-package-import-mixed-keys',
-      'no-self-package-import-mixed-keys/utils',
-    ].map(importPath =>
-      tValid({
-        code: `import pkg from "${importPath}"`,
-        filename: testFilePath('no-self-package-import/mixed-keys/index.js'),
-      }),
+    ...['no-self-package-import-mixed-keys', 'no-self-package-import-mixed-keys/utils'].map(
+      importPath =>
+        tValid({
+          code: `import pkg from "${importPath}"`,
+          filename: testFilePath('no-self-package-import/mixed-keys/index.js'),
+        }),
     ),
     tValid({
       code: 'import foo from "@no-self-package-import/package/features/internal/foo"',
@@ -102,9 +100,7 @@ ruleTester.run('no-self-package-import', rule, {
     ].map(importPath =>
       tValid({
         code: `import pkg from "${importPath}"`,
-        filename: testFilePath(
-          'no-self-package-import/invalid-targets/index.js',
-        ),
+        filename: testFilePath('no-self-package-import/invalid-targets/index.js'),
       }),
     ),
     // ...and a `*` substitution with such a segment
@@ -146,9 +142,7 @@ ruleTester.run('no-self-package-import', rule, {
     tValid({
       code: 'import pkg from "@no-self-package-import/package"',
       filename: testFilePath('no-self-package-import/test/foo.spec.js'),
-      options: [
-        { allowInFiles: ['test/fixtures/no-self-package-import/test/*.js'] },
-      ],
+      options: [{ allowInFiles: ['test/fixtures/no-self-package-import/test/*.js'] }],
     }),
     // A resolver alias points the package's own name at another package
     tValid({
@@ -160,8 +154,7 @@ ruleTester.run('no-self-package-import', rule, {
             config: {
               resolve: {
                 alias: {
-                  '@no-self-package-import/package':
-                    testFilePath('package-named'),
+                  '@no-self-package-import/package': testFilePath('package-named'),
                 },
               },
             },
@@ -204,18 +197,12 @@ ruleTester.run('no-self-package-import', rule, {
     tInvalid({
       code: 'import feature from "@no-self-package-import/package/features/foo"',
       filename,
-      errors: [
-        selfPackageImportError('@no-self-package-import/package/features/foo'),
-      ],
+      errors: [selfPackageImportError('@no-self-package-import/package/features/foo')],
     }),
     tInvalid({
       code: 'import feature from "@no-self-package-import/package/features/a/b.c"',
       filename,
-      errors: [
-        selfPackageImportError(
-          '@no-self-package-import/package/features/a/b.c',
-        ),
-      ],
+      errors: [selfPackageImportError('@no-self-package-import/package/features/a/b.c')],
     }),
     // A fallback array skips an invalid target, as Node.js does
     tInvalid({

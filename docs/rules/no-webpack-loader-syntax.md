@@ -1,5 +1,7 @@
 # import-x/no-webpack-loader-syntax
 
+📝 Forbid webpack loader syntax in imports.
+
 <!-- end auto-generated rule header -->
 
 Forbid Webpack loader syntax in imports.

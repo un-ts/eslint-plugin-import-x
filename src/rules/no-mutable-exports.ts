@@ -31,10 +31,7 @@ export default createRule<[], MessageId>({
       }
     }
 
-    function checkDeclarationsInScope(
-      { variables }: TSESLint.Scope.Scope,
-      name: string,
-    ) {
+    function checkDeclarationsInScope({ variables }: TSESLint.Scope.Scope, name: string) {
       for (const variable of variables) {
         if (variable.name === name) {
           for (const def of variable.defs) {

@@ -14,8 +14,7 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description:
-        'Prefer a default export if module exports a single name or multiple names.',
+      description: 'Prefer a default export if module exports a single name or multiple names.',
     },
     schema: [
       {
@@ -119,10 +118,7 @@ export default createRule<[Options?], MessageId>({
           return
         }
 
-        if (
-          'declarations' in node.declaration &&
-          node.declaration.declarations
-        ) {
+        if ('declarations' in node.declaration && node.declaration.declarations) {
           for (const declaration of node.declaration.declarations) {
             captureDeclaration(declaration.id)
           }

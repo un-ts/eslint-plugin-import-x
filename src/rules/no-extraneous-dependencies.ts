@@ -25,9 +25,7 @@ function hasKeys(obj: object = {}) {
 }
 
 function arrayOrKeys(arrayOrObject: object | string[]) {
-  return Array.isArray(arrayOrObject)
-    ? (arrayOrObject as string[])
-    : Object.keys(arrayOrObject)
+  return Array.isArray(arrayOrObject) ? (arrayOrObject as string[]) : Object.keys(arrayOrObject)
 }
 
 function readJSON<T>(jsonPath: string, throwException: boolean) {
@@ -47,9 +45,7 @@ function extractDepFields(pkg: PackageJson) {
     optionalDependencies: pkg.optionalDependencies || {},
     peerDependencies: pkg.peerDependencies || {},
     // bundleDependencies is an array per npm spec; this rule also accepts an object form for backward compatibility, which is not part of the npm spec
-    bundledDependencies: arrayOrKeys(
-      pkg.bundleDependencies || pkg.bundledDependencies || [],
-    ),
+    bundledDependencies: arrayOrKeys(pkg.bundleDependencies || pkg.bundledDependencies || []),
   }
 }
 
@@ -94,10 +90,7 @@ function getDependencies(
     // file's own manifest declares its dependencies, even when `packageDir`
     // points at the shared root manifest.
     if (closestPackageJsonPath) {
-      const closestPackageContent = getPackageDepFields(
-        closestPackageJsonPath,
-        false,
-      )
+      const closestPackageContent = getPackageDepFields(closestPackageJsonPath, false)
       if (closestPackageContent) {
         mergeDependencyFields(packageContent, closestPackageContent)
       }
@@ -112,10 +105,7 @@ function getDependencies(
     // Layer in any deps from `packageDir` on top of the closest match.
     for (const dir of paths) {
       const packageJsonPath = path.resolve(dir, 'package.json')
-      const packageContent_ = getPackageDepFields(
-        packageJsonPath,
-        paths.length === 1,
-      )
+      const packageContent_ = getPackageDepFields(packageJsonPath, paths.length === 1)
       if (packageContent_) {
         mergeDependencyFields(packageContent, packageContent_)
       }
@@ -165,9 +155,7 @@ interface PackageIdentity {
 
 // Node.js resolves a package self-reference through the `exports` field of the
 // package.json closest to the linting file, independently of `packageDir`.
-function getSelfPackage(
-  packageJsonPath: string | null,
-): PackageIdentity | undefined {
+function getSelfPackage(packageJsonPath: string | null): PackageIdentity | undefined {
   if (!packageJsonPath) {
     return
   }
@@ -217,19 +205,11 @@ function checkDependencyDeclaration(
 
   return packageHierarchy.reduce(
     (result, ancestorName) => ({
-      isInDeps:
-        result.isInDeps || Object.hasOwn(deps.dependencies, ancestorName),
-      isInDevDeps:
-        result.isInDevDeps || Object.hasOwn(deps.devDependencies, ancestorName),
-      isInOptDeps:
-        result.isInOptDeps ||
-        Object.hasOwn(deps.optionalDependencies, ancestorName),
-      isInPeerDeps:
-        result.isInPeerDeps ||
-        Object.hasOwn(deps.peerDependencies, ancestorName),
-      isInBundledDeps:
-        result.isInBundledDeps ||
-        deps.bundledDependencies.includes(ancestorName),
+      isInDeps: result.isInDeps || Object.hasOwn(deps.dependencies, ancestorName),
+      isInDevDeps: result.isInDevDeps || Object.hasOwn(deps.devDependencies, ancestorName),
+      isInOptDeps: result.isInOptDeps || Object.hasOwn(deps.optionalDependencies, ancestorName),
+      isInPeerDeps: result.isInPeerDeps || Object.hasOwn(deps.peerDependencies, ancestorName),
+      isInBundledDeps: result.isInBundledDeps || deps.bundledDependencies.includes(ancestorName),
     }),
     newDeclarationStatus,
   )
@@ -253,10 +233,7 @@ function runtimePackageNameFromTypesPackageName(packageName: string) {
     : innerPackageName
 }
 
-function isAllowed(
-  declarationStatus: DepDeclaration,
-  depsOptions: DepsOptions,
-) {
+function isAllowed(declarationStatus: DepDeclaration, depsOptions: DepsOptions) {
   return (
     declarationStatus.isInDeps ||
     (depsOptions.allowDevDeps && declarationStatus.isInDevDeps) ||
@@ -349,13 +326,9 @@ function reportIfMissing(
     }
   }
 
-  const packageName =
-    runtimePackageName ?? (realPackageName || importPackageName)
+  const packageName = runtimePackageName ?? (realPackageName || importPackageName)
 
-  if (
-    whitelist?.has(packageName) ||
-    (realPackageName && whitelist?.has(realPackageName))
-  ) {
+  if (whitelist?.has(packageName) || (realPackageName && whitelist?.has(realPackageName))) {
     return
   }
 
@@ -368,11 +341,7 @@ function reportIfMissing(
   const metapackages = providers.get(packageName)
   if (metapackages) {
     for (const metapackage of metapackages) {
-      declarationStatus = checkDependencyDeclaration(
-        deps,
-        metapackage,
-        declarationStatus,
-      )
+      declarationStatus = checkDependencyDeclaration(deps, metapackage, declarationStatus)
     }
     if (isAllowed(declarationStatus, depsOptions)) {
       return
@@ -410,10 +379,7 @@ function reportIfMissing(
   })
 }
 
-function testConfig(
-  config: string[] | boolean | undefined,
-  context: RuleContext,
-) {
+function testConfig(config: string[] | boolean | undefined, context: RuleContext) {
   // Simplest configuration first, either a boolean or nothing.
   if (typeof config === 'boolean' || config === undefined) {
     return config
@@ -447,12 +413,7 @@ export interface Options {
 }
 
 export type MessageId =
-  | 'pkgNotFound'
-  | 'pkgUnparsable'
-  | 'devDep'
-  | 'optDep'
-  | 'missing'
-  | 'selfImport'
+  'pkgNotFound' | 'pkgUnparsable' | 'devDep' | 'optDep' | 'missing' | 'selfImport'
 
 export default createRule<[Options?], MessageId>({
   name: 'no-extraneous-dependencies',
@@ -505,20 +466,14 @@ export default createRule<[Options?], MessageId>({
       cwd: context.physicalFilename,
     })
     const deps =
-      getDependencies(context, closestPackageJsonPath, options.packageDir) ||
-      extractDepFields({})
+      getDependencies(context, closestPackageJsonPath, options.packageDir) || extractDepFields({})
     const selfPackage = getSelfPackage(closestPackageJsonPath)
 
     // the metapackages that provide each package
     const providers = new Map<string, string[]>()
-    for (const [provider, packages] of Object.entries(
-      options.transitiveDependencies ?? {},
-    )) {
+    for (const [provider, packages] of Object.entries(options.transitiveDependencies ?? {})) {
       for (const packageName of packages) {
-        providers.set(packageName, [
-          ...(providers.get(packageName) ?? []),
-          provider,
-        ])
+        providers.set(packageName, [...(providers.get(packageName) ?? []), provider])
       }
     }
 
@@ -526,18 +481,13 @@ export default createRule<[Options?], MessageId>({
       allowDevDeps: testConfig(options.devDependencies, context) !== false,
       allowOptDeps: testConfig(options.optionalDependencies, context) !== false,
       allowPeerDeps: testConfig(options.peerDependencies, context) !== false,
-      allowBundledDeps:
-        testConfig(options.bundledDependencies, context) !== false,
+      allowBundledDeps: testConfig(options.bundledDependencies, context) !== false,
       verifyInternalDeps: !!options.includeInternal,
       verifyTypeImports: !!options.includeTypes,
     }
 
     // No package.json to check the imports against
-    if (
-      !selfPackage &&
-      !options.packageDir?.length &&
-      !pkgUp({ cwd: context.physicalFilename })
-    ) {
+    if (!selfPackage && !options.packageDir?.length && !pkgUp({ cwd: context.physicalFilename })) {
       return {}
     }
 

@@ -15,14 +15,10 @@ export function getContextPackagePath(context: RuleContext) {
 const realPackagePaths = new Map<string, string>()
 
 /**
- * The package path to compare `filepath` with. Resolvers return real paths, but
- * the linted file can be reached through a symlink, or `package.json` can be a
- * symlink in a tree of them.
+ * The package path to compare `filepath` with. Resolvers return real paths, but the linted file can
+ * be reached through a symlink, or `package.json` can be a symlink in a tree of them.
  */
-export function getContextPackagePathFor(
-  context: RuleContext,
-  filepath: string,
-) {
+export function getContextPackagePathFor(context: RuleContext, filepath: string) {
   const packagePath = getContextPackagePath(context)
   if (!path.relative(packagePath, filepath).startsWith('..')) {
     return packagePath
@@ -39,23 +35,18 @@ export function getContextPackagePathFor(
     }
     realPackagePaths.set(packagePath, realPath)
   }
-  return path.relative(realPath, filepath).startsWith('..')
-    ? packagePath
-    : realPath
+  return path.relative(realPath, filepath).startsWith('..') ? packagePath : realPath
 }
 
 const realFilenames = new Map<string, string>()
 
 /**
- * The linted file to compare `filepath` with: its real path when
- * {@link getContextPackagePathFor} had to leave the package path.
+ * The linted file to compare `filepath` with: its real path when {@link getContextPackagePathFor}
+ * had to leave the package path.
  */
 export function getContextFilenameFor(context: RuleContext, filepath: string) {
   const filename = context.physicalFilename
-  if (
-    getContextPackagePathFor(context, filepath) ===
-    getContextPackagePath(context)
-  ) {
+  if (getContextPackagePathFor(context, filepath) === getContextPackagePath(context)) {
     return filename
   }
   let realFilename = realFilenames.get(filename)
@@ -63,10 +54,7 @@ export function getContextFilenameFor(context: RuleContext, filepath: string) {
     try {
       realFilename = fs.existsSync(filename)
         ? fs.realpathSync(filename)
-        : path.join(
-            fs.realpathSync(path.dirname(filename)),
-            path.basename(filename),
-          )
+        : path.join(fs.realpathSync(path.dirname(filename)), path.basename(filename))
     } catch {
       realFilename = filename
     }

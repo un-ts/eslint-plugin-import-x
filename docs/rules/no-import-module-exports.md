@@ -1,5 +1,7 @@
 # import-x/no-import-module-exports
 
+📝 Forbid import statements with CommonJS module.exports.
+
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
 
 <!-- end auto-generated rule header -->

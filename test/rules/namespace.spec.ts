@@ -2,12 +2,7 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import {
-  createRuleTestCaseFunctions,
-  SYNTAX_VALID_CASES,
-  testFilePath,
-  parsers,
-} from '../utils.js'
+import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, testFilePath, parsers } from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
@@ -377,10 +372,7 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   }),
 
   // `export` on the same line as a closing block comment or brace
-  ...[
-    'typescript-export-after-block-comment',
-    'typescript-export-after-closing-brace',
-  ].map(file =>
+  ...['typescript-export-after-block-comment', 'typescript-export-after-closing-brace'].map(file =>
     tInvalid({
       code: `import * as ns from './${file}'; ns.helloWorld()`,
       settings: {

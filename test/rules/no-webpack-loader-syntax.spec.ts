@@ -38,9 +38,7 @@ ruleTester.run('no-webpack-loader-syntax', rule, {
     }),
     tInvalid({
       code: 'import foo from "style!css!./foo.css"',
-      errors: [
-        { messageId: 'unexpected', data: { name: 'style!css!./foo.css' } },
-      ],
+      errors: [{ messageId: 'unexpected', data: { name: 'style!css!./foo.css' } }],
     }),
     tInvalid({
       code: 'import data from "json!@scope/my-package/data.json"',
@@ -66,9 +64,7 @@ ruleTester.run('no-webpack-loader-syntax', rule, {
     }),
     tInvalid({
       code: 'var foo = require("style!css!./foo.css")',
-      errors: [
-        { messageId: 'unexpected', data: { name: 'style!css!./foo.css' } },
-      ],
+      errors: [{ messageId: 'unexpected', data: { name: 'style!css!./foo.css' } }],
     }),
     tInvalid({
       code: 'var data = require("json!@scope/my-package/data.json")',

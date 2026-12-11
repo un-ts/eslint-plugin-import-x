@@ -1,5 +1,7 @@
 # import-x/no-useless-path-segments
 
+📝 Forbid unnecessary path segments in import and require statements.
+
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
 
 <!-- end auto-generated rule header -->

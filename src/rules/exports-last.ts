@@ -41,10 +41,7 @@ export default createRule({
   create(context) {
     return {
       Program({ body }) {
-        const lastNonExportStatementIndex = findLastIndex(
-          body,
-          isNonExportStatement,
-        )
+        const lastNonExportStatementIndex = findLastIndex(body, isNonExportStatement)
 
         if (lastNonExportStatementIndex !== -1) {
           for (const node of body.slice(0, lastNonExportStatementIndex)) {

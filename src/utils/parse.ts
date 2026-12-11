@@ -22,8 +22,7 @@ function withoutProjectParserOptions(
   'EXPERIMENTAL_useProjectService' | 'project' | 'projectService'
 > {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- The variables are meant to be omitted
-  const { EXPERIMENTAL_useProjectService, project, projectService, ...rest } =
-    opts
+  const { EXPERIMENTAL_useProjectService, project, projectService, ...rest } = opts
   return rest
 }
 
@@ -41,11 +40,7 @@ function keysFromParser(
 
   // The espree parser doesn't have the `parseForESLint` function, so we don't ended up with a
   // `parsedResult` here, but it does expose the visitor keys on the parser instance that we can use.
-  if (
-    parserInstance &&
-    'VisitorKeys' in parserInstance &&
-    parserInstance.VisitorKeys
-  ) {
+  if (parserInstance && 'VisitorKeys' in parserInstance && parserInstance.VisitorKeys) {
     return parserInstance.VisitorKeys as TSESLint.SourceCode.VisitorKeys
   }
   return null
@@ -62,10 +57,9 @@ function makeParseReturn(
 }
 
 /**
- * ESLint strips a leading BOM before parsing, so every offset a rule sees is
- * BOM-free. Exported because the core must apply it to file content it reads
- * itself: the lexer route would otherwise read a different string than this
- * one parses, and their offsets would disagree by one.
+ * ESLint strips a leading BOM before parsing, so every offset a rule sees is BOM-free. Exported
+ * because the core must apply it to file content it reads itself: the lexer route would otherwise
+ * read a different string than this one parses, and their offsets would disagree by one.
  */
 export function stripUnicodeBOM(text: string) {
   return text.codePointAt(0) === 0xfe_ff ? text.slice(1) : text
@@ -82,29 +76,22 @@ export function getParsersNext(settings: PluginSettings) {
 }
 
 export function normalizeExtension(extension: string) {
-  return (
-    extension.startsWith('.') ? extension : `.${extension}`
-  ) as FileExtension
+  return (extension.startsWith('.') ? extension : `.${extension}`) as FileExtension
 }
 
 function getNextParsers(path: string, context: ChildContext | RuleContext) {
   const extension = nodePath.extname(path)
   const parsers = getParsersNext(context.settings)
-    .filter(({ extensions }) =>
-      extensions.some(ext => normalizeExtension(ext) === extension),
-    )
+    .filter(({ extensions }) => extensions.some(ext => normalizeExtension(ext) === extension))
     .map(({ parser }) => parser)
   return parsers.length > 0 ? parsers : undefined
 }
 
 /**
- * Whether the file gets a parser from `import-x/parsers-next` or
- * `import-x/parsers` instead of the configured ESLint parser.
+ * Whether the file gets a parser from `import-x/parsers-next` or `import-x/parsers` instead of the
+ * configured ESLint parser.
  */
-export function hasAlternateParser(
-  path: string,
-  context: ChildContext | RuleContext,
-) {
+export function hasAlternateParser(path: string, context: ChildContext | RuleContext) {
   return (
     getNextParsers(path, context) !== undefined ||
     getAlternateParserPath(path, context) !== undefined
@@ -112,11 +99,7 @@ export function hasAlternateParser(
 }
 
 /** A fallback parser: `undefined` when it throws or returns no AST. */
-function tryParse(
-  parser: ParserModule,
-  content: string,
-  parserOptions: TSESLint.ParserOptions,
-) {
+function tryParse(parser: ParserModule, content: string, parserOptions: TSESLint.ParserOptions) {
   try {
     const parsed =
       'parseForESLint' in parser && typeof parser.parseForESLint === 'function'
@@ -133,12 +116,10 @@ function tryParse(
 }
 
 /**
- * @param needDocs Whether the caller will read doc comments. Comments and
- *   tokens are needed only for that (`ast.comments`, and `SourceCode` refuses
- *   to construct without `ast.tokens`), and asking for them is not free —
- *   espree spends roughly a third of its time building them. Parsers that
- *   always produce them (`@typescript-eslint/parser`) are unaffected either
- *   way.
+ * @param needDocs Whether the caller will read doc comments. Comments and tokens are needed only
+ *   for that (`ast.comments`, and `SourceCode` refuses to construct without `ast.tokens`), and
+ *   asking for them is not free — espree spends roughly a third of its time building them. Parsers
+ *   that always produce them (`@typescript-eslint/parser`) are unaffected either way.
  */
 export function parse(
   path: string,
@@ -151,13 +132,10 @@ export function parse(
   }
 
   // ESLint in "flat" mode only sets context.languageOptions.parserOptions
-  let parserOptions =
-    context.languageOptions?.parserOptions || context.parserOptions
+  let parserOptions = context.languageOptions?.parserOptions || context.parserOptions
 
   const nextParsers = getNextParsers(path, context)
-  const parserOrPath = nextParsers
-    ? nextParsers.at(-1)
-    : getParserOrPath(path, context)
+  const parserOrPath = nextParsers ? nextParsers.at(-1) : getParserOrPath(path, context)
 
   if (!parserOrPath) {
     throw new Error('parserPath or languageOptions.parser is required!')
@@ -193,10 +171,7 @@ export function parse(
   // require the parser relative to the main module (i.e., ESLint)
   const parser =
     typeof parserOrPath === 'string'
-      ? moduleRequire<TSESLint.Parser.ParserModule>(
-          parserOrPath,
-          context.physicalFilename,
-        )
+      ? moduleRequire<TSESLint.Parser.ParserModule>(parserOrPath, context.physicalFilename)
       : parserOrPath
 
   // replicate bom strip and hashbang transform of ESLint
@@ -210,24 +185,16 @@ export function parse(
     }
   }
 
-  if (
-    'parseForESLint' in parser &&
-    typeof parser.parseForESLint === 'function'
-  ) {
+  if ('parseForESLint' in parser && typeof parser.parseForESLint === 'function') {
     let ast: TSESTree.Program | undefined
     try {
       const parserRaw = parser.parseForESLint(content, parserOptions)
       ast = parserRaw.ast
-      return makeParseReturn(
-        ast,
-        keysFromParser(parserOrPath, parser, parserRaw),
-      )
+      return makeParseReturn(ast, keysFromParser(parserOrPath, parser, parserRaw))
     } catch (error_) {
       const error = error_ as ParseError
       console.warn(`Error while parsing ${parserOptions.filePath}`)
-      console.warn(
-        `Line ${error.lineNumber}, column ${error.column}: ${error.message}`,
-      )
+      console.warn(`Line ${error.lineNumber}, column ${error.column}: ${error.message}`)
     }
     if (!ast || typeof ast !== 'object') {
       console.warn(
@@ -249,16 +216,12 @@ export function parse(
 }
 
 /**
- * The parser `settings['import-x/parsers']` declares for this file's extension,
- * if any. This is the authority on that mapping — anything that needs to predict
- * which parser a file would get must ask here rather than re-walking the
- * setting, or the two copies drift the moment extension matching gains
- * normalization or glob support.
+ * The parser `settings['import-x/parsers']` declares for this file's extension, if any. This is the
+ * authority on that mapping — anything that needs to predict which parser a file would get must ask
+ * here rather than re-walking the setting, or the two copies drift the moment extension matching
+ * gains normalization or glob support.
  */
-export function getAlternateParserPath(
-  path: string,
-  context: ChildContext | RuleContext,
-) {
+export function getAlternateParserPath(path: string, context: ChildContext | RuleContext) {
   const parsers = context.settings['import-x/parsers']
   if (parsers == null) {
     return
@@ -289,8 +252,7 @@ function getParserOrPath(path: string, context: ChildContext | RuleContext) {
     parser &&
     typeof parser !== 'string' &&
     (('parse' in parser && typeof parser.parse === 'function') ||
-      ('parseForESLint' in parser &&
-        typeof parser.parseForESLint === 'function'))
+      ('parseForESLint' in parser && typeof parser.parseForESLint === 'function'))
   ) {
     return parser as TSESLint.Parser.ParserModule
   }

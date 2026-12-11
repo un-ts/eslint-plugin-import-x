@@ -56,9 +56,7 @@ function createNotFoundError(
 // A workspace that reaches its packages through symlinks, as pnpm and yarn
 // workspaces do. The resolver follows the symlinks, so the resolved file is
 // not below the path written in the import.
-const symlinkRoot = fs.realpathSync(
-  fs.mkdtempSync(path.join(os.tmpdir(), 'no-relative-packages-')),
-)
+const symlinkRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'no-relative-packages-')))
 
 function symlinkFixture(relativePath = '') {
   return path.join(symlinkRoot, relativePath)
@@ -91,11 +89,7 @@ fs.mkdirSync(symlinkFixture('repo/packages/foo/node_modules'))
 // Directory junctions are not available in every environment
 let hasDirSymlink = true
 try {
-  fs.symlinkSync(
-    symlinkFixture('store/shared'),
-    symlinkFixture('repo/packages/shared'),
-    'junction',
-  )
+  fs.symlinkSync(symlinkFixture('store/shared'), symlinkFixture('repo/packages/shared'), 'junction')
   fs.symlinkSync(
     symlinkFixture('store/bootstrap'),
     symlinkFixture('repo/packages/foo/node_modules/bootstrap'),
@@ -226,10 +220,7 @@ ruleTester.run('no-relative-packages', rule, {
       settings: fixtureResolverSettings,
       errors: [
         {
-          ...createNotFoundError(
-            '../package-named/package-named',
-            'package-named/package-named',
-          ),
+          ...createNotFoundError('../package-named/package-named', 'package-named/package-named'),
           line: 1,
           column: 17,
         },
@@ -280,10 +271,7 @@ ruleTester.run('no-relative-packages', rule, {
       settings: fixtureResolverSettings,
       errors: [
         {
-          ...createNotFoundError(
-            '../bar',
-            'eslint-plugin-import-x/test/fixtures/bar',
-          ),
+          ...createNotFoundError('../bar', 'eslint-plugin-import-x/test/fixtures/bar'),
           line: 1,
           column: 17,
         },
@@ -360,10 +348,7 @@ ruleTester.run('no-relative-packages', rule, {
             settings: { 'import-x/resolver-next': tsSymlinkResolvers },
             errors: [
               {
-                ...createNotFoundError(
-                  './linked-ts.js',
-                  'ts-shared/lib/util.js',
-                ),
+                ...createNotFoundError('./linked-ts.js', 'ts-shared/lib/util.js'),
                 line: 1,
                 column: 18,
               },
@@ -390,10 +375,7 @@ ruleTester.run('no-relative-packages', rule, {
             settings: { 'import-x/resolver-next': dtsSymlinkResolvers },
             errors: [
               {
-                ...createNotFoundError(
-                  './linked-dts.js',
-                  'shared/lib/types.js',
-                ),
+                ...createNotFoundError('./linked-dts.js', 'shared/lib/types.js'),
                 line: 1,
                 column: 18,
               },
@@ -432,10 +414,7 @@ ruleTester.run('no-relative-packages', rule, {
             settings: { 'import-x/resolver-next': [createNodeResolver()] },
             errors: [
               {
-                ...createNotFoundError(
-                  '../same-name/index.js',
-                  'same-name/lib/index.js',
-                ),
+                ...createNotFoundError('../same-name/index.js', 'same-name/lib/index.js'),
                 line: 1,
                 column: 18,
               },

@@ -58,22 +58,14 @@ export default createRule<[Options?], MessageId>({
         }
 
         const scopeVariables = context.sourceCode.getScope(node).variables
-        const namespaceVariable = scopeVariables.find(
-          variable => variable.defs[0].node === node,
-        )!
+        const namespaceVariable = scopeVariables.find(variable => variable.defs[0].node === node)!
         const namespaceReferences = namespaceVariable.references
-        const namespaceIdentifiers = namespaceReferences.map(
-          reference => reference.identifier,
-        )
+        const namespaceIdentifiers = namespaceReferences.map(reference => reference.identifier)
         const canFix =
           namespaceIdentifiers.length > 0 &&
           !usesNamespaceAsObject(namespaceIdentifiers) &&
           namespaceIdentifiers.every(identifier =>
-            isBindableName(
-              getMemberPropertyName(
-                identifier.parent as TSESTree.MemberExpression,
-              ),
-            ),
+            isBindableName(getMemberPropertyName(identifier.parent as TSESTree.MemberExpression)),
           )
 
         context.report({
@@ -87,10 +79,7 @@ export default createRule<[Options?], MessageId>({
                 // Pass 1: Collect variable names that are already in scope for each reference we want
                 // to transform, so that we can be sure that we choose non-conflicting import names
                 // No prototype: exports may be named like its members, e.g. `_.toString`
-                const importNameConflicts: Record<
-                  string,
-                  Set<string>
-                > = Object.create(null)
+                const importNameConflicts: Record<string, Set<string>> = Object.create(null)
                 for (const identifier of namespaceIdentifiers) {
                   const parent = identifier.parent
                   if (parent && parent.type === 'MemberExpression') {
@@ -101,8 +90,7 @@ export default createRule<[Options?], MessageId>({
                       namespaceVariable.scope,
                     )
                     if (importNameConflicts[importName]) {
-                      for (const c of localConflicts)
-                        importNameConflicts[importName].add(c)
+                      for (const c of localConflicts) importNameConflicts[importName].add(c)
                     } else {
                       importNameConflicts[importName] = localConflicts
                     }
@@ -112,13 +100,10 @@ export default createRule<[Options?], MessageId>({
                 // Names in the module scope and above conflict for every reference, and a
                 // global used anywhere in the module would be shadowed by the new import
                 const outerNames = new Set(
-                  scopeManager.globalScope!.through.map(
-                    reference => reference.identifier.name,
-                  ),
+                  scopeManager.globalScope!.through.map(reference => reference.identifier.name),
                 )
                 for (
-                  let scope: TSESLint.Scope.Scope | null =
-                    namespaceVariable.scope;
+                  let scope: TSESLint.Scope.Scope | null = namespaceVariable.scope;
                   scope;
                   scope = scope.upper
                 ) {
@@ -142,21 +127,14 @@ export default createRule<[Options?], MessageId>({
                     ? importName
                     : `${importName} as ${importLocalNames[importName]}`,
                 )
-                fixes.push(
-                  fixer.replaceText(
-                    node,
-                    `{ ${namedImportSpecifiers.join(', ')} }`,
-                  ),
-                )
+                fixes.push(fixer.replaceText(node, `{ ${namedImportSpecifiers.join(', ')} }`))
 
                 // Pass 2: Replace references to the namespace with references to the named imports
                 for (const identifier of namespaceIdentifiers) {
                   const parent = identifier.parent
                   if (parent && parent.type === 'MemberExpression') {
                     const importName = getMemberPropertyName(parent)
-                    fixes.push(
-                      fixer.replaceText(parent, importLocalNames[importName]),
-                    )
+                    fixes.push(fixer.replaceText(parent, importLocalNames[importName]))
                   }
                 }
 
@@ -181,8 +159,7 @@ function usesNamespaceAsObject(
       parent.type === 'MemberExpression' &&
       parent.object === identifier &&
       (parent.computed
-        ? parent.property.type === 'Literal' &&
-          typeof parent.property.value === 'string'
+        ? parent.property.type === 'Literal' && typeof parent.property.value === 'string'
         : parent.property.type === 'Identifier')
     )
   })

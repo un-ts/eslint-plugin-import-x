@@ -34,25 +34,16 @@ const packageDirWithSyntaxError = testFilePath('with-syntax-error')
 
 const packageFileWithSyntaxErrorMessage = (() => {
   try {
-    JSON.parse(
-      fs.readFileSync(
-        path.resolve(packageDirWithSyntaxError, 'package.json'),
-        'utf8',
-      ),
-    )
+    JSON.parse(fs.readFileSync(path.resolve(packageDirWithSyntaxError, 'package.json'), 'utf8'))
   } catch (error) {
     return (error as Error).message
   }
 })()
 
 const packageDirWithFlowTyped = testFilePath('with-flow-typed')
-const packageDirWithTypescriptDevDependencies = testFilePath(
-  'with-typescript-dev-dependencies',
-)
+const packageDirWithTypescriptDevDependencies = testFilePath('with-typescript-dev-dependencies')
 const packageDirMonoRepoRoot = testFilePath('monorepo')
-const packageDirWithResolvedTypesDependencies = testFilePath(
-  'with-resolved-types-dependencies',
-)
+const packageDirWithResolvedTypesDependencies = testFilePath('with-resolved-types-dependencies')
 const packageDirWithResolvedTypesInDependencies = testFilePath(
   'with-resolved-types-in-dependencies',
 )
@@ -62,19 +53,11 @@ const packageDirWithResolvedTypesRuntimeInDev = testFilePath(
 const packageDirWithResolvedTypesRuntimeInOpt = testFilePath(
   'with-resolved-types-runtime-in-opt-dependencies',
 )
-const packageDirMonoRepoWithNested = testFilePath(
-  'monorepo/packages/nested-package',
-)
+const packageDirMonoRepoWithNested = testFilePath('monorepo/packages/nested-package')
 const packageDirWithEmpty = testFilePath('empty')
-const packageDirBundleDeps = testFilePath(
-  'bundled-dependencies/as-array-bundle-deps',
-)
-const packageDirBundledDepsAsObject = testFilePath(
-  'bundled-dependencies/as-object',
-)
-const packageDirBundledDepsRaceCondition = testFilePath(
-  'bundled-dependencies/race-condition',
-)
+const packageDirBundleDeps = testFilePath('bundled-dependencies/as-array-bundle-deps')
+const packageDirBundledDepsAsObject = testFilePath('bundled-dependencies/as-object')
+const packageDirBundledDepsRaceCondition = testFilePath('bundled-dependencies/race-condition')
 const emptyPackageDir = testFilePath('empty-folder')
 
 const noPackageJsonTestCase = {
@@ -182,9 +165,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
     }),
     tValid({
       code: 'import leftpad from "left-pad";',
-      options: [
-        { packageDir: [packageDirMonoRepoWithNested, packageDirMonoRepoRoot] },
-      ],
+      options: [{ packageDir: [packageDirMonoRepoWithNested, packageDirMonoRepoRoot] }],
     }),
     tValid({
       code: 'import leftpad from "left-pad";',
@@ -200,21 +181,15 @@ ruleTester.run('no-extraneous-dependencies', rule, {
     }),
     tValid({
       code: 'import react from "react";',
-      options: [
-        { packageDir: [packageDirMonoRepoRoot, packageDirMonoRepoWithNested] },
-      ],
+      options: [{ packageDir: [packageDirMonoRepoRoot, packageDirMonoRepoWithNested] }],
     }),
     tValid({
       code: 'import leftpad from "left-pad";',
-      options: [
-        { packageDir: [packageDirMonoRepoRoot, packageDirMonoRepoWithNested] },
-      ],
+      options: [{ packageDir: [packageDirMonoRepoRoot, packageDirMonoRepoWithNested] }],
     }),
     tValid({
       code: 'import rightpad from "right-pad";',
-      options: [
-        { packageDir: [packageDirMonoRepoRoot, packageDirMonoRepoWithNested] },
-      ],
+      options: [{ packageDir: [packageDirMonoRepoRoot, packageDirMonoRepoWithNested] }],
     }),
     tValid({ code: 'import foo from "@generated/foo"' }),
     tValid({
@@ -310,9 +285,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
     tValid({
       code: 'import "not-a-dependency"',
       filename: path.join(packageDirMonoRepoRoot, 'foo.js'),
-      options: [
-        { packageDir: packageDirMonoRepoRoot, whitelist: ['not-a-dependency'] },
-      ],
+      options: [{ packageDir: packageDirMonoRepoRoot, whitelist: ['not-a-dependency'] }],
     }),
     // #158: a package that a declared metapackage provides
     tValid({
@@ -355,10 +328,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
       filename: testFilePath('package-named-exports/index.js'),
       options: [
         {
-          packageDir: [
-            testFilePath('package-named'),
-            testFilePath('package-named-exports'),
-          ],
+          packageDir: [testFilePath('package-named'), testFilePath('package-named-exports')],
         },
       ],
     }),
@@ -476,9 +446,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
       code: 'import "not-a-dependency"',
       filename: path.join(packageDirMonoRepoRoot, 'foo.js'),
       options: [{ packageDir: packageDirMonoRepoRoot }],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     // #158: only a metapackage that is declared provides its packages
     tInvalid({
@@ -490,9 +458,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
           transitiveDependencies: { 'missing-meta': ['not-a-dependency'] },
         },
       ],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     // #158: an inherited property is not a declaration
     tInvalid({
@@ -504,9 +470,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
           transitiveDependencies: { constructor: ['not-a-dependency'] },
         },
       ],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     // #158: a metapackage in devDependencies provides dev dependencies
     tInvalid({
@@ -519,30 +483,22 @@ ruleTester.run('no-extraneous-dependencies', rule, {
           transitiveDependencies: { 'left-pad': ['not-a-dependency'] },
         },
       ],
-      errors: [
-        { messageId: 'devDep', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'devDep', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'import "not-a-dependency"',
       filename: path.join(packageDirMonoRepoWithNested, 'foo.js'),
       options: [{ packageDir: packageDirMonoRepoRoot }],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'import "not-a-dependency"',
       options: [{ packageDir: packageDirMonoRepoRoot }],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'import "not-a-dependency"',
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'var donthaveit = require("@org/not-a-dependency")',
@@ -574,9 +530,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
     }),
     tInvalid({
       code: 'var foo = require("not-a-dependency")',
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'var glob = require("glob")',
@@ -615,9 +569,7 @@ ruleTester.run('no-extraneous-dependencies', rule, {
     tInvalid({
       code: 'import "not-a-dependency"',
       options: [{ packageDir: path.join(_dirname, '../../') }],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'import "bar"',
@@ -653,35 +605,25 @@ ruleTester.run('no-extraneous-dependencies', rule, {
     }),
     tInvalid({
       code: 'import bar from "@generated/bar"',
-      errors: [
-        { messageId: 'missing', data: { packageName: '@generated/bar' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: '@generated/bar' } }],
     }),
     tInvalid({
       code: 'import foo from "@generated/foo"',
       options: [{ bundledDependencies: false }],
-      errors: [
-        { messageId: 'missing', data: { packageName: '@generated/foo' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: '@generated/foo' } }],
     }),
     tInvalid({
       code: 'import bar from "@generated/bar"',
       options: [{ packageDir: packageDirBundledDepsRaceCondition }],
-      errors: [
-        { messageId: 'missing', data: { packageName: '@generated/bar' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: '@generated/bar' } }],
     }),
     tInvalid({
       code: 'export { foo } from "not-a-dependency";',
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'export * from "not-a-dependency";',
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'import jest from "alias/jest";',
@@ -711,17 +653,13 @@ ruleTester.run('no-extraneous-dependencies', rule, {
         'import-x/internal-regex': '^not-a-dependency.*',
       },
       options: [{ includeInternal: true }],
-      errors: [
-        { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-      ],
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
     }),
     tInvalid({
       code: 'import "package-named"',
       filename: testFilePath('package-named/index.js'),
       options: [{ packageDir: testFilePath('package-named') }],
-      errors: [
-        { messageId: 'selfImport', data: { packageName: 'package-named' } },
-      ],
+      errors: [{ messageId: 'selfImport', data: { packageName: 'package-named' } }],
     }),
     tInvalid({
       code: 'import "package-named-unresolved"',
@@ -886,67 +824,55 @@ describe('TypeScript', () => {
   })
 })
 
-typescriptRuleTester.run(
-  'no-extraneous-dependencies typescript type imports',
-  rule,
-  {
-    valid: [
-      tValid({
-        code: 'import type MyType from "not-a-dependency";',
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-      }),
-      tValid({
-        code: 'import type { MyType } from "not-a-dependency";',
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-      }),
-      tValid({
-        code: 'import { type MyType } from "not-a-dependency";',
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-      }),
-      tValid({
-        code: 'import { type MyType, type OtherType } from "not-a-dependency";',
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-      }),
-    ],
-    invalid: [
-      tInvalid({
-        code: 'import type { MyType } from "not-a-dependency";',
-        options: [{ includeTypes: true }],
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-        errors: [
-          { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-        ],
-      }),
-      tInvalid({
-        code: `import type { Foo } from 'not-a-dependency';`,
-        options: [{ includeTypes: true }],
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-        errors: [
-          { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-        ],
-      }),
-      tInvalid({
-        code: 'import Foo, { type MyType } from "not-a-dependency";',
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-        errors: [
-          { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-        ],
-      }),
-      tInvalid({
-        code: 'import { type MyType, Foo } from "not-a-dependency";',
-        filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
-        languageOptions: { parser: require(parsers.BABEL) },
-        errors: [
-          { messageId: 'missing', data: { packageName: 'not-a-dependency' } },
-        ],
-      }),
-    ],
-  },
-)
+typescriptRuleTester.run('no-extraneous-dependencies typescript type imports', rule, {
+  valid: [
+    tValid({
+      code: 'import type MyType from "not-a-dependency";',
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+    }),
+    tValid({
+      code: 'import type { MyType } from "not-a-dependency";',
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+    }),
+    tValid({
+      code: 'import { type MyType } from "not-a-dependency";',
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+    }),
+    tValid({
+      code: 'import { type MyType, type OtherType } from "not-a-dependency";',
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+    }),
+  ],
+  invalid: [
+    tInvalid({
+      code: 'import type { MyType } from "not-a-dependency";',
+      options: [{ includeTypes: true }],
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
+    }),
+    tInvalid({
+      code: `import type { Foo } from 'not-a-dependency';`,
+      options: [{ includeTypes: true }],
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
+    }),
+    tInvalid({
+      code: 'import Foo, { type MyType } from "not-a-dependency";',
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
+    }),
+    tInvalid({
+      code: 'import { type MyType, Foo } from "not-a-dependency";',
+      filename: testFilePath('./no-unused-modules/typescript/file-ts-a.ts'),
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ messageId: 'missing', data: { packageName: 'not-a-dependency' } }],
+    }),
+  ],
+})

@@ -1,5 +1,7 @@
 # import-x/no-named-default
 
+📝 Forbid named default exports.
+
 <!-- end auto-generated rule header -->
 
 Reports use of a default export as a locally named import.

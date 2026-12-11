@@ -11,9 +11,7 @@ const ruleTester = new TSESLintRuleTester()
 
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>()
 
-const ABSOLUTE_ERROR: TSESLintTestCaseError<
-  GetRuleModuleMessageIds<typeof rule>
-> = {
+const ABSOLUTE_ERROR: TSESLintTestCaseError<GetRuleModuleMessageIds<typeof rule>> = {
   messageId: 'absolute',
 }
 

@@ -80,10 +80,7 @@ ruleTester.run('no-import-module-exports', rule, {
         import foo from 'path';
         module.exports = foo;
       `,
-      filename: path.join(
-        process.cwd(),
-        'test/fixtures/some/other/entry-point.js',
-      ),
+      filename: path.join(process.cwd(), 'test/fixtures/some/other/entry-point.js'),
       options: [{ exceptions: ['**/*/other/entry-point.js'] }],
     }),
     tValid({
@@ -99,10 +96,7 @@ ruleTester.run('no-import-module-exports', rule, {
         import * as process from 'process';
         console.log(process.env);
       `,
-      filename: path.join(
-        process.cwd(),
-        'test/fixtures/missing-entrypoint/cli.js',
-      ),
+      filename: path.join(process.cwd(), 'test/fixtures/missing-entrypoint/cli.js'),
     }),
     tValid({
       code: `

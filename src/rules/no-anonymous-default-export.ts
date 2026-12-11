@@ -53,8 +53,7 @@ const defs = {
   },
   FunctionDeclaration: {
     option: 'allowAnonymousFunction',
-    description:
-      'If `false`, will report default export of an anonymous function',
+    description: 'If `false`, will report default export of an anonymous function',
     messageId: 'anonymous',
     data: {
       type: 'function',
@@ -72,8 +71,7 @@ const defs = {
   },
   ObjectExpression: {
     option: 'allowObject',
-    description:
-      'If `false`, will report default export of an object expression',
+    description: 'If `false`, will report default export of an object expression',
     messageId: 'assign',
     data: {
       type: 'object',
@@ -89,8 +87,7 @@ const defs = {
   },
   NewExpression: {
     option: 'allowNew',
-    description:
-      'If `false`, will report default export of a class instantiation',
+    description: 'If `false`, will report default export of a class instantiation',
     messageId: 'assign',
     data: {
       type: 'instance',
@@ -142,8 +139,7 @@ export default createRule<[Options?], MessageId>({
       },
     ],
     messages: {
-      assign:
-        'Assign {{type}} to a variable before exporting as module default',
+      assign: 'Assign {{type}} to a variable before exporting as module default',
       anonymous: 'Unexpected default export of anonymous {{type}}',
     },
   },
@@ -153,8 +149,7 @@ export default createRule<[Options?], MessageId>({
 
     return {
       ExportDefaultDeclaration(node) {
-        const type = node.declaration
-          .type as `${TSESTree.DefaultExportDeclarations['type']}`
+        const type = node.declaration.type as `${TSESTree.DefaultExportDeclarations['type']}`
 
         if (!(type in defs)) {
           return

@@ -1,5 +1,7 @@
 # import-x/no-commonjs
 
+📝 Forbid CommonJS `require` calls and `module.exports` or `exports.*`.
+
 <!-- end auto-generated rule header -->
 
 Reports `require([string])` function calls. Will not report if >1 argument,

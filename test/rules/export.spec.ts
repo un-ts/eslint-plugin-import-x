@@ -1,11 +1,6 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 
-import {
-  testFilePath,
-  SYNTAX_VALID_CASES,
-  parsers,
-  createRuleTestCaseFunctions,
-} from '../utils.js'
+import { testFilePath, SYNTAX_VALID_CASES, parsers, createRuleTestCaseFunctions } from '../utils.js'
 import type { RuleRunTests } from '../utils.js'
 
 import { cjsRequire } from 'eslint-plugin-import-x'
@@ -206,13 +201,14 @@ for (const { name, parser } of [
   { name: 'Espree', parser: parsers.ESPREE },
   { name: 'TypeScript', parser: parsers.TS },
 ]) {
-  const { tValid: literalValid, tInvalid: literalInvalid } =
-    createRuleTestCaseFunctions<typeof rule>({
-      languageOptions: {
-        ...(parser === parsers.TS ? {} : { parser: cjsRequire(parser) }),
-        parserOptions: { ecmaVersion: 2022 },
-      },
-    })
+  const { tValid: literalValid, tInvalid: literalInvalid } = createRuleTestCaseFunctions<
+    typeof rule
+  >({
+    languageOptions: {
+      ...(parser === parsers.TS ? {} : { parser: cjsRequire(parser) }),
+      parserOptions: { ecmaVersion: 2022 },
+    },
+  })
 
   ruleTester.run(`export (literal names, ${name})`, rule, {
     valid: [
@@ -347,10 +343,7 @@ describe('TypeScript', () => {
     ],
     invalid: [
       ...literalExportNames.flatMap(name =>
-        [
-          `export type { Foo as "${name}" }`,
-          `export { type Foo as "${name}" }`,
-        ].map(declaration =>
+        [`export type { Foo as "${name}" }`, `export { type Foo as "${name}" }`].map(declaration =>
           tInvalid({
             code: `
               type Foo = number;
@@ -435,15 +428,14 @@ describe('TypeScript', () => {
 
   ruleTester.run('export (resolved namespaces)', rule, {
     valid: [
-      ...['foo', 'barrel', 'ordinary-star', 'type-star', 'cycle-a'].map(
-        source =>
-          tValid({
-            code: `
+      ...['foo', 'barrel', 'ordinary-star', 'type-star', 'cycle-a'].map(source =>
+        tValid({
+          code: `
               export type * from "./export-type-star/${source}";
               export type foo = number;
             `,
-            ...parserConfig,
-          }),
+          ...parserConfig,
+        }),
       ),
       tValid({
         code: `
@@ -519,19 +511,18 @@ describe('TypeScript', () => {
           ...parserConfig,
         }),
       ),
-      ...['ImportedType', 'RenamedDefault', 'LocalType', 'TypeClass'].map(
-        name =>
-          tInvalid({
-            code: `
+      ...['ImportedType', 'RenamedDefault', 'LocalType', 'TypeClass'].map(name =>
+        tInvalid({
+          code: `
               export type * from "./export-type-star/aliases";
               export type { ${name} } from "./export-type-star/aliases";
             `,
-            errors: [
-              { messageId: 'multiNamed', data: { name }, line: 2 },
-              { messageId: 'multiNamed', data: { name }, line: 3 },
-            ],
-            ...parserConfig,
-          }),
+          errors: [
+            { messageId: 'multiNamed', data: { name }, line: 2 },
+            { messageId: 'multiNamed', data: { name }, line: 3 },
+          ],
+          ...parserConfig,
+        }),
       ),
       tInvalid({
         code: `
@@ -575,19 +566,18 @@ describe('TypeScript', () => {
         { source: 'alias-merged', name: 'AliasFirst' },
         { source: 'alias-merged', name: 'TypeFirst' },
       ].flatMap(({ source, name }) =>
-        [`export const ${name} = 2`, `export type ${name} = string`].map(
-          declaration =>
-            tInvalid({
-              code: `
+        [`export const ${name} = 2`, `export type ${name} = string`].map(declaration =>
+          tInvalid({
+            code: `
                 export * from "./export-type-star/${source}";
                 ${declaration};
               `,
-              errors: [
-                { messageId: 'multiNamed', data: { name }, line: 2 },
-                { messageId: 'multiNamed', data: { name }, line: 3 },
-              ],
-              ...parserConfig,
-            }),
+            errors: [
+              { messageId: 'multiNamed', data: { name }, line: 2 },
+              { messageId: 'multiNamed', data: { name }, line: 3 },
+            ],
+            ...parserConfig,
+          }),
         ),
       ),
       tInvalid({
@@ -761,10 +751,7 @@ describe('TypeScript', () => {
       }),
     ],
     invalid: [
-      ...[
-        'export type { MyType as Foo }',
-        'export { type MyType as Foo }',
-      ].flatMap(typeExport =>
+      ...['export type { MyType as Foo }', 'export { type MyType as Foo }'].flatMap(typeExport =>
         [
           'export const Foo = 1',
           'export class Foo {}',
@@ -816,19 +803,18 @@ describe('TypeScript', () => {
           ...parserConfig,
         }),
       ),
-      ...['export type { MyType as Foo }', 'export { type MyType as Foo }'].map(
-        declaration =>
-          tInvalid({
-            code: `
+      ...['export type { MyType as Foo }', 'export { type MyType as Foo }'].map(declaration =>
+        tInvalid({
+          code: `
             ${declaration} from "./typescript";
             export type Foo = number;
           `,
-            errors: [
-              { messageId: 'multiNamed', data: { name: 'Foo' }, line: 2 },
-              { messageId: 'multiNamed', data: { name: 'Foo' }, line: 3 },
-            ],
-            ...parserConfig,
-          }),
+          errors: [
+            { messageId: 'multiNamed', data: { name: 'Foo' }, line: 2 },
+            { messageId: 'multiNamed', data: { name: 'Foo' }, line: 3 },
+          ],
+          ...parserConfig,
+        }),
       ),
       tInvalid({
         code: `
@@ -919,9 +905,7 @@ describe('TypeScript', () => {
       }),
       tInvalid({
         code: 'export type * from "./default-export"',
-        errors: [
-          { messageId: 'noNamed', data: { module: './default-export' } },
-        ],
+        errors: [{ messageId: 'noNamed', data: { module: './default-export' } }],
         ...parserConfig,
       }),
     ],

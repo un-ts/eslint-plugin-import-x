@@ -58,20 +58,12 @@ function hasInvalidSegment(value: string) {
 // `/`: a directory target cannot be loaded (`ERR_UNSUPPORTED_DIR_IMPORT`).
 function hasExportTarget(target: unknown): boolean {
   if (typeof target === 'string') {
-    return (
-      target.startsWith('./') &&
-      !target.endsWith('/') &&
-      !hasInvalidSegment(target.slice(2))
-    )
+    return target.startsWith('./') && !target.endsWith('/') && !hasInvalidSegment(target.slice(2))
   }
   if (Array.isArray(target)) {
     return target.some(hasExportTarget)
   }
-  return (
-    target != null &&
-    typeof target === 'object' &&
-    Object.values(target).some(hasExportTarget)
-  )
+  return target != null && typeof target === 'object' && Object.values(target).some(hasExportTarget)
 }
 
 // `exports` as a map keyed by subpath: a string, an array or an object of
@@ -103,8 +95,7 @@ function matchesPatternKey(key: string, subpath: string) {
   return (
     subpath.startsWith(patternBase) &&
     subpath !== patternBase &&
-    (!patternTrailer ||
-      (subpath.endsWith(patternTrailer) && subpath.length >= key.length))
+    (!patternTrailer || (subpath.endsWith(patternTrailer) && subpath.length >= key.length))
   )
 }
 
@@ -114,8 +105,7 @@ function isMoreSpecificPatternKey(key: string, otherKey: string) {
   const baseLength = key.indexOf('*')
   const otherBaseLength = otherKey.indexOf('*')
   return (
-    baseLength > otherBaseLength ||
-    (baseLength === otherBaseLength && key.length > otherKey.length)
+    baseLength > otherBaseLength || (baseLength === otherBaseLength && key.length > otherKey.length)
   )
 }
 
@@ -123,10 +113,7 @@ function isMoreSpecificPatternKey(key: string, otherKey: string) {
 function findPatternKey(exportsMap: Record<string, unknown>, subpath: string) {
   let bestKey: string | undefined
   for (const key of Object.keys(exportsMap)) {
-    if (
-      matchesPatternKey(key, subpath) &&
-      (!bestKey || isMoreSpecificPatternKey(key, bestKey))
-    ) {
+    if (matchesPatternKey(key, subpath) && (!bestKey || isMoreSpecificPatternKey(key, bestKey))) {
       bestKey = key
     }
   }
@@ -137,22 +124,15 @@ function findPatternKey(exportsMap: Record<string, unknown>, subpath: string) {
 // exact matching for a subpath with `*` or ending in `/`, so a key ending in
 // `/` (a removed folder mapping) exposes nothing.
 function hasExactKey(exportsMap: Record<string, unknown>, subpath: string) {
-  return (
-    !subpath.includes('*') &&
-    !subpath.endsWith('/') &&
-    Object.hasOwn(exportsMap, subpath)
-  )
+  return !subpath.includes('*') && !subpath.endsWith('/') && Object.hasOwn(exportsMap, subpath)
 }
 
 /**
- * Whether `exports` exposes `subpath` (`.` or `./name`), following the key
- * matching of Node.js `PACKAGE_EXPORTS_RESOLVE`: an exact key first, then the
- * most specific `*` pattern key. Conditions are not evaluated.
+ * Whether `exports` exposes `subpath` (`.` or `./name`), following the key matching of Node.js
+ * `PACKAGE_EXPORTS_RESOLVE`: an exact key first, then the most specific `*` pattern key. Conditions
+ * are not evaluated.
  */
-function isExported(
-  exports: NonNullable<PackageJson['exports']>,
-  subpath: string,
-) {
+function isExported(exports: NonNullable<PackageJson['exports']>, subpath: string) {
   const exportsMap = toExportsMap(exports)
   if (!exportsMap) {
     return false
@@ -172,9 +152,7 @@ function isExported(
   const starIndex = patternKey.indexOf('*')
   const trailerLength = patternKey.length - starIndex - 1
   const patternMatch = subpath.slice(starIndex, subpath.length - trailerLength)
-  return (
-    !hasInvalidSegment(patternMatch) && hasExportTarget(exportsMap[patternKey])
-  )
+  return !hasInvalidSegment(patternMatch) && hasExportTarget(exportsMap[patternKey])
 }
 
 // The `exports` subpath (`.` or `./name`) through which `importPath` would
@@ -189,11 +167,7 @@ function getSelfReferenceSubpath(importPath: string, packageName: string) {
 // Whether `importPath` resolves to something other than `packageName` itself:
 // a resolver alias can point the package's own name elsewhere, and a built-in
 // module (`null`) takes precedence over a self-reference
-function resolvesElsewhere(
-  importPath: string,
-  packageName: string,
-  context: RuleContext,
-) {
+function resolvesElsewhere(importPath: string, packageName: string, context: RuleContext) {
   const resolved = resolve(importPath, context)
   if (resolved === null) {
     return true
@@ -211,8 +185,7 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Static analysis',
-      description:
-        'Forbid a package from importing itself through its own `exports` map.',
+      description: 'Forbid a package from importing itself through its own `exports` map.',
     },
     schema: [
       {

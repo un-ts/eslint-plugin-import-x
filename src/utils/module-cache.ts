@@ -60,9 +60,7 @@ export class ModuleCache {
     const normalized: NormalizedCacheSettings = {
       lifetime:
         // parse infinity
-        lifetime === '∞' || lifetime === 'Infinity'
-          ? Number.POSITIVE_INFINITY
-          : lifetime,
+        lifetime === '∞' || lifetime === 'Infinity' ? Number.POSITIVE_INFINITY : lifetime,
     }
 
     settingsCache.set(memoKey, normalized)

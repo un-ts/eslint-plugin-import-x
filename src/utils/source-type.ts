@@ -1,9 +1,8 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 
-export function sourceType<
-  MessageIds extends string,
-  Options extends readonly unknown[],
->(context: TSESLint.RuleContext<MessageIds, Options>) {
+export function sourceType<MessageIds extends string, Options extends readonly unknown[]>(
+  context: TSESLint.RuleContext<MessageIds, Options>,
+) {
   if ('languageOptions' in context && context.languageOptions) {
     if (
       'parserOptions' in context.languageOptions &&
@@ -11,10 +10,7 @@ export function sourceType<
     ) {
       return context.languageOptions.parserOptions.sourceType
     }
-    if (
-      'sourceType' in context.languageOptions &&
-      context.languageOptions.sourceType
-    ) {
+    if ('sourceType' in context.languageOptions && context.languageOptions.sourceType) {
       return context.languageOptions.sourceType
     }
   }

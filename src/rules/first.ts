@@ -30,14 +30,10 @@ function isFrontMatter(node: TSESTree.ProgramStatement) {
 // `@dec() export class A {}` starts at `export`, after its decorators
 function getStartWithDecorators(node: TSESTree.ProgramStatement) {
   const declaration =
-    (node.type === 'ExportNamedDeclaration' ||
-      node.type === 'ExportDefaultDeclaration') &&
+    (node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration') &&
     node.declaration
-  const decorators =
-    declaration && 'decorators' in declaration ? declaration.decorators : []
-  return decorators.length > 0
-    ? Math.min(node.range[0], decorators[0].range[0])
-    : node.range[0]
+  const decorators = declaration && 'decorators' in declaration ? declaration.decorators : []
+  return decorators.length > 0 ? Math.min(node.range[0], decorators[0].range[0]) : node.range[0]
 }
 
 export type Options = 'absolute-first' | 'disable-absolute-first'
@@ -93,30 +89,21 @@ export default createRule<[Options?], MessageId>({
         let lastSortNodesIndex = 0
 
         for (const [index, node] of body.entries()) {
-          if (
-            !anyExpressions &&
-            (isPossibleDirective(node) || isFrontMatter(node))
-          ) {
+          if (!anyExpressions && (isPossibleDirective(node) || isFrontMatter(node))) {
             lastDirective = node
             continue
           }
 
           anyExpressions = true
 
-          if (
-            node.type === 'ImportDeclaration' ||
-            node.type === 'TSImportEqualsDeclaration'
-          ) {
+          if (node.type === 'ImportDeclaration' || node.type === 'TSImportEqualsDeclaration') {
             if (absoluteFirst) {
               const importValue = getImportValue(node)
               if (typeof importValue === 'string' && /^\./.test(importValue)) {
                 anyRelative = true
               } else if (anyRelative) {
                 context.report({
-                  node:
-                    node.type === 'ImportDeclaration'
-                      ? node.source
-                      : node.moduleReference,
+                  node: node.type === 'ImportDeclaration' ? node.source : node.moduleReference,
                   messageId: 'absolute',
                 })
               }
@@ -124,9 +111,9 @@ export default createRule<[Options?], MessageId>({
 
             if (nonImportCount > 0) {
               /** @see https://eslint.org/docs/next/use/migrate-to-9.0.0#-removed-multiple-context-methods */
-              for (const variable of (
-                sourceCode as unknown as RuleContext
-              ).getDeclaredVariables(node)) {
+              for (const variable of (sourceCode as unknown as RuleContext).getDeclaredVariables(
+                node,
+              )) {
                 if (!shouldSort) {
                   break
                 }
@@ -164,8 +151,7 @@ export default createRule<[Options?], MessageId>({
         // group is left without an autofix; the rule still reports.
         const insertTarget = lastLegalImp ?? lastDirective
         const canFix =
-          (!insertTarget ||
-            getTrailingComments(sourceCode, insertTarget).length === 0) &&
+          (!insertTarget || getTrailingComments(sourceCode, insertTarget).length === 0) &&
           !sortNodes.some(
             ({ node: sortNode }) =>
               sourceCode.getCommentsBefore(sortNode).length > 0 ||
@@ -182,13 +168,8 @@ export default createRule<[Options?], MessageId>({
           } else if (index === lastSortNodesIndex) {
             fix = canFix
               ? (fixer: TSESLint.RuleFixer) => {
-                  const removeFixers = sortNodes.map(({ range }) =>
-                    fixer.removeRange(range),
-                  )
-                  const range = [
-                    0,
-                    removeFixers[removeFixers.length - 1].range[1],
-                  ] as const
+                  const removeFixers = sortNodes.map(({ range }) => fixer.removeRange(range))
+                  const range = [0, removeFixers[removeFixers.length - 1].range[1]] as const
 
                   // Directives such as `'use client'` only work at the very top,
                   // and front matter must stay first, so imports moved up go
@@ -203,9 +184,7 @@ export default createRule<[Options?], MessageId>({
                     const nodeSourceCode = originSourceCode.slice(...range)
                     const previous =
                       insertSourceCode ||
-                      (insertAfterNode
-                        ? sourceCode.getText(insertAfterNode)
-                        : ';')
+                      (insertAfterNode ? sourceCode.getText(insertAfterNode) : ';')
                     insertSourceCode +=
                       /^\s*\n/.test(nodeSourceCode) ||
                       (/^\s/.test(nodeSourceCode) && previous.endsWith(';'))
@@ -219,15 +198,12 @@ export default createRule<[Options?], MessageId>({
                     const separator = insertSourceCode.match(/^(\s+)/)![0]
                     insertSourceCode = insertSourceCode.trim()
                     insertSourceCode +=
-                      separator.includes('\n') || insertSourceCode.endsWith(';')
-                        ? separator
-                        : '\n'
+                      separator.includes('\n') || insertSourceCode.endsWith(';') ? separator : '\n'
                   }
 
                   // When inserting after a directive with no trailing newline, add one
                   // to prevent the moved import from being glued to the next statement.
-                  const insertingAfterDirective =
-                    !lastLegalImp && !!lastDirective
+                  const insertingAfterDirective = !lastLegalImp && !!lastDirective
                   // A moved import that shared a line with the statement before it
                   // keeps its leading space; start it on its own line instead, so a
                   // directive without a semicolon doesn't become `'use client' import`
@@ -242,11 +218,8 @@ export default createRule<[Options?], MessageId>({
                   const insertFixer = insertAfterNode
                     ? fixer.insertTextAfter(
                         insertAfterNode,
-                        (insertingAfterDirective ||
-                          !insertSourceCode.endsWith(';')) &&
-                          !/^[^\S\n]*\n/.test(
-                            originSourceCode.slice(insertAfterNode.range[1]),
-                          )
+                        (insertingAfterDirective || !insertSourceCode.endsWith(';')) &&
+                          !/^[^\S\n]*\n/.test(originSourceCode.slice(insertAfterNode.range[1]))
                           ? `${insertSourceCode}\n`
                           : insertSourceCode,
                       )

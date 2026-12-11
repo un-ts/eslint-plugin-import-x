@@ -2,11 +2,7 @@ import path from 'node:path'
 
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import {
-  getModuleFormat,
-  ModuleInfo,
-  resolveDeepExport,
-} from '../core/index.js'
+import { getModuleFormat, ModuleInfo, resolveDeepExport } from '../core/index.js'
 import { createRule } from '../utils/index.js'
 import type { ModuleOptions } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
@@ -19,8 +15,7 @@ export default createRule<[ModuleOptions?], MessageId>({
     type: 'problem',
     docs: {
       category: 'Static analysis',
-      description:
-        'Ensure named imports correspond to a named export in the remote file.',
+      description: 'Ensure named imports correspond to a named export in the remote file.',
     },
     schema: [
       {
@@ -99,9 +94,7 @@ export default createRule<[ModuleOptions?], MessageId>({
         if (!deepLookup.found) {
           if (deepLookup.path.length > 1) {
             const deepPath = deepLookup.path
-              .map(i =>
-                path.relative(path.dirname(context.physicalFilename), i),
-              )
+              .map(i => path.relative(path.dirname(context.physicalFilename), i))
               .join(' -> ')
 
             context.report({
@@ -127,17 +120,9 @@ export default createRule<[ModuleOptions?], MessageId>({
     }
 
     return {
-      ImportDeclaration: checkSpecifiers.bind(
-        null,
-        'imported',
-        'ImportSpecifier',
-      ),
+      ImportDeclaration: checkSpecifiers.bind(null, 'imported', 'ImportSpecifier'),
 
-      ExportNamedDeclaration: checkSpecifiers.bind(
-        null,
-        'local',
-        'ExportSpecifier',
-      ),
+      ExportNamedDeclaration: checkSpecifiers.bind(null, 'local', 'ExportSpecifier'),
 
       VariableDeclarator(node) {
         if (
@@ -184,11 +169,7 @@ export default createRule<[ModuleOptions?], MessageId>({
         }
 
         for (const im of variableImports) {
-          if (
-            im.type !== 'Property' ||
-            !im.key ||
-            im.key.type !== 'Identifier'
-          ) {
+          if (im.type !== 'Property' || !im.key || im.key.type !== 'Identifier') {
             continue
           }
 

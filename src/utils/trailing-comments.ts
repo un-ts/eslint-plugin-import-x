@@ -1,8 +1,8 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
 /**
- * The comments that start on the node's final line, including comments chained
- * onto the line where a previous one ends.
+ * The comments that start on the node's final line, including comments chained onto the line where
+ * a previous one ends.
  */
 export function getTrailingComments(
   sourceCode: TSESLint.SourceCode,
@@ -33,8 +33,8 @@ const NEXT_LINE_DIRECTIVE =
   /^[ \t/*]*(?:@ts-(?:expect-error|ignore)(?!\w)|(?:(?:eslint|oxlint)-disable-next-line|biome-ignore|prettier-ignore|type-coverage:ignore-next-line)(?![\w-]))/i
 
 /**
- * The comments on the lines right above the node, each alone on its line, with
- * no blank line between them and the node, in source order.
+ * The comments on the lines right above the node, each alone on its line, with no blank line
+ * between them and the node, in source order.
  */
 export function getLeadingComments(
   sourceCode: TSESLint.SourceCode,
@@ -75,9 +75,7 @@ export function getLeadingComments(
   // `eslint-disable-next-line`...) are not header, so they and the comments
   // after them still move with the import they sit above.
   if (comments.length > 0 && !sourceCode.getTokenBefore(comments[0])) {
-    const directive = comments.findIndex(comment =>
-      NEXT_LINE_DIRECTIVE.test(comment.value),
-    )
+    const directive = comments.findIndex(comment => NEXT_LINE_DIRECTIVE.test(comment.value))
     return directive === -1 ? [] : comments.slice(directive)
   }
   return comments

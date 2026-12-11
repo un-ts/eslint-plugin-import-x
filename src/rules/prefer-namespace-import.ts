@@ -73,23 +73,14 @@ export default createRule<[Options?], MessageId>({
             const { sourceCode } = context
             const comma = sourceCode.getTokenAfter(node)!
             const fromToken = sourceCode.getTokenBefore(node.parent.source)!
-            const specifiers = sourceCode.text
-              .slice(comma.range[1], fromToken.range[0])
-              .trimStart()
+            const specifiers = sourceCode.text.slice(comma.range[1], fromToken.range[0]).trimStart()
             // keep anything between the default specifier and the comma, such as
             // a comment, with the new namespace import
-            const afterDefault = sourceCode.text
-              .slice(node.range[1], comma.range[0])
-              .trimEnd()
+            const afterDefault = sourceCode.text.slice(node.range[1], comma.range[0]).trimEnd()
             // a `//` comment there has to end before `from`
             const beforeFrom =
-              sourceCode.getCommentsBefore(comma).at(-1)?.type === 'Line'
-                ? '\n'
-                : ' '
-            const remainingText = sourceCode.text.slice(
-              fromToken.range[0],
-              node.parent.range[1],
-            )
+              sourceCode.getCommentsBefore(comma).at(-1)?.type === 'Line' ? '\n' : ' '
+            const remainingText = sourceCode.text.slice(fromToken.range[0], node.parent.range[1])
             return fixer.replaceText(
               node.parent,
               [
@@ -108,9 +99,8 @@ export default createRule<[Options?], MessageId>({
 const REGEXP_STR = /^\/(.+)\/([A-Za-z]*)$/u
 
 /**
- * Convert a string to the `RegExp`. Normal strings (e.g. `"foo"`) is converted
- * to `/^foo$/` of `RegExp`. Strings like `"/^foo/i"` are converted to `/^foo/i`
- * of `RegExp`.
+ * Convert a string to the `RegExp`. Normal strings (e.g. `"foo"`) is converted to `/^foo$/` of
+ * `RegExp`. Strings like `"/^foo/i"` are converted to `/^foo/i` of `RegExp`.
  *
  * @param string The string to convert.
  * @returns Returns the `RegExp`.

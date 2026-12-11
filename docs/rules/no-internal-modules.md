@@ -1,5 +1,7 @@
 # import-x/no-internal-modules
 
+📝 Forbid importing the submodules of other modules.
+
 <!-- end auto-generated rule header -->
 
 Use this rule to prevent importing the submodules of other modules.

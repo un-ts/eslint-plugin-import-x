@@ -20,9 +20,7 @@ describe('ignore', () => {
 
       expect(isIgnored('../fixtures/typescript.ts', context)).toBe(true)
 
-      expect(isIgnored('../fixtures/ignore.invalid.extension', context)).toBe(
-        true,
-      )
+      expect(isIgnored('../fixtures/ignore.invalid.extension', context)).toBe(true)
     })
 
     it('ignores paths with invalid extensions when configured with import-x/extensions', () => {
@@ -36,9 +34,7 @@ describe('ignore', () => {
 
       expect(isIgnored('../fixtures/typescript.ts', context)).toBe(false)
 
-      expect(isIgnored('../fixtures/ignore.invalid.extension', context)).toBe(
-        true,
-      )
+      expect(isIgnored('../fixtures/ignore.invalid.extension', context)).toBe(true)
     })
   })
 
@@ -52,9 +48,7 @@ describe('ignore', () => {
 
       expect(hasValidExtension('../fixtures/foo.css', context)).toBe(false)
 
-      expect(
-        hasValidExtension('../fixtures/foo.invalid.extension', context),
-      ).toBe(false)
+      expect(hasValidExtension('../fixtures/foo.invalid.extension', context)).toBe(false)
     })
 
     it('can be configured with import-x/extensions', () => {
@@ -90,9 +84,7 @@ describe('ignore', () => {
 
     it('adds the extensions of "import-x/parsers-next", with or without a leading dot', () => {
       const settings: PluginSettings = {
-        'import-x/parsers-next': [
-          { parser: tsParser, extensions: ['.vue', 'svelte'] },
-        ],
+        'import-x/parsers-next': [{ parser: tsParser, extensions: ['.vue', 'svelte'] }],
       }
 
       const fileExtensions = getFileExtensions(settings)

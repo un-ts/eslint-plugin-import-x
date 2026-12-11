@@ -1,5 +1,7 @@
 # import-x/no-deprecated
 
+📝 Forbid imported names marked with `@deprecated` documentation tag.
+
 <!-- end auto-generated rule header -->
 
 Reports use of a deprecated name, as indicated by a JSDoc block with a `@deprecated`

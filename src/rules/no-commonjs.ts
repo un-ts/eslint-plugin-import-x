@@ -21,10 +21,7 @@ function normalizeLegacyOptions(options: [Options?]): NormalizedOptions {
   return (options[0] as NormalizedOptions) || {}
 }
 
-function allowPrimitive(
-  node: TSESTree.MemberExpression,
-  options: NormalizedOptions,
-) {
+function allowPrimitive(node: TSESTree.MemberExpression, options: NormalizedOptions) {
   if (!options.allowPrimitiveModules) {
     return false
   }
@@ -67,8 +64,7 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Module systems',
-      description:
-        'Forbid CommonJS `require` calls and `module.exports` or `exports.*`.',
+      description: 'Forbid CommonJS `require` calls and `module.exports` or `exports.*`.',
     },
     schema: {
       anyOf: [
@@ -156,10 +152,7 @@ export default createRule<[Options?], MessageId>({
           return
         }
 
-        if (
-          options.allowConditionalRequire !== false &&
-          isConditional(call.parent!)
-        ) {
+        if (options.allowConditionalRequire !== false && isConditional(call.parent!)) {
           return
         }
 

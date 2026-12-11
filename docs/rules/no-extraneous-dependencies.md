@@ -1,5 +1,7 @@
 # import-x/no-extraneous-dependencies
 
+📝 Forbid the use of extraneous packages.
+
 <!-- end auto-generated rule header -->
 
 Forbid the import of external modules that are not declared in the `package.json`'s `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`, or `bundledDependencies`.

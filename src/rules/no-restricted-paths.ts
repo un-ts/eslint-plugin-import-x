@@ -5,12 +5,7 @@ import isGlob from 'is-glob'
 import { Minimatch } from 'minimatch'
 
 import type { Arrayable } from '../types.js'
-import {
-  importType,
-  createRule,
-  moduleVisitor,
-  resolve,
-} from '../utils/index.js'
+import { importType, createRule, moduleVisitor, resolve } from '../utils/index.js'
 
 const containsPath = (filepath: string, target: string) => {
   const relative = path.relative(target, filepath)
@@ -27,9 +22,7 @@ function isMatchingTargetPath(filename: string, targetPath: string) {
 }
 
 function areBothGlobPatternAndAbsolutePath(areGlobPatterns: boolean[]) {
-  return (
-    areGlobPatterns.some(Boolean) && areGlobPatterns.some(isGlob => !isGlob)
-  )
+  return areGlobPatterns.some(Boolean) && areGlobPatterns.some(isGlob => !isGlob)
 }
 
 export interface Options {
@@ -110,8 +103,7 @@ export default createRule<[Options?], MessageId>({
     ],
     messages: {
       path: 'Restricted path exceptions must be descendants of the configured `from` path for that zone.',
-      mixedGlob:
-        'Restricted path `from` must contain either only glob patterns or none',
+      mixedGlob: 'Restricted path `from` must contain either only glob patterns or none',
       glob: 'Restricted path exceptions must be glob patterns when `from` contains glob patterns',
       zone: 'Unexpected path "{{importPath}}" imported in restricted zone.{{extra}}',
     },
@@ -129,14 +121,8 @@ export default createRule<[Options?], MessageId>({
         .some(targetPath => isMatchingTargetPath(filename, targetPath)),
     )
 
-    function isValidExceptionPath(
-      absoluteFromPath: string,
-      absoluteExceptionPath: string,
-    ) {
-      const relativeExceptionPath = path.relative(
-        absoluteFromPath,
-        absoluteExceptionPath,
-      )
+    function isValidExceptionPath(absoluteFromPath: string, absoluteExceptionPath: string) {
+      const relativeExceptionPath = path.relative(absoluteFromPath, absoluteExceptionPath)
 
       return importType(relativeExceptionPath, context) !== 'parent'
     }
@@ -170,15 +156,11 @@ export default createRule<[Options?], MessageId>({
       }
     }
 
-    function computeGlobPatternPathValidator(
-      absoluteFrom: string,
-      zoneExcept: string[],
-    ) {
+    function computeGlobPatternPathValidator(absoluteFrom: string, zoneExcept: string[]) {
       let isPathException: ((absoluteImportPath: string) => boolean) | undefined
 
       const mm = new Minimatch(absoluteFrom, { windowsPathsNoEscape: true })
-      const isPathRestricted = (absoluteImportPath: string) =>
-        mm.match(absoluteImportPath)
+      const isPathRestricted = (absoluteImportPath: string) => mm.match(absoluteImportPath)
       const hasValidExceptions = zoneExcept.every(it => isGlob(it))
 
       if (hasValidExceptions) {
@@ -212,10 +194,7 @@ export default createRule<[Options?], MessageId>({
       }
     }
 
-    function computeAbsolutePathValidator(
-      absoluteFrom: string,
-      zoneExcept: string[],
-    ) {
+    function computeAbsolutePathValidator(absoluteFrom: string, zoneExcept: string[]) {
       let isPathException: ((absoluteImportPath: string) => boolean) | undefined
 
       const isPathRestricted = (absoluteImportPath: string) =>
@@ -224,9 +203,8 @@ export default createRule<[Options?], MessageId>({
       const absoluteExceptionPaths = zoneExcept.map(exceptionPath =>
         path.resolve(absoluteFrom, exceptionPath),
       )
-      const hasValidExceptions = absoluteExceptionPaths.every(
-        absoluteExceptionPath =>
-          isValidExceptionPath(absoluteFrom, absoluteExceptionPath),
+      const hasValidExceptions = absoluteExceptionPaths.every(absoluteExceptionPath =>
+        isValidExceptionPath(absoluteFrom, absoluteExceptionPath),
       )
 
       if (hasValidExceptions) {
@@ -246,10 +224,7 @@ export default createRule<[Options?], MessageId>({
       }
     }
 
-    function reportInvalidExceptions(
-      validators: Validator[],
-      node: TSESTree.Node,
-    ) {
+    function reportInvalidExceptions(validators: Validator[], node: TSESTree.Node) {
       for (const validator of validators) validator.reportInvalidException(node)
     }
 
@@ -271,10 +246,7 @@ export default createRule<[Options?], MessageId>({
       }
     }
 
-    const makePathValidators = (
-      zoneFrom: Arrayable<string>,
-      zoneExcept: string[] = [],
-    ) => {
+    const makePathValidators = (zoneFrom: Arrayable<string>, zoneExcept: string[] = []) => {
       const allZoneFrom = [zoneFrom].flat()
       const areGlobPatterns = allZoneFrom.map(it => isGlob(it))
 
@@ -311,22 +283,20 @@ export default createRule<[Options?], MessageId>({
             validators[index] = makePathValidators(zone.from, zone.except)
           }
 
-          const applicableValidatorsForImportPath = validators[index].filter(
-            validator => validator.isPathRestricted(absoluteImportPath),
+          const applicableValidatorsForImportPath = validators[index].filter(validator =>
+            validator.isPathRestricted(absoluteImportPath),
           )
 
-          const validatorsWithInvalidExceptions =
-            applicableValidatorsForImportPath.filter(
-              validator => !validator.hasValidExceptions,
-            )
+          const validatorsWithInvalidExceptions = applicableValidatorsForImportPath.filter(
+            validator => !validator.hasValidExceptions,
+          )
 
           reportInvalidExceptions(validatorsWithInvalidExceptions, source)
 
           const applicableValidatorsForImportPathExcludingExceptions =
             applicableValidatorsForImportPath.filter(
               validator =>
-                validator.hasValidExceptions &&
-                !validator.isPathException!(absoluteImportPath),
+                validator.hasValidExceptions && !validator.isPathException!(absoluteImportPath),
             )
           reportImportsInRestrictedZone(
             applicableValidatorsForImportPathExcludingExceptions,

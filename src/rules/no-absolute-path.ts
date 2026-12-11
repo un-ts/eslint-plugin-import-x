@@ -1,11 +1,6 @@
 import path from 'node:path'
 
-import {
-  isAbsolute,
-  createRule,
-  moduleVisitor,
-  makeOptionsSchema,
-} from '../utils/index.js'
+import { isAbsolute, createRule, moduleVisitor, makeOptionsSchema } from '../utils/index.js'
 import type { ModuleOptions } from '../utils/index.js'
 
 export type MessageId = 'absolute'

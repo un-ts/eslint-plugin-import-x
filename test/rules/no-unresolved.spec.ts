@@ -5,12 +5,7 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import type { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import {
-  createRuleTestCaseFunctions,
-  SYNTAX_VALID_CASES,
-  parsers,
-  testFilePath,
-} from '../utils.js'
+import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, parsers, testFilePath } from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
 import rule from 'eslint-plugin-import-x/rules/no-unresolved'
@@ -49,9 +44,7 @@ function runResolverTests(resolver: 'node' | 'webpack') {
 
       tValid({ code: 'import foo from "./bar";' }),
       tValid({ code: 'import foo from "./bar?qs";' }),
-      ...(resolver === 'node'
-        ? [tValid({ code: 'import foo from "./bar#hash";' })]
-        : []),
+      ...(resolver === 'node' ? [tValid({ code: 'import foo from "./bar#hash";' })] : []),
       tValid({ code: 'import foo from "./bar?qs#hash";' }),
       tValid({ code: "import bar from './bar.js';" }),
       tValid({ code: "import {someThing} from './test-module';" }),
@@ -285,17 +278,13 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         tInvalid({
           // test default
           code: 'import foo from "./jsx/MyUncoolComponent.jsx"',
-          errors: [
-            createError('casingMismatch', './jsx/MyUncoolComponent.jsx'),
-          ],
+          errors: [createError('casingMismatch', './jsx/MyUncoolComponent.jsx')],
         }),
         tInvalid({
           // test with explicit flag
           code: 'import foo from "./jsx/MyUncoolComponent.jsx"',
           options: [{ caseSensitive: true }],
-          errors: [
-            createError('casingMismatch', './jsx/MyUncoolComponent.jsx'),
-          ],
+          errors: [createError('casingMismatch', './jsx/MyUncoolComponent.jsx')],
         }),
       ],
     })

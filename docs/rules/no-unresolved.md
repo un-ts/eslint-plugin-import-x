@@ -1,5 +1,7 @@
 # import-x/no-unresolved
 
+📝 Ensure imports point to a file/module that can be resolved.
+
 💼 This rule is enabled in the following configs: ❗ `errors`, ❗ `flat/errors`, ☑️ `flat/recommended`, ☑️ `recommended`.
 
 <!-- end auto-generated rule header -->

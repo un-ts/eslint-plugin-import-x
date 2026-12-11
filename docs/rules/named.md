@@ -1,5 +1,7 @@
 # import-x/named
 
+📝 Ensure named imports correspond to a named export in the remote file.
+
 💼🚫 This rule is enabled in the following configs: ❗ `errors`, ❗ `flat/errors`, ☑️ `flat/recommended`, ☑️ `recommended`. This rule is _disabled_ in the following configs: ⌨️ `flat/typescript`, ⌨️ `typescript`.
 
 <!-- end auto-generated rule header -->

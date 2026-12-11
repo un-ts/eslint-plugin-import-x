@@ -147,9 +147,7 @@ ruleTester.run('no-named-export', rule, {
     }),
     tInvalid({
       code: `export const { foo: { bar } } = { foo: { bar: "baz" } };`,
-      errors: [
-        { messageId: 'noAllowed', type: AST_NODE_TYPES.ExportNamedDeclaration },
-      ],
+      errors: [{ messageId: 'noAllowed', type: AST_NODE_TYPES.ExportNamedDeclaration }],
     }),
     tInvalid({
       code: 'export { a, b } from "foo.js"',

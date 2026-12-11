@@ -21,14 +21,7 @@ const noEslintrc = +version.split('.')[0] > 8
 
 export default defineConfig(
   {
-    ignores: [
-      '.yarn',
-      'lib',
-      'coverage',
-      'test/fixtures',
-      'CHANGELOG.md',
-      '!.*.js',
-    ],
+    ignores: ['.yarn', 'lib', 'coverage', 'test/fixtures', 'CHANGELOG.md', '!.*.js'],
   },
   js.configs.recommended,
   configs.recommended,
@@ -39,11 +32,16 @@ export default defineConfig(
   mdx.configs.flat,
   mdx.configs.flatCodeBlocks,
   n.configs['flat/recommended'],
-  unicorn.configs['flat/recommended'],
+  { plugins: unicorn.configs['flat/recommended'].plugins },
+  {
+    ...unicorn.configs['flat/recommended'],
+    files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],
+  },
   yml.configs['flat/standard'],
   yml.configs['flat/prettier'],
   prettier,
   {
+    files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],
     plugins: {
       'eslint-plugin': eslintPlugin,
     },

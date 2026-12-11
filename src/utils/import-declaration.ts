@@ -3,10 +3,7 @@ import type { TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
 
-export const importDeclaration = (
-  context: RuleContext,
-  node: TSESTree.ImportDefaultSpecifier,
-) => {
+export const importDeclaration = (context: RuleContext, node: TSESTree.ImportDefaultSpecifier) => {
   if (node.parent && node.parent.type === AST_NODE_TYPES.ImportDeclaration) {
     return node.parent
   }

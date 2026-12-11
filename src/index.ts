@@ -159,10 +159,7 @@ const createFlatConfig = <T extends PluginFlatBaseConfig>(
   ({
     ...baseConfig,
     name: `import-x/${configName}`,
-    plugins: { 'import-x': plugin_ } as unknown as Record<
-      string,
-      ESLint.Plugin
-    >,
+    plugins: { 'import-x': plugin_ } as unknown as Record<string, ESLint.Plugin>,
   }) as Linter.Config<NonNullable<T['rules']>>
 
 const flatConfigs = {

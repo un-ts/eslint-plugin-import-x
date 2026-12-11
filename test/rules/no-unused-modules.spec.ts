@@ -176,9 +176,7 @@ function createUnusedError(
       valid: [parsers.ESPREE, parsers.BABEL, parsers.HERMES].flatMap(parser => [
         tValid({
           code: "export * from './source'",
-          filename: testFilePath(
-            './no-unused-modules/export-all/export-all.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all/export-all.js'),
           options: missingExportsOptions,
           languageOptions: { parser: require(parser) },
         }),
@@ -190,9 +188,7 @@ function createUnusedError(
         }),
         tValid({
           code: "export * as default from './source'",
-          filename: testFilePath(
-            './no-unused-modules/export-all-as/default.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all-as/default.js'),
           options: missingExportsOptions,
           languageOptions: { parser: require(parser) },
         }),
@@ -214,9 +210,7 @@ function createUnusedError(
       valid: [
         tValid({
           code: "export * from './source'",
-          filename: testFilePath(
-            './no-unused-modules/export-all/export-all.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all/export-all.js'),
           options,
         }),
         tValid({
@@ -245,17 +239,13 @@ function createUnusedError(
       invalid: [
         tInvalid({
           code: "export * from './source'; export const b = 1",
-          filename: testFilePath(
-            './no-unused-modules/export-all/export-all.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all/export-all.js'),
           options,
           errors: [createUnusedError('b')],
         }),
         tInvalid({
           code: 'const b = 1',
-          filename: testFilePath(
-            './no-unused-modules/export-all/export-all.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all/export-all.js'),
           options,
           errors: [{ messageId: 'notFound' }],
         }),
@@ -309,9 +299,7 @@ function createUnusedError(
         }),
         tValid({
           code: "export * as default from './source'",
-          filename: testFilePath(
-            './no-unused-modules/export-all-as/default.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all-as/default.js'),
           options,
           languageOptions,
         }),
@@ -333,9 +321,7 @@ function createUnusedError(
       invalid: [
         tInvalid({
           code: 'export const a = 1; export default 2',
-          filename: testFilePath(
-            './no-unused-modules/export-all-as/late-source.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all-as/late-source.js'),
           options,
           errors: [createUnusedError('default')],
         }),
@@ -359,9 +345,7 @@ function createUnusedError(
       valid: [
         tValid({
           code: 'export const a = 1; export default 2',
-          filename: testFilePath(
-            './no-unused-modules/export-all-as/late-source.js',
-          ),
+          filename: testFilePath('./no-unused-modules/export-all-as/late-source.js'),
           options,
         }),
       ],
@@ -530,9 +514,7 @@ function createUnusedError(
             export default d
             `,
           languageOptions: { parser: require(parsers.BABEL) },
-          filename: testFilePath(
-            './no-unused-modules/exports-for-dynamic-js.js',
-          ),
+          filename: testFilePath('./no-unused-modules/exports-for-dynamic-js.js'),
         }),
       ],
       invalid: [
@@ -546,9 +528,7 @@ function createUnusedError(
         export default d
         `,
           languageOptions: { parser: require(parsers.BABEL) },
-          filename: testFilePath(
-            './no-unused-modules/exports-for-dynamic-js-2.js',
-          ),
+          filename: testFilePath('./no-unused-modules/exports-for-dynamic-js-2.js'),
           errors: [
             createUnusedError('a'),
             createUnusedError('b'),
@@ -569,17 +549,13 @@ function createUnusedError(
             const ts_d = 40
             export default ts_d
             `,
-          filename: testFilePath(
-            './no-unused-modules/typescript/exports-for-dynamic-ts.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/exports-for-dynamic-ts.ts'),
         }),
         tValid({
           code: `
         import App from './App';
       `,
-          filename: testFilePath(
-            './unused-modules-reexport-crash/src/index.tsx',
-          ),
+          filename: testFilePath('./unused-modules-reexport-crash/src/index.tsx'),
           options: [{ unusedExports: true, ignoreExports: ['**/magic/**'] }],
         }),
       ],
@@ -599,9 +575,7 @@ function createUnusedError(
     invalid: [
       tInvalid({
         options: unusedExportsOptions,
-        code: `export { k } from '${testFilePath(
-          './no-unused-modules/file-k.js',
-        )}'`,
+        code: `export { k } from '${testFilePath('./no-unused-modules/file-k.js')}'`,
         filename: testFilePath('./no-unused-modules/file-j.js'),
         errors: [createUnusedError('k')],
       }),
@@ -660,9 +634,7 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { f } from '${testFilePath(
-          './no-unused-modules/file-f.js',
-        )}'`,
+        code: `import { f } from '${testFilePath('./no-unused-modules/file-f.js')}'`,
         options: unusedExportsOptions,
         filename: testFilePath('./no-unused-modules/file-0.js'),
       }),
@@ -738,9 +710,7 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { c } from '${testFilePath(
-          './no-unused-modules/file-b.js',
-        )}'`,
+        code: `import { c } from '${testFilePath('./no-unused-modules/file-b.js')}'`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
       }),
@@ -778,9 +748,7 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { g1 as g } from '${testFilePath(
-          './no-unused-modules/file-g.js',
-        )}'`,
+        code: `import { g1 as g } from '${testFilePath('./no-unused-modules/file-g.js')}'`,
         options: unusedExportsOptions,
         filename: testFilePath('./no-unused-modules/file-0.js'),
       }),
@@ -799,9 +767,7 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `import { a1, a2 } from '${testFilePath(
-          './no-unused-modules/file-a.js',
-        )}'`,
+        code: `import { a1, a2 } from '${testFilePath('./no-unused-modules/file-a.js')}'`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
       }),
@@ -824,11 +790,7 @@ function createUnusedError(
         code: 'const m0 = 5; const m = 10; export { m0 as m1, m }; export default () => {}',
         filename: testFilePath('./no-unused-modules/file-m.js'),
         options: unusedExportsOptions,
-        errors: [
-          createUnusedError('m1'),
-          createUnusedError('m'),
-          createUnusedError('default'),
-        ],
+        errors: [createUnusedError('m1'), createUnusedError('m'), createUnusedError('default')],
       }),
     ],
   })
@@ -854,9 +816,7 @@ function createUnusedError(
   ruleTester.run('no-unused-modules', rule, {
     valid: [
       tValid({
-        code: `/* import * as m from '${testFilePath(
-          './no-unused-modules/file-m.js',
-        )}' */`,
+        code: `/* import * as m from '${testFilePath('./no-unused-modules/file-m.js')}' */`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
       }),
@@ -866,11 +826,7 @@ function createUnusedError(
         code: 'const m0 = 5; const m = 10; export { m0 as m1, m }; export default () => {}',
         filename: testFilePath('./no-unused-modules/file-m.js'),
         options: unusedExportsOptions,
-        errors: [
-          createUnusedError('m1'),
-          createUnusedError('m'),
-          createUnusedError('default'),
-        ],
+        errors: [createUnusedError('m1'), createUnusedError('m'), createUnusedError('default')],
       }),
     ],
   })
@@ -901,9 +857,7 @@ function createUnusedError(
     valid: [],
     invalid: [
       tInvalid({
-        code: `export { m1, m} from '${testFilePath(
-          './no-unused-modules/file-m.js',
-        )}';`,
+        code: `export { m1, m} from '${testFilePath('./no-unused-modules/file-m.js')}';`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
         errors: [createUnusedError('m1'), createUnusedError('m')],
@@ -929,9 +883,7 @@ function createUnusedError(
     ],
     invalid: [
       tInvalid({
-        code: `export { default, m1 } from '${testFilePath(
-          './no-unused-modules/file-m.js',
-        )}';`,
+        code: `export { default, m1 } from '${testFilePath('./no-unused-modules/file-m.js')}';`,
         filename: testFilePath('./no-unused-modules/file-0.js'),
         options: unusedExportsOptions,
         errors: [createUnusedError('default'), createUnusedError('m1')],
@@ -962,16 +914,12 @@ function createUnusedError(
       valid: [
         tValid({
           code: 'export { default as Component } from "./Component"',
-          filename: testFilePath(
-            './no-unused-modules/renameDefault/components.js',
-          ),
+          filename: testFilePath('./no-unused-modules/renameDefault/components.js'),
           options: unusedExportsOptions,
         }),
         tValid({
           code: 'export default function Component() {}',
-          filename: testFilePath(
-            './no-unused-modules/renameDefault/Component.js',
-          ),
+          filename: testFilePath('./no-unused-modules/renameDefault/Component.js'),
           options: unusedExportsOptions,
         }),
       ],
@@ -981,16 +929,12 @@ function createUnusedError(
       valid: [
         tValid({
           code: 'export { default as ComponentA } from "./ComponentA";export { default as ComponentB } from "./ComponentB";',
-          filename: testFilePath(
-            './no-unused-modules/renameDefault-2/components.js',
-          ),
+          filename: testFilePath('./no-unused-modules/renameDefault-2/components.js'),
           options: unusedExportsOptions,
         }),
         tValid({
           code: 'export default function ComponentA() {};',
-          filename: testFilePath(
-            './no-unused-modules/renameDefault-2/ComponentA.js',
-          ),
+          filename: testFilePath('./no-unused-modules/renameDefault-2/ComponentA.js'),
           options: unusedExportsOptions,
         }),
       ],
@@ -1000,23 +944,17 @@ function createUnusedError(
 
   describe('test behavior for new file', () => {
     beforeAll(() => {
-      fs.writeFileSync(
-        testFilePath('./no-unused-modules/file-added-0.js'),
-        '',
-        {
-          encoding: 'utf8',
-          flag: 'w',
-        },
-      )
+      fs.writeFileSync(testFilePath('./no-unused-modules/file-added-0.js'), '', {
+        encoding: 'utf8',
+        flag: 'w',
+      })
     })
 
     // add import in newly created file
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import * as m from '${testFilePath(
-            './no-unused-modules/file-m.js',
-          )}'`,
+          code: `import * as m from '${testFilePath('./no-unused-modules/file-m.js')}'`,
           filename: testFilePath('./no-unused-modules/file-added-0.js'),
           options: unusedExportsOptions,
         }),
@@ -1045,9 +983,7 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import def from '${testFilePath(
-            './no-unused-modules/file-added-0.js',
-          )}'`,
+          code: `import def from '${testFilePath('./no-unused-modules/file-added-0.js')}'`,
           filename: testFilePath('./no-unused-modules/file-0.js'),
           options: unusedExportsOptions,
         }),
@@ -1064,9 +1000,7 @@ function createUnusedError(
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `export * from '${testFilePath(
-            './no-unused-modules/file-added-0.js',
-          )}'`,
+          code: `export * from '${testFilePath('./no-unused-modules/file-added-0.js')}'`,
           filename: testFilePath('./no-unused-modules/file-0.js'),
           options: unusedExportsOptions,
         }),
@@ -1102,9 +1036,7 @@ function createUnusedError(
       valid: [],
       invalid: [
         tInvalid({
-          code: `export { a } from '${testFilePath(
-            './no-unused-modules/file-added-0.js',
-          )}'`,
+          code: `export { a } from '${testFilePath('./no-unused-modules/file-added-0.js')}'`,
           filename: testFilePath('./no-unused-modules/file-0.js'),
           options: unusedExportsOptions,
           errors: [createUnusedError('a')],
@@ -1120,19 +1052,16 @@ function createUnusedError(
 
     describe('test behavior for new file', () => {
       beforeAll(() => {
-        fs.writeFileSync(
-          testFilePath('./no-unused-modules/file-added-1.js'),
-          '',
-          { encoding: 'utf8', flag: 'w' },
-        )
+        fs.writeFileSync(testFilePath('./no-unused-modules/file-added-1.js'), '', {
+          encoding: 'utf8',
+          flag: 'w',
+        })
       })
 
       ruleTester.run('no-unused-modules', rule, {
         valid: [
           tValid({
-            code: `export * from '${testFilePath(
-              './no-unused-modules/file-added-1.js',
-            )}'`,
+            code: `export * from '${testFilePath('./no-unused-modules/file-added-1.js')}'`,
             filename: testFilePath('./no-unused-modules/file-0.js'),
             options: unusedExportsOptions,
           }),
@@ -1147,9 +1076,7 @@ function createUnusedError(
         ],
       })
       afterAll(() => {
-        if (
-          fs.existsSync(testFilePath('./no-unused-modules/file-added-1.js'))
-        ) {
+        if (fs.existsSync(testFilePath('./no-unused-modules/file-added-1.js'))) {
           fs.unlinkSync(testFilePath('./no-unused-modules/file-added-1.js'))
         }
       })
@@ -1164,21 +1091,15 @@ function createUnusedError(
 
   describe('test behavior for new file', () => {
     beforeAll(() => {
-      fs.writeFileSync(
-        testFilePath('./no-unused-modules/file-added-2.js'),
-        '',
-        {
-          encoding: 'utf8',
-          flag: 'w',
-        },
-      )
+      fs.writeFileSync(testFilePath('./no-unused-modules/file-added-2.js'), '', {
+        encoding: 'utf8',
+        flag: 'w',
+      })
     })
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import added from '${testFilePath(
-            './no-unused-modules/file-added-2.js',
-          )}'`,
+          code: `import added from '${testFilePath('./no-unused-modules/file-added-2.js')}'`,
           filename: testFilePath('./no-unused-modules/file-added-1.js'),
           options: unusedExportsOptions,
         }),
@@ -1199,21 +1120,15 @@ function createUnusedError(
 
   describe('test behavior for new file', () => {
     beforeAll(() => {
-      fs.writeFileSync(
-        testFilePath('./no-unused-modules/file-added-3.js'),
-        '',
-        {
-          encoding: 'utf8',
-          flag: 'w',
-        },
-      )
+      fs.writeFileSync(testFilePath('./no-unused-modules/file-added-3.js'), '', {
+        encoding: 'utf8',
+        flag: 'w',
+      })
     })
     ruleTester.run('no-unused-modules', rule, {
       valid: [
         tValid({
-          code: `import { added } from '${testFilePath(
-            './no-unused-modules/file-added-3.js',
-          )}'`,
+          code: `import { added } from '${testFilePath('./no-unused-modules/file-added-3.js')}'`,
           filename: testFilePath('./no-unused-modules/file-added-1.js'),
           options: unusedExportsOptions,
         }),
@@ -1261,11 +1176,10 @@ function createUnusedError(
 
   describe('test behavior for new file', () => {
     beforeAll(() => {
-      fs.writeFileSync(
-        testFilePath('./no-unused-modules/file-added-4.js.js'),
-        '',
-        { encoding: 'utf8', flag: 'w' },
-      )
+      fs.writeFileSync(testFilePath('./no-unused-modules/file-added-4.js.js'), '', {
+        encoding: 'utf8',
+        flag: 'w',
+      })
     })
     ruleTester.run('no-unused-modules', rule, {
       valid: [
@@ -1285,9 +1199,7 @@ function createUnusedError(
       invalid: [],
     })
     afterAll(() => {
-      if (
-        fs.existsSync(testFilePath('./no-unused-modules/file-added-4.js.js'))
-      ) {
+      if (fs.existsSync(testFilePath('./no-unused-modules/file-added-4.js.js'))) {
         fs.unlinkSync(testFilePath('./no-unused-modules/file-added-4.js.js'))
       }
     })
@@ -1441,37 +1353,27 @@ function createUnusedError(
         const a3: d = {};
         const a4: typeof e = undefined;
         `,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-a-import-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-a-import-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
         tValid({
           code: `export const b = 2;`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-b-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-b-used-as-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
         tValid({
           code: `export interface c {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-c-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-c-used-as-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
         tValid({
           code: `export type d = {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-d-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-d-used-as-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
         tValid({
           code: `export enum e { f };`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-e-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-e-used-as-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
         // Should also be valid when the exporting files are linted before the importing ones
@@ -1487,49 +1389,37 @@ function createUnusedError(
         }),
         tValid({
           code: `export interface g {}; /* used-as-type */`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-g-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-g-used-as-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
         tValid({
           code: `import type {g} from './file-ts-g';`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-f-import-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-f-import-type.ts'),
           options: unusedExportsTypescriptOptions,
         }),
       ],
       invalid: [
         tInvalid({
           code: `export const b = 2;`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-b-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-b-unused.ts'),
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('b')],
         }),
         tInvalid({
           code: `export interface c {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-c-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-c-unused.ts'),
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('c')],
         }),
         tInvalid({
           code: `export type d = {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-d-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-d-unused.ts'),
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('d')],
         }),
         tInvalid({
           code: `export enum e { f };`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-e-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-e-unused.ts'),
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('e')],
         }),
@@ -1543,52 +1433,38 @@ function createUnusedError(
         // unused vars should not report
         tValid({
           code: `export interface c {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-c-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-c-unused.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
         tValid({
           code: `export type d = {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-d-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-d-unused.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
         tValid({
           code: `export enum e { f };`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-e-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-e-unused.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
         tValid({
           code: `export type * as ns from './file-ts-b';`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-ns-unused.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-ns-unused.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
         // used vars should not report
         tValid({
           code: `export interface c {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-c-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-c-used-as-type.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
         tValid({
           code: `export type d = {};`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-d-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-d-used-as-type.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
         tValid({
           code: `export enum e { f };`,
-          filename: testFilePath(
-            './no-unused-modules/typescript/file-ts-e-used-as-type.ts',
-          ),
+          filename: testFilePath('./no-unused-modules/typescript/file-ts-e-used-as-type.ts'),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
       ],
@@ -1736,8 +1612,7 @@ function createUnusedError(
       },
     ]
 
-    const filename = (name: string) =>
-      testFilePath(`./no-unused-modules/internal-keys/${name}.js`)
+    const filename = (name: string) => testFilePath(`./no-unused-modules/internal-keys/${name}.js`)
 
     ruleTester.run('no-unused-modules', rule, {
       valid: [
@@ -1859,9 +1734,7 @@ function createUnusedError(
         }),
         tValid({
           code: `#!/usr/bin/env node\nimport {foo} from './prefix-child.js';\n`,
-          filename: testFilePath(
-            './no-unused-modules/prefix-parent-hashbang.js',
-          ),
+          filename: testFilePath('./no-unused-modules/prefix-parent-hashbang.js'),
           options: unusedExportsOptions,
         }),
       ],
@@ -1877,9 +1750,7 @@ function createUnusedError(
         }),
         tValid({
           code: `\uFEFF#!/usr/bin/env node\nimport {foo} from './prefix-child.js';\n`,
-          filename: testFilePath(
-            './no-unused-modules/prefix-parent-bomhashbang.js',
-          ),
+          filename: testFilePath('./no-unused-modules/prefix-parent-bomhashbang.js'),
           options: unusedExportsOptions,
         }),
       ],

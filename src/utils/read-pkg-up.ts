@@ -17,9 +17,7 @@ export function readPkgUp(opts?: { cwd?: string }) {
 
   try {
     return {
-      pkg: JSON.parse(
-        stripBOM(fs.readFileSync(fp, { encoding: 'utf8' })),
-      ) as PackageJson & {
+      pkg: JSON.parse(stripBOM(fs.readFileSync(fp, { encoding: 'utf8' }))) as PackageJson & {
         name: string
       },
       path: fp,

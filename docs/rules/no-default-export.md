@@ -1,5 +1,7 @@
 # import-x/no-default-export
 
+📝 Forbid default exports.
+
 <!-- end auto-generated rule header -->
 
 Prohibit default exports. Mostly an inverse of [`prefer-default-export`].

@@ -16,24 +16,16 @@ import {
   resolveDeepExport,
 } from 'eslint-plugin-import-x/core/index'
 import type { RuleContext } from 'eslint-plugin-import-x/types'
-import {
-  childContext,
-  isMaybeUnambiguousModule,
-} from 'eslint-plugin-import-x/utils'
+import { childContext, isMaybeUnambiguousModule } from 'eslint-plugin-import-x/utils'
 
-const parserPath = isESLint10
-  ? 'babel-eslint-parser-8-cjs'
-  : '@babel/eslint-parser'
+const parserPath = isESLint10 ? 'babel-eslint-parser-8-cjs' : '@babel/eslint-parser'
 
 const espreeOptions = {
   parserPath: 'espree',
   parserOptions: { ecmaVersion: 2015, sourceType: 'module' },
 } as const
 
-function deprecationDocTests(
-  parserContext: Record<string, unknown>,
-  lineEnding: '\n' | '\r\n',
-) {
+function deprecationDocTests(parserContext: Record<string, unknown>, lineEnding: '\n' | '\r\n') {
   const label = lineEnding === '\n' ? 'LF' : 'CRLF'
   const source = lineEnding === '\n' ? './deprecated' : './deprecated-crlf'
 
@@ -68,9 +60,7 @@ function deprecationDocTests(
 
     it('works with variables', () => {
       expect(moduleInfo.hasExport('MY_TERRIBLE_ACTION')).toBe(true)
-      expect(
-        getExportDoc(moduleInfo, 'MY_TERRIBLE_ACTION')?.tags[0],
-      ).toMatchObject({
+      expect(getExportDoc(moduleInfo, 'MY_TERRIBLE_ACTION')?.tags[0]).toMatchObject({
         tag: 'deprecated',
         description: 'Please stop sending/handling this action type.',
       })
@@ -96,9 +86,7 @@ function deprecationDocTests(
 
     it('has no deprecation for undocumented exports', () => {
       expect(moduleInfo.hasExport('_undocumented')).toBe(true)
-      expect(getExportDoc(moduleInfo, '_undocumented')?.tags[0]?.tag).not.toBe(
-        'deprecated',
-      )
+      expect(getExportDoc(moduleInfo, '_undocumented')?.tags[0]?.tag).not.toBe('deprecated')
     })
   })
 }
@@ -117,9 +105,7 @@ describe('ModuleInfo', () => {
 
     // a re-export is a dependency too: the edge carries the direct import and
     // the `export * from` as two declarations of the same resolved path
-    const edge = [...moduleInfo.getImports()].find(([p]) =>
-      p.endsWith('sibling-with-names.js'),
-    )
+    const edge = [...moduleInfo.getImports()].find(([p]) => p.endsWith('sibling-with-names.js'))
     expect(edge).toBeDefined()
     expect(edge![1].declarations.size).toBe(2)
   })
@@ -137,10 +123,7 @@ describe('ModuleInfo', () => {
     } as RuleContext
     try {
       fs.writeFileSync(filepath, "export * as ns from './named-exports'\n")
-      const moduleInfo = ModuleInfo.get(
-        './namespace-reexport-ast',
-        astRouteContext,
-      )!
+      const moduleInfo = ModuleInfo.get('./namespace-reexport-ast', astRouteContext)!
 
       // the namespace export is retained, and its resolver is present and
       // still resolves the target (optional chaining alone would let a lost
@@ -151,9 +134,7 @@ describe('ModuleInfo', () => {
       expect(namespaceExport?.getNamespace?.()).not.toBeNull()
 
       // ...and the source module is an ordinary runtime dependency
-      const edge = [...moduleInfo.getImports()].find(([p]) =>
-        p.endsWith('named-exports.js'),
-      )
+      const edge = [...moduleInfo.getImports()].find(([p]) => p.endsWith('named-exports.js'))
       expect(edge).toBeDefined()
       const [declaration] = [...edge![1].declarations]
       expect(declaration.isOnlyImportingTypes).toBe(false)
@@ -175,15 +156,10 @@ describe('ModuleInfo', () => {
     } as RuleContext
     try {
       fs.writeFileSync(filepath, "export type * as ns from './named-exports'\n")
-      const moduleInfo = ModuleInfo.get(
-        './namespace-reexport-type',
-        astRouteContext,
-      )!
+      const moduleInfo = ModuleInfo.get('./namespace-reexport-type', astRouteContext)!
 
       expect(moduleInfo.hasExport('ns')).toBe(true)
-      const edge = [...moduleInfo.getImports()].find(([p]) =>
-        p.endsWith('named-exports.js'),
-      )
+      const edge = [...moduleInfo.getImports()].find(([p]) => p.endsWith('named-exports.js'))
       expect(edge).toBeDefined()
       const [declaration] = [...edge![1].declarations]
       expect(declaration.isOnlyImportingTypes).toBe(true)
@@ -213,17 +189,15 @@ describe('ModuleInfo', () => {
           "export { D } from './named-exports'",
         ].join('\n'),
       )
-      const moduleInfo = ModuleInfo.get(
-        './type-only-reexports',
-        astRouteContext,
-      )!
-      const edge = [...moduleInfo.getImports()].find(([p]) =>
-        p.endsWith('named-exports.js'),
-      )
+      const moduleInfo = ModuleInfo.get('./type-only-reexports', astRouteContext)!
+      const edge = [...moduleInfo.getImports()].find(([p]) => p.endsWith('named-exports.js'))
       expect(edge).toBeDefined()
-      expect(
-        [...edge![1].declarations].map(d => d.isOnlyImportingTypes),
-      ).toEqual([true, false, true, false])
+      expect([...edge![1].declarations].map(d => d.isOnlyImportingTypes)).toEqual([
+        true,
+        false,
+        true,
+        false,
+      ])
     } finally {
       fs.rmSync(filepath, { force: true })
     }
@@ -288,16 +262,11 @@ describe('ModuleInfo', () => {
         filepath,
         'export const own = 1\nconst a = import /* c */ ("./named-exports")\n',
       )
-      const moduleInfo = ModuleInfo.get(
-        './dynamic-with-comment',
-        astRouteContext,
-      )
+      const moduleInfo = ModuleInfo.get('./dynamic-with-comment', astRouteContext)
       expect(moduleInfo).not.toBeNull()
-      expect(
-        [...moduleInfo!.getImports().keys()].some(k =>
-          k.endsWith(`named-exports.js`),
-        ),
-      ).toBe(true)
+      expect([...moduleInfo!.getImports().keys()].some(k => k.endsWith(`named-exports.js`))).toBe(
+        true,
+      )
     } finally {
       fs.rmSync(filepath, { force: true })
     }
@@ -524,12 +493,7 @@ describe('ModuleInfo', () => {
     const filepath = testFilePath('dynamic-import-hint.js')
     const content = `import /* polyfill */ './foo'\nfunction f() {}\n${'/** a */\n'.repeat(28)}export const z = 1\n`
     const start = performance.now()
-    analyzeAstModule(
-      filepath,
-      content,
-      childContext(filepath, fakeContext),
-      false,
-    )
+    analyzeAstModule(filepath, content, childContext(filepath, fakeContext), false)
     expect(performance.now() - start).toBeLessThan(1000)
   })
 
@@ -631,10 +595,7 @@ describe('ModuleInfo', () => {
         },
       },
     ])('resolves $source', ({ source, kinds }) => {
-      const moduleInfo = ModuleInfo.get(
-        `./export-type-star/${source}`,
-        context,
-      )!
+      const moduleInfo = ModuleInfo.get(`./export-type-star/${source}`, context)!
       expect(moduleInfo.parseError).toBeUndefined()
       for (const [name, kind] of Object.entries(kinds)) {
         expect(getExportKind(moduleInfo, name)).toBe(kind)
@@ -644,10 +605,7 @@ describe('ModuleInfo', () => {
     it.each(['type-and-value-paths', 'type-star-and-value-paths'])(
       'retains values through mixed paths: %s',
       source => {
-        const moduleInfo = ModuleInfo.get(
-          `./export-type-star/${source}`,
-          context,
-        )!
+        const moduleInfo = ModuleInfo.get(`./export-type-star/${source}`, context)!
         expect(moduleInfo.parseError).toBeUndefined()
         expect(getExportKind(moduleInfo, 'foo')).toBe('value')
         expect(getExportKind(moduleInfo, 'C')).toBe('both')
@@ -656,9 +614,7 @@ describe('ModuleInfo', () => {
 
     it('terminates wildcard and named reexport cycles', () => {
       const moduleInfo = ModuleInfo.get('./export-type-star/cycle-a', context)!
-      expect(getExportNames(moduleInfo)).toEqual(
-        new Set(['foo', 'Loop', 'CycleType']),
-      )
+      expect(getExportNames(moduleInfo)).toEqual(new Set(['foo', 'Loop', 'CycleType']))
       expect(getExportKind(moduleInfo, 'foo')).toBe('value')
       expect(getExportKind(moduleInfo, 'CycleType')).toBe('type')
       expect(getExportKind(moduleInfo, 'Loop')).toBeUndefined()
@@ -671,26 +627,17 @@ describe('ModuleInfo', () => {
       expect(getExportKind(moduleInfo, 'ValueFirst')).toBe('both')
       expect(getExportKind(moduleInfo, 'TypeFirst')).toBe('both')
 
-      const typeOnly = ModuleInfo.get(
-        './export-type-star/local-type-merged',
-        context,
-      )!
+      const typeOnly = ModuleInfo.get('./export-type-star/local-type-merged', context)!
       expect(getExportKind(typeOnly, 'NamespaceFirst')).toBe('both')
       expect(getExportKind(typeOnly, 'TypeFirst')).toBe('both')
     })
 
     it('spans both kinds when a declaration shares a name with an alias', () => {
-      const moduleInfo = ModuleInfo.get(
-        './export-type-star/alias-merged',
-        context,
-      )!
+      const moduleInfo = ModuleInfo.get('./export-type-star/alias-merged', context)!
       expect(getExportKind(moduleInfo, 'AliasFirst')).toBe('both')
       expect(getExportKind(moduleInfo, 'TypeFirst')).toBe('both')
 
-      const namespaces = ModuleInfo.get(
-        './export-type-star/namespace-merged',
-        context,
-      )!
+      const namespaces = ModuleInfo.get('./export-type-star/namespace-merged', context)!
       expect(getExportKind(namespaces, 'NamespaceFirst')).toBe('both')
       expect(getExportKind(namespaces, 'AliasFirst')).toBe('both')
     })
@@ -705,10 +652,7 @@ describe('ModuleInfo', () => {
     })
 
     it('counts an undetermined path as a value next to a resolved one', () => {
-      const moduleInfo = ModuleInfo.get(
-        './export-type-star/partly-broken',
-        context,
-      )!
+      const moduleInfo = ModuleInfo.get('./export-type-star/partly-broken', context)!
       expect(getExportKind(moduleInfo, 'missing')).toBe('both')
     })
 
@@ -722,26 +666,17 @@ describe('ModuleInfo', () => {
       ['mixed', 'T', false],
       ['broken', 'missing', true],
     ])('answers whether %s may expose %s as a value', (source, name, value) => {
-      const moduleInfo = ModuleInfo.get(
-        `./export-type-star/${source}`,
-        context,
-      )!
+      const moduleInfo = ModuleInfo.get(`./export-type-star/${source}`, context)!
       expect(mayExposeValue(moduleInfo, name)).toBe(value)
     })
 
     it('keeps the kind of a name an unresolved `export *` may provide', () => {
-      const moduleInfo = ModuleInfo.get(
-        './export-type-star/unresolved-star',
-        context,
-      )!
+      const moduleInfo = ModuleInfo.get('./export-type-star/unresolved-star', context)!
       expect(getExportKind(moduleInfo, 'missing')).toBe('type')
     })
 
     it('reads import-equals bindings, not expression names', () => {
-      const moduleInfo = ModuleInfo.get(
-        './export-type-star/binding-edges',
-        context,
-      )!
+      const moduleInfo = ModuleInfo.get('./export-type-star/binding-edges', context)!
       expect(getExportKind(moduleInfo, 'Types')).toBeUndefined()
       expect(getExportKind(moduleInfo, 'Alias')).toBe('type')
     })
@@ -751,10 +686,7 @@ describe('ModuleInfo', () => {
         ...fakeContext,
         settings: { 'import-x/parsers': { [parserPath]: ['.js'] } },
       } as RuleContext
-      const moduleInfo = ModuleInfo.get(
-        './export-type-star/flow-typeof',
-        flowContext,
-      )!
+      const moduleInfo = ModuleInfo.get('./export-type-star/flow-typeof', flowContext)!
       expect(moduleInfo.parseError).toBeUndefined()
       expect(getExportKind(moduleInfo, 'MyClass')).toBe('type')
     })
@@ -762,9 +694,7 @@ describe('ModuleInfo', () => {
 
   describe('issue #210: self-reference', () => {
     it(`doesn't crash`, () => {
-      expect(() => ModuleInfo.get('./narcissist', fakeContext)).not.toThrow(
-        Error,
-      )
+      expect(() => ModuleInfo.get('./narcissist', fakeContext)).not.toThrow(Error)
     })
     it(`'hasExport' circular reference`, () => {
       const result = ModuleInfo.get('./narcissist', fakeContext)!

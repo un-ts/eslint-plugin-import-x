@@ -1,5 +1,7 @@
 # import-x/consistent-type-specifier-style
 
+📝 Enforce or ban the use of inline type-only markers for named imports.
+
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
 
 <!-- end auto-generated rule header -->

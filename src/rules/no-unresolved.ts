@@ -25,8 +25,7 @@ export default createRule<[Options?], MessageId>({
     type: 'problem',
     docs: {
       category: 'Static analysis',
-      description:
-        'Ensure imports point to a file/module that can be resolved.',
+      description: 'Ensure imports point to a file/module that can be resolved.',
     },
     schema: [
       makeOptionsSchema({
@@ -37,8 +36,7 @@ export default createRule<[Options?], MessageId>({
     ],
     messages: {
       unresolved: "Unable to resolve path to module '{{module}}'.",
-      casingMismatch:
-        'Casing of {{module}} does not match the underlying filesystem.',
+      casingMismatch: 'Casing of {{module}} does not match the underlying filesystem.',
     },
   },
   defaultOptions: [],
@@ -54,10 +52,8 @@ export default createRule<[Options?], MessageId>({
         return
       }
 
-      const caseSensitive =
-        !CASE_SENSITIVE_FS && options.caseSensitive !== false
-      const caseSensitiveStrict =
-        !CASE_SENSITIVE_FS && options.caseSensitiveStrict
+      const caseSensitive = !CASE_SENSITIVE_FS && options.caseSensitive !== false
+      const caseSensitiveStrict = !CASE_SENSITIVE_FS && options.caseSensitiveStrict
 
       const resolvedPath = resolve(source.value, context)
 
@@ -71,13 +67,7 @@ export default createRule<[Options?], MessageId>({
         })
       } else if (caseSensitive || caseSensitiveStrict) {
         const cacheSettings = ModuleCache.getSettings(context.settings)
-        if (
-          !fileExistsWithCaseSync(
-            resolvedPath,
-            cacheSettings,
-            caseSensitiveStrict,
-          )
-        ) {
+        if (!fileExistsWithCaseSync(resolvedPath, cacheSettings, caseSensitiveStrict)) {
           context.report({
             node: source,
             messageId: 'casingMismatch',

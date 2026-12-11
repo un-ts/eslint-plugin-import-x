@@ -9,15 +9,10 @@ import { docsUrl } from './docs-url.js'
  * @param urlCreator Creates a documentation URL for a given rule name.
  * @returns Function to create a rule with the docs URL format.
  */
-export function RuleCreator<PluginDocs = unknown>(
-  urlCreator: (ruleName: string) => string,
-) {
+export function RuleCreator<PluginDocs = unknown>(urlCreator: (ruleName: string) => string) {
   // This function will get much easier to call when this is merged https://github.com/Microsoft/TypeScript/pull/26349
   // TODO - when the above PR lands; add type checking for the context.report `data` property
-  return function createNamedRule<
-    Options extends readonly unknown[],
-    MessageIds extends string,
-  >({
+  return function createNamedRule<Options extends readonly unknown[], MessageIds extends string>({
     meta,
     name,
     ...rule
@@ -45,13 +40,13 @@ function createRule_<
   create,
   defaultOptions,
   meta,
-}: Readonly<
-  ESLintUtils.RuleWithMeta<Options, MessageIds, PluginDocs>
->): TSESLint.RuleModule<MessageIds, Options, PluginDocs> {
+}: Readonly<ESLintUtils.RuleWithMeta<Options, MessageIds, PluginDocs>>): TSESLint.RuleModule<
+  MessageIds,
+  Options,
+  PluginDocs
+> {
   return {
-    create(
-      context: Readonly<TSESLint.RuleContext<MessageIds, Options>>,
-    ): TSESLint.RuleListener {
+    create(context: Readonly<TSESLint.RuleContext<MessageIds, Options>>): TSESLint.RuleListener {
       const optionsWithDefault = applyDefault(defaultOptions, context.options)
       return create(context, optionsWithDefault)
     },

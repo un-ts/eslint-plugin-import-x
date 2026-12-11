@@ -25,13 +25,11 @@ import type { ExportMeta, ModuleImportDeclaration } from './module-info.js'
 import type { DefaultExportSourceName } from './module-lexer.js'
 
 /**
- * @file The AST-based module analysis — the fallback for what the lexers
- *   can't parse (TS/TSX/Flow, custom parsers, rejected files). The file is
- *   parsed with the configured ESLint parser and its AST walked once by
- *   {@link analyzeAstModule}, which dispatches each top-level statement to a
- *   named handler below. The output is plain {@link AstModuleFacts} — the
- *   same shape the lexer route produces — plus lazy doc-comment closures,
- *   the one thing only this route can provide.
+ * @file The AST-based module analysis — the fallback for what the lexers can't parse (TS/TSX/Flow,
+ *   custom parsers, rejected files). The file is parsed with the configured ESLint parser and its
+ *   AST walked once by {@link analyzeAstModule}, which dispatches each top-level statement to a
+ *   named handler below. The output is plain {@link AstModuleFacts} — the same shape the lexer route
+ *   produces — plus lazy doc-comment closures, the one thing only this route can provide.
  */
 
 export type { DefaultExportSourceName } from './module-lexer.js'
@@ -39,17 +37,16 @@ export type { DefaultExportSourceName } from './module-lexer.js'
 /** One name exported by the module's own code. */
 export interface AstOwnExport {
   /**
-   * Resolved path of the module this export refers to, when the export is a
-   * namespace object (`export * as ns from`, or a re-exported namespace
-   * import). `null` when the target specifier does not resolve; absent when
-   * the export is not a namespace object.
+   * Resolved path of the module this export refers to, when the export is a namespace object
+   * (`export * as ns from`, or a re-exported namespace import). `null` when the target specifier
+   * does not resolve; absent when the export is not a namespace object.
    */
   namespaceTargetPath?: string | null
   /** Lazily parse the doc comment block attached to the declaration. */
   getDoc?: () => DocCommentBlock | undefined
   /**
-   * The name is only inferred from TS `export =` namespace analysis, not
-   * written in an explicit export statement.
+   * The name is only inferred from TS `export =` namespace analysis, not written in an explicit
+   * export statement.
    */
   inferred?: boolean
   /** See `ExportMeta#kind`. */
@@ -57,8 +54,8 @@ export interface AstOwnExport {
   /** See `ExportMeta#typeOnly`. */
   typeOnly?: true
   /**
-   * See `ExportMeta#alias` — by specifier: only resolved when followed.
-   * `typeOnly` for `import type { a }`, `import { type a }`.
+   * See `ExportMeta#alias` — by specifier: only resolved when followed. `typeOnly` for `import type
+   * { a }`, `import { type a }`.
    */
   alias?: { local: string; specifier: string; typeOnly?: true }
 }
@@ -75,8 +72,8 @@ export interface AstModuleFacts {
   /** The parse error the analysis died on, if any. */
   parseError?: ParseError
   /**
-   * Whether the parse produced reliable results (the parser exposed visitor
-   * keys) — unreliable results must not be cached.
+   * Whether the parse produced reliable results (the parser exposed visitor keys) — unreliable
+   * results must not be cached.
    */
   cacheable: boolean
   ownExports: Map<string, AstOwnExport>
@@ -84,20 +81,17 @@ export interface AstModuleFacts {
   /** `export * from '...'` targets by resolved path. */
   starExports: Array<{ targetPath: string; typeOnly?: true }>
   /**
-   * Runtime export entries the lexer reported (own exports, `export * as ns`,
-   * named re-exports, `export * from`), counted **before** the name maps dedup
-   * them. Set only for a lexer-analyzed module; the AST route carries an exact
-   * {@link surface}.
+   * Runtime export entries the lexer reported (own exports, `export * as ns`, named re-exports,
+   * `export * from`), counted **before** the name maps dedup them. Set only for a lexer-analyzed
+   * module; the AST route carries an exact {@link surface}.
    *
-   * An **upper bound** on that surface's `exports`: at or below the threshold
-   * the module cannot be a barrel, so `rules/avoid-importing-barrel-files.ts`
-   * never produces its surface — one parse saved per small plain-JS dependency.
-   * It stays an upper bound because the lexer route bails on whatever
-   * es-module-lexer cannot read (`LEXABLE_EXPORT_HEAD_PATTERN`) and because
-   * `countModuleSurface` counts a declarator only when its pattern names
-   * something (`bindsName`). The one undercount left, `export default { … }`
-   * properties, is why the guard never rules out a source default.
-   * Pinned by the invariant test in `test/utils/barrel-file.spec.ts`.
+   * An **upper bound** on that surface's `exports`: at or below the threshold the module cannot be
+   * a barrel, so `rules/avoid-importing-barrel-files.ts` never produces its surface — one parse
+   * saved per small plain-JS dependency. It stays an upper bound because the lexer route bails on
+   * whatever es-module-lexer cannot read (`LEXABLE_EXPORT_HEAD_PATTERN`) and because
+   * `countModuleSurface` counts a declarator only when its pattern names something (`bindsName`).
+   * The one undercount left, `export default { … }` properties, is why the guard never rules out a
+   * source default. Pinned by the invariant test in `test/utils/barrel-file.spec.ts`.
    */
   exportCount?: number
   /** Import declarations, keyed by resolved path. */
@@ -109,14 +103,12 @@ export interface AstModuleFacts {
    * Exports and declarations counted over the top-level statements — the shape
    * `isBarrelFileSurface` reads (see `utils/barrel-file.ts`).
    *
-   * It has to be recorded here, while the statements are in hand. The analysis
-   * deliberately drops the AST once the walk is done so that no syntax tree is
-   * pinned in the cache, which leaves a later consumer no way to count them
-   * without reading and parsing the file again — the second parse the core
-   * exists to avoid (`ModuleInfo.getSurface` returns this for the AST route and
-   * escalates a lexer-analyzed module to its AST twin). Counting is nearly
-   * free: one pass over `ast.body` that the walk already visits, and a
-   * two-number result.
+   * It has to be recorded here, while the statements are in hand. The analysis deliberately drops
+   * the AST once the walk is done so that no syntax tree is pinned in the cache, which leaves a
+   * later consumer no way to count them without reading and parsing the file again — the second
+   * parse the core exists to avoid (`ModuleInfo.getSurface` returns this for the AST route and
+   * escalates a lexer-analyzed module to its AST twin). Counting is nearly free: one pass over
+   * `ast.body` that the walk already visits, and a two-number result.
    *
    * Absent when the parse failed.
    */
@@ -127,18 +119,16 @@ export interface AstModuleFacts {
 interface Walk {
   facts: AstModuleFacts
   /**
-   * Lazily capture the doc comment block attached to the first of `nodes`
-   * that has leading comments — or `undefined` when the module cannot carry
-   * a deprecation doc at all (see `needDocs` on {@link analyzeAstModule}), in
-   * which case no closure is created and the AST stays collectable.
+   * Lazily capture the doc comment block attached to the first of `nodes` that has leading comments
+   * — or `undefined` when the module cannot carry a deprecation doc at all (see `needDocs` on
+   * {@link analyzeAstModule}), in which case no closure is created and the AST stays collectable.
    */
   captureDoc(
     ...nodes: Array<TSESTree.Node | undefined>
   ): (() => DocCommentBlock | undefined) | undefined
   /**
-   * `import * as ns from 'x'` / `export * as ns from 'x'` identifiers →
-   * source specifier, for when a later statement exports the namespace
-   * object.
+   * `import * as ns from 'x'` / `export * as ns from 'x'` identifiers → source specifier, for when
+   * a later statement exports the namespace object.
    */
   namespaces: Map<string, string>
   /** See {@link collectBindings}. */
@@ -149,48 +139,44 @@ interface Walk {
 }
 
 /**
- * Produce no doc getter — deliberately not a closure over the AST, which is
- * the entire point of `needDocs === false`.
+ * Produce no doc getter — deliberately not a closure over the AST, which is the entire point of
+ * `needDocs === false`.
  */
 function noDocCapture(): undefined {}
 
 /**
- * A necessary condition for a dynamic `import()` anywhere in the file: the
- * `import` keyword followed by `(`, with only trivia between.
+ * A necessary condition for a dynamic `import()` anywhere in the file: the `import` keyword
+ * followed by `(`, with only trivia between.
  *
- * {@link scanDynamicImports} is the one part of extraction that walks the
- * *whole* AST rather than just `Program.body`, and it costs about half of all
- * extraction work (~9% of this route) while almost always finding nothing —
- * only `no-cycle` and `no-unused-modules` ever read import edges at all. This
- * decides whether the traversal is worth running.
+ * {@link scanDynamicImports} is the one part of extraction that walks the _whole_ AST rather than
+ * just `Program.body`, and it costs about half of all extraction work (~9% of this route) while
+ * almost always finding nothing — only `no-cycle` and `no-unused-modules` ever read import edges at
+ * all. This decides whether the traversal is worth running.
  *
- * False positives are harmless: `import('x')` inside a string or comment just
- * means the traversal runs and finds nothing. False negatives are impossible —
- * nothing but whitespace and comments may sit between the keyword and its
- * parenthesis. (`import.meta` has a `.`, and is not a dynamic import.)
+ * False positives are harmless: `import('x')` inside a string or comment just means the traversal
+ * runs and finds nothing. False negatives are impossible — nothing but whitespace and comments may
+ * sit between the keyword and its parenthesis. (`import.meta` has a `.`, and is not a dynamic
+ * import.)
  *
- * The block-comment branch must end at the *first* `*\/`. A lazy
- * `[\s\S]*?\*\/` can stretch over later comments too, and on a failed match
- * every way of splitting a run of adjacent comments is retried: exponential,
- * about 0.3 s for one `import /* c *\/ './x'` plus 24 comment blocks below.
+ * The block-comment branch must end at the _first_ `*\/`. A lazy `[\s\S]*?\*\/` can stretch over
+ * later comments too, and on a failed match every way of splitting a run of adjacent comments is
+ * retried: exponential, about 0.3 s for one `import /* c *\/ './x'` plus 24 comment blocks below.
  */
 const DYNAMIC_IMPORT_HINT_PATTERN =
   /\bimport\s*(?:\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*|\/\/[^\n]*\n\s*)*\(/
 
 /**
- * Parse `content` with the configured ESLint parser and extract the module's
- * facts from its AST.
+ * Parse `content` with the configured ESLint parser and extract the module's facts from its AST.
  *
- * @param needDocs Whether doc-comment getters are worth producing. They are
- *   the only facts that must hold on to the AST, and `module-doc.ts` answers
- *   `undefined` for any module whose raw content carries no deprecation
- *   marker — so for those modules the getters can never be read, and building
- *   them would pin the whole AST (plus its tokens and source text) in
- *   `moduleInfoCache` for the life of the process. Pass `false` and the
- *   analysis retains nothing but its own extracted facts.
- * @returns `null` when the file is not unambiguously a module (and has no
- *   dynamic imports) — CommonJS territory, unanalyzable to rules. Parse
- *   failures return facts carrying `errors` and no exports.
+ * @param needDocs Whether doc-comment getters are worth producing. They are the only facts that
+ *   must hold on to the AST, and `module-doc.ts` answers `undefined` for any module whose raw
+ *   content carries no deprecation marker — so for those modules the getters can never be read, and
+ *   building them would pin the whole AST (plus its tokens and source text) in `moduleInfoCache`
+ *   for the life of the process. Pass `false` and the analysis retains nothing but its own
+ *   extracted facts.
+ * @returns `null` when the file is not unambiguously a module (and has no dynamic imports) —
+ *   CommonJS territory, unanalyzable to rules. Parse failures return facts carrying `errors` and no
+ *   exports.
  */
 export function analyzeAstModule(
   filepath: string,
@@ -239,20 +225,16 @@ export function analyzeAstModule(
       : noDocCapture,
     namespaces: new Map(),
     bindings: lazy(() => collectBindings(ast.body)),
-    remotePath: specifier =>
-      relative(specifier, filepath, context.settings, context) ?? null,
+    remotePath: specifier => relative(specifier, filepath, context.settings, context) ?? null,
     isEsModuleInteropTrue: lazy(
-      () =>
-        getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ??
-        false,
+      () => getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ?? false,
     ),
     ast,
   }
 
   // dynamic `import()` anywhere makes an otherwise-CJS file analyzable
   const hasDynamicImports =
-    DYNAMIC_IMPORT_HINT_PATTERN.test(content) &&
-    scanDynamicImports(walk, visitorKeys)
+    DYNAMIC_IMPORT_HINT_PATTERN.test(content) && scanDynamicImports(walk, visitorKeys)
 
   const unambiguouslyESM = lazy(() => isUnambiguousModule(ast))
   if (!hasDynamicImports && !unambiguouslyESM()) {
@@ -351,9 +333,9 @@ function handleExportAll(walk: Walk, n: TSESTree.ExportAllDeclaration) {
 }
 
 /**
- * Standard TSESTree only knows `ExportSpecifier`, but legacy
- * `@babel/eslint-parser` also emits the stage-1 export-extensions proposal
- * nodes at runtime — widened once here so the switch discriminates properly.
+ * Standard TSESTree only knows `ExportSpecifier`, but legacy `@babel/eslint-parser` also emits the
+ * stage-1 export-extensions proposal nodes at runtime — widened once here so the switch
+ * discriminates properly.
  */
 type MaybeLegacyExportSpecifier =
   TSESTree.ExportSpecifier | ExportDefaultSpecifier | ExportNamespaceSpecifier
@@ -439,15 +421,11 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
 }
 
 /**
- * TS `export = X` — doesn't declare anything itself, but changes what's
- * being exported: the referenced declarations become the exports, and every
- * member of a referenced `namespace`/`module` block is exported whether or
- * not it is individually marked.
+ * TS `export = X` — doesn't declare anything itself, but changes what's being exported: the
+ * referenced declarations become the exports, and every member of a referenced `namespace`/`module`
+ * block is exported whether or not it is individually marked.
  */
-function handleTsExportAssignment(
-  walk: Walk,
-  n: TSESTree.TSExportAssignment,
-): void {
+function handleTsExportAssignment(walk: Walk, n: TSESTree.TSExportAssignment): void {
   const exportedName =
     ('expression' in n &&
       n.expression &&
@@ -464,9 +442,7 @@ function handleTsExportAssignment(
           ? node.id.name === exportedName
           : 'left' in node.id && getRoot(node.id).name === exportedName)) ||
         ('declarations' in node &&
-          node.declarations.some(
-            d => 'name' in d.id && d.id.name === exportedName,
-          ))),
+          node.declarations.some(d => 'name' in d.id && d.id.name === exportedName))),
   )
 
   if (exportedDecls.length === 0) {
@@ -501,9 +477,8 @@ function handleTsExportAssignment(
 }
 
 /**
- * Every member of an `export =`-referenced `namespace N { … }` block is an
- * export, explicitly marked or not. These names are all inferred —
- * `hasExplicitExport` skips them.
+ * Every member of an `export =`-referenced `namespace N { … }` block is an export, explicitly
+ * marked or not. These names are all inferred — `hasExplicitExport` skips them.
  */
 function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
   const type = decl.body?.type
@@ -566,19 +541,16 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
 }
 
 /**
- * What exporting a top-level binding by name exports: a declaration's kind, a
- * namespace import, or a link to where a named or default import comes from.
+ * What exporting a top-level binding by name exports: a declaration's kind, a namespace import, or
+ * a link to where a named or default import comes from.
  */
 type LocalBinding = Pick<AstOwnExport, 'kind' | 'typeOnly' | 'alias'>
 
 /**
- * Top-level bindings by name, for exports that name a binding rather than
- * declare it. Collected over the whole body up front: `export { a }` may
- * precede the declaration of `a`.
+ * Top-level bindings by name, for exports that name a binding rather than declare it. Collected
+ * over the whole body up front: `export { a }` may precede the declaration of `a`.
  */
-function collectBindings(
-  body: TSESTree.ProgramStatement[],
-): Map<string, LocalBinding> {
+function collectBindings(body: TSESTree.ProgramStatement[]): Map<string, LocalBinding> {
   const bindings = new Map<string, LocalBinding>()
 
   const declare = (name: string, kind?: AstOwnExport['kind']) => {
@@ -607,10 +579,7 @@ function collectBindings(
             ? { ...(typeOnly && { typeOnly: true }) }
             : {
                 alias: {
-                  local:
-                    s.type === 'ImportDefaultSpecifier'
-                      ? 'default'
-                      : getValue(s.imported),
+                  local: s.type === 'ImportDefaultSpecifier' ? 'default' : getValue(s.imported),
                   specifier: n.source.value,
                   ...(typeOnly && { typeOnly: true }),
                 },
@@ -628,15 +597,11 @@ function collectBindings(
     }
 
     const declaration =
-      n.type === 'ExportNamedDeclaration' ||
-      n.type === 'ExportDefaultDeclaration'
+      n.type === 'ExportNamedDeclaration' || n.type === 'ExportDefaultDeclaration'
         ? n.declaration
         : n
     // the name of `export default (class A {})` binds nothing in the module
-    if (
-      declaration?.type === 'ClassExpression' ||
-      declaration?.type === 'FunctionExpression'
-    ) {
+    if (declaration?.type === 'ClassExpression' || declaration?.type === 'FunctionExpression') {
       continue
     }
     if (declaration?.type === 'VariableDeclaration') {
@@ -676,21 +641,18 @@ export function declarationKind(node: TSESTree.Node): AstOwnExport['kind'] {
 }
 
 /**
- * A name declared twice (`class A {}` + `interface A {}`) spans both kinds;
- * `undefined` is a value, as everywhere.
+ * A name declared twice (`class A {}` + `interface A {}`) spans both kinds; `undefined` is a value,
+ * as everywhere.
  */
-function unionKind(
-  a: AstOwnExport['kind'],
-  b: AstOwnExport['kind'],
-): AstOwnExport['kind'] {
+function unionKind(a: AstOwnExport['kind'], b: AstOwnExport['kind']): AstOwnExport['kind'] {
   return a === b ? a : 'both'
 }
 
 // ─── shared capture helpers ────────────────────────────────────────────────
 
 /**
- * `export { a, b as c }` — own exports (a name may be a tracked namespace
- * object); `export { a as b } from './x'` — re-export records.
+ * `export { a, b as c }` — own exports (a name may be a tracked namespace object); `export { a as b
+ * } from './x'` — re-export records.
  */
 function processExportSpecifier(
   walk: Walk,
@@ -717,14 +679,10 @@ function processExportSpecifier(
 }
 
 /**
- * Record an import edge for a statement with specifiers, deriving the
- * imported names and type-only-ness (`import type { Foo }`,
- * `import { type Foo }`, Flow's `typeof`).
+ * Record an import edge for a statement with specifiers, deriving the imported names and
+ * type-only-ness (`import type { Foo }`, `import { type Foo }`, Flow's `typeof`).
  */
-function captureEdge(
-  walk: Walk,
-  n: TSESTree.ImportDeclaration | TSESTree.ExportNamedDeclaration,
-) {
+function captureEdge(walk: Walk, n: TSESTree.ImportDeclaration | TSESTree.ExportNamedDeclaration) {
   // statement-level `import type` / Flow's `import typeof`, or
   // `export type { … } from` on a named re-export
   const declarationIsType =
@@ -769,12 +727,7 @@ function captureEdge(
           specifier.importKind === 'typeof')) ||
         ('exportKind' in specifier && specifier.exportKind === 'type'))
   }
-  return captureDependency(
-    walk,
-    n,
-    declarationIsType || specifiersOnlyImportingTypes,
-    imported,
-  )
+  return captureDependency(walk, n, declarationIsType || specifiersOnlyImportingTypes, imported)
 }
 
 /** Record an import edge, keyed by resolved path. */
@@ -782,10 +735,7 @@ function captureDependency(
   walk: Walk,
   {
     source,
-  }:
-    | TSESTree.ExportAllDeclaration
-    | TSESTree.ImportDeclaration
-    | TSESTree.ExportNamedDeclaration,
+  }: TSESTree.ExportAllDeclaration | TSESTree.ImportDeclaration | TSESTree.ExportNamedDeclaration,
   isOnlyImportingTypes: boolean,
   imported?: ModuleImportDeclaration['imported'],
 ): string | null {
@@ -810,11 +760,7 @@ function captureDependency(
   return p
 }
 
-function addImportDeclaration(
-  walk: Walk,
-  path: string,
-  declaration: ModuleImportDeclaration,
-) {
+function addImportDeclaration(walk: Walk, path: string, declaration: ModuleImportDeclaration) {
   const existing = walk.facts.imports.get(path)
   if (existing) {
     existing.push(declaration)
@@ -852,13 +798,10 @@ function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
 }
 
 /**
- * What one export statement adds to a merged export: a type-only export only
- * its type side, so `null` (nothing) for a value exported type-only.
+ * What one export statement adds to a merged export: a type-only export only its type side, so
+ * `null` (nothing) for a value exported type-only.
  */
-function contribution({
-  kind,
-  typeOnly,
-}: AstOwnExport): AstOwnExport['kind'] | null {
+function contribution({ kind, typeOnly }: AstOwnExport): AstOwnExport['kind'] | null {
   if (!typeOnly) {
     return kind
   }
@@ -866,10 +809,7 @@ function contribution({
 }
 
 /** The re-export target when `identifier` is a tracked namespace object. */
-function namespaceTargetOf(
-  walk: Walk,
-  identifier: string,
-): string | null | undefined {
+function namespaceTargetOf(walk: Walk, identifier: string): string | null | undefined {
   const specifier = walk.namespaces.get(identifier)
   if (specifier === undefined) {
     return undefined

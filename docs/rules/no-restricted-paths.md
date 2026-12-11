@@ -1,5 +1,7 @@
 # import-x/no-restricted-paths
 
+📝 Enforce which files can be imported in a given folder.
+
 <!-- end auto-generated rule header -->
 
 Some projects contain files which are not always meant to be executed in the same environment.
@@ -155,14 +157,8 @@ and the current configuration is set to:
 {
   "zones": [
     {
-      "target": [
-        "./tests/files/restricted-paths/two/*",
-        "./tests/files/restricted-paths/three/*"
-      ],
-      "from": [
-        "./tests/files/restricted-paths/one",
-        "./tests/files/restricted-paths/three"
-      ]
+      "target": ["./tests/files/restricted-paths/two/*", "./tests/files/restricted-paths/three/*"],
+      "from": ["./tests/files/restricted-paths/one", "./tests/files/restricted-paths/three"]
     }
   ]
 }

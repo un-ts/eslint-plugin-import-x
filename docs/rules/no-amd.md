@@ -1,5 +1,7 @@
 # import-x/no-amd
 
+📝 Forbid AMD `require` and `define` calls.
+
 <!-- end auto-generated rule header -->
 
 Reports `require([array], ...)` and `define([array], ...)` function calls at the

@@ -1,11 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import {
-  getExportKind,
-  hasDefaultExport,
-  hasExplicitExport,
-  ModuleInfo,
-} from '../core/index.js'
+import { getExportKind, hasDefaultExport, hasExplicitExport, ModuleInfo } from '../core/index.js'
 import { importDeclaration, createRule } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
@@ -17,13 +12,11 @@ export default createRule<[], MessageId>({
     type: 'problem',
     docs: {
       category: 'Helpful warnings',
-      description:
-        'Forbid use of exported name as identifier of default export.',
+      description: 'Forbid use of exported name as identifier of default export.',
     },
     schema: [],
     messages: {
-      default:
-        "Using exported name '{{name}}' as identifier for default export.",
+      default: "Using exported name '{{name}}' as identifier for default export.",
     },
   },
   defaultOptions: [],

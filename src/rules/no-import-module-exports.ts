@@ -69,10 +69,7 @@ export default createRule<[Options?], MessageId>({
         const filename = context.physicalFilename
         const isEntryPoint = entryPoint === filename
 
-        if (
-          node.object.type !== 'Identifier' ||
-          !/^(module|exports)$/.test(node.object.name)
-        ) {
+        if (node.object.type !== 'Identifier' || !/^(module|exports)$/.test(node.object.name)) {
           return
         }
 
@@ -80,8 +77,7 @@ export default createRule<[Options?], MessageId>({
         // a parameter) is not the CommonJS one, so check what this identifier
         // refers to from where it is used
         const scopeType = declaredScope(context, node.object)
-        const hasCJSExportReference =
-          scopeType === undefined || scopeType === 'global'
+        const hasCJSExportReference = scopeType === undefined || scopeType === 'global'
 
         if (
           hasCJSExportReference &&

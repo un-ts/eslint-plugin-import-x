@@ -1,9 +1,6 @@
 import type { PluginFlatConfig } from '../../types.js'
 
-/**
- * Unopinionated config. just the things that are necessarily runtime errors
- * waiting to happen.
- */
+/** Unopinionated config. just the things that are necessarily runtime errors waiting to happen. */
 export default {
   rules: {
     'import-x/no-unresolved': 2,

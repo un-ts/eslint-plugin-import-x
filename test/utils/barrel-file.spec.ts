@@ -8,11 +8,7 @@ import { ModuleInfo } from 'eslint-plugin-import-x/core/index'
 import type { LexedEsModule } from 'eslint-plugin-import-x/core/module-lexer'
 import { lexModule } from 'eslint-plugin-import-x/core/module-lexer'
 import type { RuleContext } from 'eslint-plugin-import-x/types'
-import {
-  countModuleSurface,
-  isBarrelFileSurface,
-  parse,
-} from 'eslint-plugin-import-x/utils'
+import { countModuleSurface, isBarrelFileSurface, parse } from 'eslint-plugin-import-x/utils'
 
 const jsContext = {
   settings: {},
@@ -39,19 +35,16 @@ function surfaceOf(code: string, context = jsContext) {
 }
 
 /**
- * Declarations the guard's bound has to survive, each also tried after a plain
- * `export const x = 1` — a construct the lexer mis-reads only shows up as an
- * undercount once the file has an export it *does* report.
+ * Declarations the guard's bound has to survive, each also tried after a plain `export const x = 1`
+ * — a construct the lexer mis-reads only shows up as an undercount once the file has an export it
+ * _does_ report.
  */
 const trickyDeclarations: Array<[string, string]> = [
   // heads the lexer reads, which must stay on the fast path
   ['plain declarator list', 'export const a = 1, b = 2, c = 3'],
   ['declarators without initializers', 'export let a, b, c'],
   ['annotated declarator list', 'export const a: number = 1, b: number = 2'],
-  [
-    'overloads',
-    'export function f(a: string): void\nexport function f(b: number): void',
-  ],
+  ['overloads', 'export function f(a: string): void\nexport function f(b: number): void'],
   ['string export name', "export { a as 'string name' }"],
   ['export star', "export * from './a.js'"],
   ['export star as ns', "export * as ns from './a.js'"],
@@ -79,10 +72,7 @@ const trickyDeclarations: Array<[string, string]> = [
   ['operator continuation', 'export const a = 1 +\n  2, {} = obj'],
   ['leading operator', 'export const a = 1\n  + 2, {} = obj'],
   ['member-access continuation', 'export const a = foo\n  .bar, {} = obj'],
-  [
-    'conditional continuation',
-    'export const a = flag\n  ? one : two, {} = obj',
-  ],
+  ['conditional continuation', 'export const a = flag\n  ? one : two, {} = obj'],
   ['call continuation', 'export const a = foo\n  (1), {} = obj'],
   // heads it does not read, which must bail to the AST route
   ['enum', 'export enum E { A }'],
@@ -173,9 +163,10 @@ describe(countModuleSurface, () => {
   })
 
   it('counts `export =` as an export', () => {
-    expect(surfaceOf('import x = require("x")\nexport = x', tsContext)).toEqual(
-      { exports: 1, declarations: 0 },
-    )
+    expect(surfaceOf('import x = require("x")\nexport = x', tsContext)).toEqual({
+      exports: 1,
+      declarations: 0,
+    })
   })
 
   it('ignores type-only export-all declarations', () => {
@@ -209,12 +200,10 @@ describe(countModuleSurface, () => {
 
   it('treats declared functions as declarations only', () => {
     // `export declare function` is erased, so it exports nothing at runtime
-    expect(surfaceOf('export declare function foo(): void', tsContext)).toEqual(
-      {
-        exports: 0,
-        declarations: 1,
-      },
-    )
+    expect(surfaceOf('export declare function foo(): void', tsContext)).toEqual({
+      exports: 0,
+      declarations: 1,
+    })
   })
 
   it('does not mistake a module of TS declarations for a barrel', () => {
@@ -271,47 +260,30 @@ describe('ModuleInfo.getSurface', () => {
 
   it('computes the surface during the AST walk', () => {
     const filepath = testFilePath('barrel-files/barrel.js')
-    const facts = analyzeAstModule(
-      filepath,
-      fs.readFileSync(filepath, 'utf8'),
-      jsContext,
-      false,
-    )!
+    const facts = analyzeAstModule(filepath, fs.readFileSync(filepath, 'utf8'), jsContext, false)!
     expect(facts.surface).toEqual({ exports: 4, declarations: 0 })
   })
 
   it('serves the AST route the surface it already computed', () => {
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/barrel.js',
-      astRouteContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/barrel.js', astRouteContext)!
     expect(moduleInfo.getSurface()).toEqual({ exports: 4, declarations: 0 })
     // the same object on every call — nothing is recomputed
     expect(moduleInfo.getSurface()).toBe(moduleInfo.getSurface())
   })
 
   it('escalates a lexer-analyzed module to the AST twin', () => {
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/barrel.js',
-      jsParserContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/barrel.js', jsParserContext)!
     expect(moduleInfo.getSurface()).toEqual({ exports: 4, declarations: 0 })
     expect(moduleInfo.getSurface()).toBe(moduleInfo.getSurface())
   })
 
   it('counts TypeScript declarations through the configured parser', () => {
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/types.js',
-      tsParserContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/types.js', tsParserContext)!
     expect(moduleInfo.getSurface()).toEqual({ exports: 1, declarations: 2 })
   })
 
   it('returns null when the module cannot be parsed', () => {
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/invalid-syntax.js',
-      jsParserContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/invalid-syntax.js', jsParserContext)!
     expect(moduleInfo.getSurface()).toBeNull()
   })
 
@@ -322,10 +294,7 @@ describe('ModuleInfo.getSurface', () => {
       ...testContext(),
       parserPath: 'not-real',
     } as RuleContext
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/barrel.js',
-      unusedParserContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/barrel.js', unusedParserContext)!
     expect(moduleInfo.getSurface()).toBeNull()
   })
 })
@@ -352,10 +321,7 @@ describe('ModuleInfo.exportCount', () => {
       // three overloads of one name (the surface counts each) + 2 stars
       'overload-barrel.js',
     ]) {
-      counts[fixture] = ModuleInfo.get(
-        `./barrel-files/${fixture}`,
-        tsParserContext,
-      )!.exportCount
+      counts[fixture] = ModuleInfo.get(`./barrel-files/${fixture}`, tsParserContext)!.exportCount
     }
     expect(counts).toEqual({
       'barrel.js': 4,
@@ -366,10 +332,7 @@ describe('ModuleInfo.exportCount', () => {
   })
 
   it('is not set for an AST-analyzed module, which has the surface', () => {
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/barrel.js',
-      astRouteContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/barrel.js', astRouteContext)!
     expect(moduleInfo.exportCount).toBeUndefined()
     expect(moduleInfo.getSurface()).toEqual({ exports: 4, declarations: 0 })
   })
@@ -419,13 +382,11 @@ describe('ModuleInfo.hasSourceDefaultExport', () => {
     // the fact exists so the guard can tell a source default from the one
     // `esModuleInterop` adds for every module that exports anything
     for (const context of [tsParserContext, astRouteContext]) {
+      expect(ModuleInfo.get('./barrel-files/barrel.js', context)!.hasSourceDefaultExport).toBe(
+        false,
+      )
       expect(
-        ModuleInfo.get('./barrel-files/barrel.js', context)!
-          .hasSourceDefaultExport,
-      ).toBe(false)
-      expect(
-        ModuleInfo.get(testFilePath('default-export.js'), context)!
-          .hasSourceDefaultExport,
+        ModuleInfo.get(testFilePath('default-export.js'), context)!.hasSourceDefaultExport,
       ).toBe(true)
     }
   })
@@ -439,10 +400,7 @@ describe('ModuleInfo.hasSourceDefaultExport', () => {
         },
       },
     } as RuleContext
-    const moduleInfo = ModuleInfo.get(
-      './barrel-files/not-barrel.js',
-      tsconfigContext,
-    )!
+    const moduleInfo = ModuleInfo.get('./barrel-files/not-barrel.js', tsconfigContext)!
     // the compiler option adds the binding…
     expect(moduleInfo.ownExports.has('default')).toBe(true)
     // …but the source declares no default, so the guard may still rule it out

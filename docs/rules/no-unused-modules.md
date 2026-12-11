@@ -1,5 +1,7 @@
 # import-x/no-unused-modules
 
+📝 Forbid modules without exports, or exports without matching import in another module.
+
 <!-- end auto-generated rule header -->
 
 Reports:

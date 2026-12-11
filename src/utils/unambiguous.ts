@@ -8,16 +8,14 @@ const pattern = /(^|[;})]|\*\/)\s*(export|import)\b|import\(/m
  *
  * A positive test means it _could_ be.
  *
- * Not perfect, just a fast way to disqualify large non-ES6 modules and avoid a
- * parse.
+ * Not perfect, just a fast way to disqualify large non-ES6 modules and avoid a parse.
  */
 export function isMaybeUnambiguousModule(content: string) {
   return pattern.test(content)
 }
 
 // future-/Babel-proof at the expense of being a little loose
-const unambiguousNodeType =
-  /^(?:(?:Exp|Imp)ort.*Declaration|TSExportAssignment)$/
+const unambiguousNodeType = /^(?:(?:Exp|Imp)ort.*Declaration|TSExportAssignment)$/
 
 /** Given an AST, return true if the AST unambiguously represents a module. */
 export function isUnambiguousModule(ast: TSESTree.Program) {

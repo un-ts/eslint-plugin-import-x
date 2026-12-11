@@ -33,9 +33,7 @@ function createDuplicatedError(
   }
 }
 
-const sharedDeclarationPath = path.resolve(
-  'test/fixtures/node_modules/svelte/types/index.d.ts',
-)
+const sharedDeclarationPath = path.resolve('test/fixtures/node_modules/svelte/types/index.d.ts')
 
 const sharedDeclarationSettings = {
   'import-x/resolver-next': [
@@ -52,12 +50,8 @@ const sharedDeclarationSettings = {
 }
 
 // one declaration file with a `declare module` block per entry point, like svelte
-const bundledDeclarationPath = path.resolve(
-  'test/fixtures/bundled-declarations/index.d.ts',
-)
-const inlineDeclarationPath = path.resolve(
-  'test/fixtures/bundled-declarations/inline.d.ts',
-)
+const bundledDeclarationPath = path.resolve('test/fixtures/bundled-declarations/index.d.ts')
+const inlineDeclarationPath = path.resolve('test/fixtures/bundled-declarations/inline.d.ts')
 
 const bundledDeclarationSettings = {
   'import-x/resolver-next': [
@@ -122,9 +116,7 @@ ruleTester.run('no-duplicates', rule, {
     // #505: entry points of a whitelisted package are different modules
     tValid({
       code: "import { onMount } from 'svelte'; import { quintOut } from 'svelte/easing'; import { scale } from 'svelte/transition'",
-      options: [
-        { whitelist: [['svelte', 'svelte/easing', 'svelte/transition']] },
-      ],
+      options: [{ whitelist: [['svelte', 'svelte/easing', 'svelte/transition']] }],
       settings: sharedDeclarationSettings,
     }),
     tValid({
@@ -201,9 +193,7 @@ ruleTester.run('no-duplicates', rule, {
     // whitelisted entry points are different modules for re-exports too
     tValid({
       code: "export { onMount } from 'svelte'; export { quintOut } from 'svelte/easing'",
-      options: [
-        { considerReexports: true, whitelist: [['svelte', 'svelte/easing']] },
-      ],
+      options: [{ considerReexports: true, whitelist: [['svelte', 'svelte/easing']] }],
       settings: sharedDeclarationSettings,
     }),
     // re-exports are not checked without considerReexports
@@ -240,23 +230,15 @@ ruleTester.run('no-duplicates', rule, {
     // #308: the same declared entry point is still a duplicate
     tInvalid({
       code: "import { a } from 'bundled'; import { b } from 'bundled/sub'; import { c } from 'bundled'",
-      output:
-        "import { a, c } from 'bundled'; import { b } from 'bundled/sub'; ",
+      output: "import { a, c } from 'bundled'; import { b } from 'bundled/sub'; ",
       settings: bundledDeclarationSettings,
-      errors: [
-        createDuplicatedError('bundled'),
-        createDuplicatedError('bundled'),
-      ],
+      errors: [createDuplicatedError('bundled'), createDuplicatedError('bundled')],
     }),
     tInvalid({
       code: "import { b } from 'bundled/sub'; import { a } from 'bundled'; import { c } from 'bundled/sub?raw'",
-      output:
-        "import { b, c } from 'bundled/sub'; import { a } from 'bundled'; ",
+      output: "import { b, c } from 'bundled/sub'; import { a } from 'bundled'; ",
       settings: bundledDeclarationSettings,
-      errors: [
-        createDuplicatedError('bundled/sub'),
-        createDuplicatedError('bundled/sub'),
-      ],
+      errors: [createDuplicatedError('bundled/sub'), createDuplicatedError('bundled/sub')],
     }),
 
     // #505: without the whitelist these share a resolved path, so they are duplicates
@@ -277,10 +259,7 @@ ruleTester.run('no-duplicates', rule, {
         "import { quintOut, linear } from 'svelte/easing'; import { onMount } from 'svelte'; ",
       options: [{ whitelist: [['svelte', 'svelte/easing']] }],
       settings: sharedDeclarationSettings,
-      errors: [
-        createDuplicatedError('svelte/easing'),
-        createDuplicatedError('svelte/easing'),
-      ],
+      errors: [createDuplicatedError('svelte/easing'), createDuplicatedError('svelte/easing')],
     }),
     tInvalid({
       code: "import { onMount } from 'svelte'; import { quintOut } from 'svelte/easing'; import { linear } from 'svelte/easing'",
@@ -288,10 +267,7 @@ ruleTester.run('no-duplicates', rule, {
         "import { onMount } from 'svelte'; import { quintOut, linear } from 'svelte/easing'; ",
       options: [{ whitelist: [['svelte', 'svelte/easing']] }],
       settings: sharedDeclarationSettings,
-      errors: [
-        createDuplicatedError('svelte/easing'),
-        createDuplicatedError('svelte/easing'),
-      ],
+      errors: [createDuplicatedError('svelte/easing'), createDuplicatedError('svelte/easing')],
     }),
 
     // #505: an entry point that isn't listed is compared by resolved path
@@ -332,10 +308,7 @@ ruleTester.run('no-duplicates', rule, {
         output,
         options: [{ whitelist: [['svelte', 'svelte/easing']] }],
         settings: sharedDeclarationSettings,
-        errors: [
-          createDuplicatedError('svelte'),
-          createDuplicatedError('svelte'),
-        ],
+        errors: [createDuplicatedError('svelte'), createDuplicatedError('svelte')],
       }),
     ),
 
@@ -385,10 +358,7 @@ ruleTester.run('no-duplicates', rule, {
       ].join('\n'),
       options: [{ whitelist: [['/app/a', 'pkg/b']] }],
       settings: sharedDeclarationCollisionSettings,
-      errors: [
-        createDuplicatedError('/app/a'),
-        createDuplicatedError('/app/a'),
-      ],
+      errors: [createDuplicatedError('/app/a'), createDuplicatedError('/app/a')],
     }),
     tInvalid({
       code: "import { x } from './foo'; import { y } from './foo'",
@@ -447,10 +417,7 @@ ruleTester.run('no-duplicates', rule, {
       // Autofix bail because of different default import names.
       code: "import foo from 'non-existent'; import bar from 'non-existent';",
       languageOptions: { parser: require(parsers.ESPREE) },
-      errors: [
-        createDuplicatedError('non-existent'),
-        createDuplicatedError('non-existent'),
-      ],
+      errors: [createDuplicatedError('non-existent'), createDuplicatedError('non-existent')],
     }),
 
     tInvalid({
@@ -640,20 +607,13 @@ ruleTester.run('no-duplicates', rule, {
     tInvalid({
       code: "import './setup'; import { readFileSync } from 'node:fs'; import { stop } from './setup'",
       output: null,
-      errors: [
-        createDuplicatedError('./setup'),
-        createDuplicatedError('./setup'),
-      ],
+      errors: [createDuplicatedError('./setup'), createDuplicatedError('./setup')],
     }),
 
     tInvalid({
       code: "import { stop } from './setup'; import { readFileSync } from 'node:fs'; import './setup'",
-      output:
-        "import { stop } from './setup'; import { readFileSync } from 'node:fs'; ",
-      errors: [
-        createDuplicatedError('./setup'),
-        createDuplicatedError('./setup'),
-      ],
+      output: "import { stop } from './setup'; import { readFileSync } from 'node:fs'; ",
+      errors: [createDuplicatedError('./setup'), createDuplicatedError('./setup')],
     }),
 
     tInvalid({
@@ -885,10 +845,7 @@ const TestComponent = () => {
 
 export default TestComponent;
       `,
-      errors: [
-        createDuplicatedError('../constants'),
-        createDuplicatedError('../constants'),
-      ],
+      errors: [createDuplicatedError('../constants'), createDuplicatedError('../constants')],
       ...jsxConfig,
     }),
 
@@ -996,27 +953,19 @@ export default TestComponent;
       code: "export { a } from './attrs' with { type: 'json' }; export { b } from './attrs' with { type: 'json' }",
       output: "export { a, b } from './attrs' with { type: 'json' }; ",
       options: [{ considerReexports: true }],
-      errors: [
-        createDuplicatedError('./attrs'),
-        createDuplicatedError('./attrs'),
-      ],
+      errors: [createDuplicatedError('./attrs'), createDuplicatedError('./attrs')],
     }),
     tInvalid({
       code: "export { a } from './foo?x'; export { b } from './foo?x'",
       output: "export { a, b } from './foo?x'; ",
       options: [{ considerReexports: true, considerQueryString: true }],
-      errors: [
-        createDuplicatedError('./foo?x'),
-        createDuplicatedError('./foo?x'),
-      ],
+      errors: [createDuplicatedError('./foo?x'), createDuplicatedError('./foo?x')],
     }),
     // no autofix that would run 'svelte/store' after a re-export in between
     tInvalid({
       code: "export { writable } from 'svelte/store'; export { x } from './foo'; export { onMount } from 'svelte'",
       output: null,
-      options: [
-        { considerReexports: true, whitelist: [['svelte', 'svelte/easing']] },
-      ],
+      options: [{ considerReexports: true, whitelist: [['svelte', 'svelte/easing']] }],
       settings: sharedDeclarationSettings,
       errors: [
         createDuplicatedError(sharedDeclarationPath),
@@ -1120,8 +1069,7 @@ describe('TypeScript', () => {
       `,
       ...parserConfig,
     }),
-    ...(!tsVersionSatisfies('>= 4.5') ||
-    !typescriptEslintParserSatisfies('>= 5.7.0')
+    ...(!tsVersionSatisfies('>= 4.5') || !typescriptEslintParserSatisfies('>= 5.7.0')
       ? []
       : [
           // imports with different attributes can load different modules
@@ -1287,8 +1235,7 @@ describe('TypeScript', () => {
         },
       ],
     }),
-    ...(!tsVersionSatisfies('>= 4.5') ||
-    !typescriptEslintParserSatisfies('>= 5.7.0')
+    ...(!tsVersionSatisfies('>= 4.5') || !typescriptEslintParserSatisfies('>= 5.7.0')
       ? []
       : [
           tInvalid({
@@ -1504,8 +1451,7 @@ describe('TypeScript', () => {
           tInvalid({
             code: "import type {x} from './foo';\nimport {type y, type z} from './foo';\nexport const value = {}",
             ...parserConfig,
-            output:
-              "import type {x,y, z} from './foo';\nexport const value = {}",
+            output: "import type {x,y, z} from './foo';\nexport const value = {}",
             errors: [
               {
                 ...createDuplicatedError('./foo'),
@@ -1540,8 +1486,7 @@ describe('TypeScript', () => {
           tInvalid({
             code: "import {x} from './foo.json' with { type: 'json', mode: 'strict' }; import {y} from './foo.json' with { mode: 'strict', type: 'json' }",
             ...parserConfig,
-            output:
-              "import {x,y} from './foo.json' with { type: 'json', mode: 'strict' }; ",
+            output: "import {x,y} from './foo.json' with { type: 'json', mode: 'strict' }; ",
             errors: [
               {
                 ...createDuplicatedError('./foo.json'),
@@ -1750,8 +1695,7 @@ describe('TypeScript', () => {
           tInvalid({
             code: "import type {x} from './foo.json' with { 'resolution-mode': 'import' }; import type {y} from './foo.json' with { 'resolution-mode': 'import' }",
             ...parserConfig,
-            output:
-              "import type {x,y} from './foo.json' with { 'resolution-mode': 'import' }; ",
+            output: "import type {x,y} from './foo.json' with { 'resolution-mode': 'import' }; ",
             errors: [
               {
                 ...createDuplicatedError('./foo.json'),
@@ -2151,10 +2095,7 @@ describe('TypeScript', () => {
             },
           },
           rules: {
-            'import-x/consistent-type-specifier-style': [
-              'error',
-              'prefer-inline',
-            ],
+            'import-x/consistent-type-specifier-style': ['error', 'prefer-inline'],
             'import-x/no-duplicates': 'error',
           },
         },
@@ -2175,8 +2116,7 @@ describe('TypeScript', () => {
           plugins: {
             '@typescript-eslint': {
               rules: {
-                'consistent-type-imports':
-                  tsEslintPlugin.rules['consistent-type-imports'],
+                'consistent-type-imports': tsEslintPlugin.rules['consistent-type-imports'],
               },
             },
             'import-x': { rules: { 'no-duplicates': rule } },
@@ -2196,9 +2136,7 @@ describe('TypeScript', () => {
 })
 
 it('does not read a declaration file whose imports the whitelist splits', () => {
-  const declarationPath = path.resolve(
-    'test/fixtures/bundled-declarations/whitelisted.d.ts',
-  )
+  const declarationPath = path.resolve('test/fixtures/bundled-declarations/whitelisted.d.ts')
   const readFileSync = jest.spyOn(fs, 'readFileSync')
   try {
     const linter = new TSESLint.Linter({ configType: 'flat' })

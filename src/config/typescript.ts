@@ -12,13 +12,7 @@ import type { PluginConfig } from '../types.js'
 // `.ts`/`.tsx`/`.js`/`.jsx` implementation.
 const typeScriptExtensions = ['.ts', '.tsx', '.cts', '.mts'] as const
 
-const allExtensions = [
-  ...typeScriptExtensions,
-  '.js',
-  '.jsx',
-  '.cjs',
-  '.mjs',
-] as const
+const allExtensions = [...typeScriptExtensions, '.js', '.jsx', '.cjs', '.mjs'] as const
 
 export default {
   settings: {

@@ -1,24 +1,16 @@
-import type {
-  ExportKind,
-  ExportMeta,
-  ModuleInfo,
-  ModuleReexportRecord,
-} from './module-info.js'
+import type { ExportKind, ExportMeta, ModuleInfo, ModuleReexportRecord } from './module-info.js'
 
 /**
- * The core's export-resolution algorithms — star expansion, re-export chain
- * following, deep lookups — over `ModuleInfo`'s raw data. Semantics are
- * load-bearing for rules; see the per-function contracts.
+ * The core's export-resolution algorithms — star expansion, re-export chain following, deep lookups
+ * — over `ModuleInfo`'s raw data. Semantics are load-bearing for rules; see the per-function
+ * contracts.
  *
- * All recursion is cycle-guarded with visited sets — `export * from` and
- * re-export cycles terminate instead of overflowing the stack.
+ * All recursion is cycle-guarded with visited sets — `export * from` and re-export cycles terminate
+ * instead of overflowing the stack.
  */
 
 /** Whether the module exports anything at all (`export *` included). */
-export function hasAnyExports(
-  moduleInfo: ModuleInfo,
-  seen = new Set<string>(),
-): boolean {
+export function hasAnyExports(moduleInfo: ModuleInfo, seen = new Set<string>()): boolean {
   if (moduleInfo.ownExports.size > 0 || moduleInfo.reexports.size > 0) {
     return true
   }
@@ -36,16 +28,11 @@ export function hasAnyExports(
 }
 
 /**
- * True if `name` is exported, expanding `export * from` — but a `default`
- * export must be explicitly re-exported, `export *` never forwards it.
- * Note that re-exported names count by key alone; whether the chain actually
- * resolves is {@link deepResolveExport}'s job.
+ * True if `name` is exported, expanding `export * from` — but a `default` export must be explicitly
+ * re-exported, `export *` never forwards it. Note that re-exported names count by key alone;
+ * whether the chain actually resolves is {@link deepResolveExport}'s job.
  */
-export function hasExport(
-  moduleInfo: ModuleInfo,
-  name: string,
-  seen = new Set<string>(),
-): boolean {
+export function hasExport(moduleInfo: ModuleInfo, name: string, seen = new Set<string>()): boolean {
   if (moduleInfo.ownExports.has(name) || moduleInfo.reexports.has(name)) {
     return true
   }
@@ -74,9 +61,8 @@ export interface DeclaredExport {
 /**
  * Tri-state lookup of an exported name, following re-export chains.
  *
- * @returns The declaring module's entry when found; `null` when the export
- *   exists but resolves into an unanalyzable module; `undefined` when `name`
- *   is not exported.
+ * @returns The declaring module's entry when found; `null` when the export exists but resolves into
+ *   an unanalyzable module; `undefined` when `name` is not exported.
  */
 export function lookupExport(
   moduleInfo: ModuleInfo,
@@ -120,12 +106,11 @@ export function lookupExport(
 }
 
 /**
- * Ensure that an exported name fully resolves through re-export chains,
- * collecting the chain of module paths followed (starting with
- * `moduleInfo`).
+ * Ensure that an exported name fully resolves through re-export chains, collecting the chain of
+ * module paths followed (starting with `moduleInfo`).
  *
- * A chain ending in an unanalyzable module counts as found — the core cannot
- * verify further, and rules must not report what they cannot disprove.
+ * A chain ending in an unanalyzable module counts as found — the core cannot verify further, and
+ * rules must not report what they cannot disprove.
  */
 export function deepResolveExport(
   moduleInfo: ModuleInfo,
@@ -175,8 +160,8 @@ export function deepResolveExport(
 }
 
 /**
- * Collect all exported names, expanding `export * from '...'` (whose
- * `default` exports are excluded, as `export *` never forwards them).
+ * Collect all exported names, expanding `export * from '...'` (whose `default` exports are
+ * excluded, as `export *` never forwards them).
  */
 export function collectExportNames(
   moduleInfo: ModuleInfo,
@@ -210,17 +195,17 @@ export function collectExportNames(
 }
 
 /**
- * The declaration spaces `name` occupies, following re-export chains and
- * import aliases, and merging every `export *` path that provides it.
+ * The declaration spaces `name` occupies, following re-export chains and import aliases, and
+ * merging every `export *` path that provides it.
  *
- * A type-only link (`export type`, `import type`, `export type *`) lets only
- * the type side through: a value exported that way occupies no space, and a
- * type-only link to what cannot be resolved is taken to carry a type.
+ * A type-only link (`export type`, `import type`, `export type *`) lets only the type side through:
+ * a value exported that way occupies no space, and a type-only link to what cannot be resolved is
+ * taken to carry a type.
  *
  * @param typeOnly Whether `name` is reached through a type-only link.
- * @returns `null` when no path resolves the name — a link's module is
- *   unanalyzable or does not export the linked name; `undefined` when the
- *   name occupies no space — not exported, or a value exported type-only.
+ * @returns `null` when no path resolves the name — a link's module is unanalyzable or does not
+ *   export the linked name; `undefined` when the name occupies no space — not exported, or a value
+ *   exported type-only.
  */
 export function resolveExportKind(
   moduleInfo: ModuleInfo,
@@ -262,10 +247,7 @@ export function resolveExportKind(
     if (inner == null) {
       continue
     }
-    kind = mergeKinds(
-      kind,
-      resolveExportKind(inner, name, typeOnly || !!star.typeOnly, seen),
-    )
+    kind = mergeKinds(kind, resolveExportKind(inner, name, typeOnly || !!star.typeOnly, seen))
   }
   return kind
 }
@@ -288,8 +270,8 @@ function typeSide(kind: ExportKind): ExportKind | undefined {
 }
 
 /**
- * Two `export *` paths' answers. Next to a resolved kind, an unresolvable path
- * counts as a value, so it adds that side instead of hiding the other.
+ * Two `export *` paths' answers. Next to a resolved kind, an unresolvable path counts as a value,
+ * so it adds that side instead of hiding the other.
  */
 function mergeKinds(
   a: ExportKind | null | undefined,
@@ -307,8 +289,8 @@ function mergeKinds(
 
 /**
  * Whether an `export *` whose target cannot be analyzed may provide `name`.
- * {@link resolveExportKind} skips such targets, so a type found through another
- * path would hide a value the unresolved one might export.
+ * {@link resolveExportKind} skips such targets, so a type found through another path would hide a
+ * value the unresolved one might export.
  */
 export function mayReachUnresolvedStar(
   moduleInfo: ModuleInfo,

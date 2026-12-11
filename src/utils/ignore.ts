@@ -2,12 +2,7 @@ import path from 'node:path'
 
 import debug from 'debug'
 
-import type {
-  ChildContext,
-  FileExtension,
-  PluginSettings,
-  RuleContext,
-} from '../types.js'
+import type { ChildContext, FileExtension, PluginSettings, RuleContext } from '../types.js'
 
 import { getParsersNext, normalizeExtension } from './parse.js'
 
@@ -29,9 +24,7 @@ function validExtensions(context: ChildContext | RuleContext) {
 
 export function getFileExtensions(settings: PluginSettings) {
   // start with explicit JS-parsed extensions
-  const exts = new Set<FileExtension>(
-    settings['import-x/extensions'] || ['.js', '.mjs', '.cjs'],
-  )
+  const exts = new Set<FileExtension>(settings['import-x/extensions'] || ['.js', '.mjs', '.cjs'])
 
   // all alternate parser extensions are also valid
   if ('import-x/parsers' in settings) {

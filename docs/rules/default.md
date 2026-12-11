@@ -1,5 +1,7 @@
 # import-x/default
 
+📝 Ensure a default export is present, given a default import.
+
 💼 This rule is enabled in the following configs: ❗ `errors`, ❗ `flat/errors`, ☑️ `flat/recommended`, ☑️ `recommended`.
 
 <!-- end auto-generated rule header -->

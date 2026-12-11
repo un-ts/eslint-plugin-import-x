@@ -110,9 +110,9 @@ describe('resolve', () => {
       }),
     ).toBeUndefined()
     expect(testContextReports[0]).toBeInstanceOf(Object)
-    expect(
-      'message' in testContextReports[0] && testContextReports[0].message,
-    ).toMatch('Resolve error: foo-bar-resolver-v2 resolve test exception')
+    expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+      'Resolve error: foo-bar-resolver-v2 resolve test exception',
+    )
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
 
     testContextReports.length = 0
@@ -148,9 +148,9 @@ describe('resolve', () => {
       }),
     ).toBeUndefined()
     expect(testContextReports[0]).toBeInstanceOf(Object)
-    expect(
-      'message' in testContextReports[0] && testContextReports[0].message,
-    ).toMatch('Resolve error: foo-bar-resolver-v3 resolve test exception')
+    expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+      'Resolve error: foo-bar-resolver-v3 resolve test exception',
+    )
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
 
     testContextReports.length = 0
@@ -165,16 +165,12 @@ describe('resolve', () => {
 
   it('importXResolverCompat()', () => {
     let context = testContext({
-      'import-x/resolver-next': [
-        importXResolverCompat(require('../fixtures/foo-bar-resolver-v2')),
-      ],
+      'import-x/resolver-next': [importXResolverCompat(require('../fixtures/foo-bar-resolver-v2'))],
     })
     expect(resolve('../fixtures/foo', context)).toBe(testFilePath('./bar.jsx'))
 
     context = testContext({
-      'import-x/resolver-next': [
-        importXResolverCompat(require('../fixtures/foo-bar-resolver-v1')),
-      ],
+      'import-x/resolver-next': [importXResolverCompat(require('../fixtures/foo-bar-resolver-v1'))],
     })
     expect(resolve('../fixtures/foo', context)).toBe(testFilePath('./bar.jsx'))
   })
@@ -203,9 +199,9 @@ describe('resolve', () => {
     testContextReports.length = 0
     expect(resolve('../fixtures/foo', context)).toBeUndefined()
     expect(testContextReports[0]).toBeInstanceOf(Object)
-    expect(
-      'message' in testContextReports[0] && testContextReports[0].message,
-    ).toMatch('Resolve error: invalid resolver config')
+    expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+      'Resolve error: invalid resolver config',
+    )
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
   })
 
@@ -221,9 +217,7 @@ describe('resolve', () => {
 
     expect(resolve('../fixtures/foo', context)).toBeUndefined()
     expect(testContextReports[0]).toBeInstanceOf(Object)
-    expect(
-      'message' in testContextReports[0] && testContextReports[0].message,
-    ).toMatch(
+    expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
       `Resolve error: ${resolverName} with invalid interface loaded as resolver`,
     )
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
@@ -254,9 +248,7 @@ describe('resolve', () => {
       expect(
         resolve('custom-target', {
           ...testContext(),
-          physicalFilename: testFilePath(
-            'legacy-node-resolver-custom/index.js',
-          ),
+          physicalFilename: testFilePath('legacy-node-resolver-custom/index.js'),
         }),
       ).toBe(testFilePath('legacy-node-resolver-custom/target.js'))
     },
@@ -293,9 +285,7 @@ describe('resolve', () => {
       expect(
         resolve('./target', {
           ...context,
-          physicalFilename: testFilePath(
-            `per-directory-resolver/${directory}/index.js`,
-          ),
+          physicalFilename: testFilePath(`per-directory-resolver/${directory}/index.js`),
         }),
       ).toBe(testFilePath(`per-directory-resolver/${directory}/target`))
     }
@@ -303,10 +293,9 @@ describe('resolve', () => {
 
   it('reuses a loaded resolver for the same source file directory', () => {
     // Shares the plugin's module registry, so this is the instance the first resolve() loads and caches
-    const resolver =
-      require('../fixtures/per-directory-resolver/a/resolver.js') as {
-        resolve: (modulePath: string) => unknown
-      }
+    const resolver = require('../fixtures/per-directory-resolver/a/resolver.js') as {
+      resolve: (modulePath: string) => unknown
+    }
     const resolveSpy = jest.spyOn(resolver, 'resolve')
     const context = {
       ...testContext({ 'import-x/resolver': './resolver' }),
@@ -317,9 +306,7 @@ describe('resolve', () => {
     // Without resolverCache, the fresh registry would load a new, unspied copy of the resolver to handle './two'
     jest.isolateModules(() => resolve('./two', context))
 
-    const handledByFirstInstance = resolveSpy.mock.calls.map(
-      ([modulePath]) => modulePath,
-    )
+    const handledByFirstInstance = resolveSpy.mock.calls.map(([modulePath]) => modulePath)
     expect(handledByFirstInstance).toEqual(['./one', './two'])
     resolveSpy.mockRestore()
   })
@@ -342,9 +329,9 @@ describe('resolve', () => {
       }),
     ).toBeUndefined()
     expect(testContextReports[0]).toBeInstanceOf(Object)
-    expect(
-      'message' in testContextReports[0] && testContextReports[0].message,
-    ).toMatch('Resolve error: SyntaxError: TEST SYNTAX ERROR')
+    expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+      'Resolve error: SyntaxError: TEST SYNTAX ERROR',
+    )
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
   })
 
@@ -354,9 +341,7 @@ describe('resolve', () => {
         'import-x/resolver': './foo-bar-resolver-v1',
       })
 
-      expect(resolve('../fixtures/foo', context)).toBe(
-        testFilePath('./bar.jsx'),
-      )
+      expect(resolve('../fixtures/foo', context)).toBe(testFilePath('./bar.jsx'))
 
       expect(
         resolve('../fixtures/exception', {
@@ -378,9 +363,7 @@ describe('resolve', () => {
         'import-x/resolver': './foo-bar-resolver-no-version',
       })
 
-      expect(resolve('../fixtures/foo', context)).toBe(
-        testFilePath('./bar.jsx'),
-      )
+      expect(resolve('../fixtures/foo', context)).toBe(testFilePath('./bar.jsx'))
 
       expect(
         resolve('../fixtures/exception', {
@@ -406,9 +389,7 @@ describe('resolve', () => {
         testContextReports.push(reportInfo)
       }
 
-      expect(resolve('../fixtures/foo', context)).toBe(
-        testFilePath('./bar.jsx'),
-      )
+      expect(resolve('../fixtures/foo', context)).toBe(testFilePath('./bar.jsx'))
 
       testContextReports.length = 0
       expect(
@@ -418,9 +399,9 @@ describe('resolve', () => {
         }),
       ).toBeUndefined()
       expect(testContextReports[0]).toBeInstanceOf(Object)
-      expect(
-        'message' in testContextReports[0] && testContextReports[0].message,
-      ).toMatch('Resolve error: foo-bar-resolver-v2 resolve test exception')
+      expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+        'Resolve error: foo-bar-resolver-v2 resolve test exception',
+      )
       expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
 
       testContextReports.length = 0
@@ -446,9 +427,7 @@ describe('resolve', () => {
         testContextReports.push(reportInfo)
       }
 
-      expect(resolve('../fixtures/foo', context)).toBe(
-        testFilePath('./bar.jsx'),
-      )
+      expect(resolve('../fixtures/foo', context)).toBe(testFilePath('./bar.jsx'))
 
       testContextReports.length = 0
       expect(
@@ -458,9 +437,9 @@ describe('resolve', () => {
         }),
       ).toBeUndefined()
       expect(testContextReports[0]).toBeInstanceOf(Object)
-      expect(
-        'message' in testContextReports[0] && testContextReports[0].message,
-      ).toMatch('Resolve error: foo-bar-resolver-v3 resolve test exception')
+      expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+        'Resolve error: foo-bar-resolver-v3 resolve test exception',
+      )
       expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
 
       testContextReports.length = 0
@@ -486,9 +465,9 @@ describe('resolve', () => {
       testContextReports.length = 0
       expect(resolve('../fixtures/foo', context)).toBeUndefined()
       expect(testContextReports[0]).toBeInstanceOf(Object)
-      expect(
-        'message' in testContextReports[0] && testContextReports[0].message,
-      ).toMatch('Resolve error: invalid resolver config')
+      expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+        'Resolve error: invalid resolver config',
+      )
       expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
     })
 
@@ -503,9 +482,7 @@ describe('resolve', () => {
       }
       expect(resolve('../fixtures/foo', context)).toBeUndefined()
       expect(testContextReports[0]).toBeInstanceOf(Object)
-      expect(
-        'message' in testContextReports[0] && testContextReports[0].message,
-      ).toMatch(
+      expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
         `Resolve error: ${resolverName} with invalid interface loaded as resolver`,
       )
       expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
@@ -537,9 +514,9 @@ describe('resolve', () => {
         }),
       ).toBeUndefined()
       expect(testContextReports[0]).toBeInstanceOf(Object)
-      expect(
-        'message' in testContextReports[0] && testContextReports[0].message,
-      ).toMatch('Resolve error: SyntaxError: TEST SYNTAX ERROR')
+      expect('message' in testContextReports[0] && testContextReports[0].message).toMatch(
+        'Resolve error: SyntaxError: TEST SYNTAX ERROR',
+      )
       expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
     })
   })
@@ -552,9 +529,7 @@ describe('resolve', () => {
       'import-x/cache': { lifetime: 0 },
     })
 
-    const cacheSettings = context.settings[
-      'import-x/cache'
-    ] as NormalizedCacheSettings
+    const cacheSettings = context.settings['import-x/cache'] as NormalizedCacheSettings
 
     const file = resolve(
       // Note the case difference 'MyUncoolComponent' vs 'MyUnCoolComponent'
@@ -658,9 +633,7 @@ describe('resolve', () => {
           }
         })
 
-        beforeAll(() =>
-          fs.promises.rename(testFilePath(original), testFilePath(changed)),
-        )
+        beforeAll(() => fs.promises.rename(testFilePath(original), testFilePath(changed)))
 
         // The memoized unrs-resolver instances cache FS lookups internally.
         // After a rename we must clear them so the resolver sees the new state.
@@ -673,9 +646,7 @@ describe('resolve', () => {
           }
         })
 
-        afterAll(() =>
-          fs.promises.rename(testFilePath(changed), testFilePath(original)),
-        )
+        afterAll(() => fs.promises.rename(testFilePath(changed), testFilePath(original)))
 
         it('gets cached values within cache lifetime', () => {
           // get cached values initially
@@ -716,10 +687,7 @@ describe('resolve', () => {
   describe('respects import-x/resolver', () => {
     it('as resolver package name(s)', () => {
       expect(
-        resolve(
-          '../fixtures/foo',
-          testContext({ 'import-x/resolver': { 'foo-v2': {} } }),
-        ),
+        resolve('../fixtures/foo', testContext({ 'import-x/resolver': { 'foo-v2': {} } })),
       ).toBe(testFilePath('./bar.jsx'))
 
       expect(
@@ -746,10 +714,7 @@ describe('resolve', () => {
         resolve(
           '../fixtures/foo',
           testContext({
-            'import-x/resolver': [
-              './foo-bar-resolver-v2',
-              './foo-bar-resolver-v1',
-            ],
+            'import-x/resolver': ['./foo-bar-resolver-v2', './foo-bar-resolver-v1'],
           }),
         ),
       ).toBe(testFilePath('./bar.jsx'))
@@ -769,10 +734,7 @@ describe('resolve', () => {
         resolve(
           '../fixtures/foo',
           testContext({
-            'import-x/resolver': [
-              { './foo-bar-resolver-v2': {} },
-              { './foo-bar-resolver-v1': {} },
-            ],
+            'import-x/resolver': [{ './foo-bar-resolver-v2': {} }, { './foo-bar-resolver-v1': {} }],
           }),
         ),
       ).toBe(testFilePath('./bar.jsx'))
@@ -818,10 +780,7 @@ describe('resolve', () => {
     describe('getPhysicalFilename()', () => {
       it('as resolver package name(s)', () => {
         expect(
-          resolve(
-            '../fixtures/foo',
-            testContext({ 'import-x/resolver': { 'foo-v2': {} } }),
-          ),
+          resolve('../fixtures/foo', testContext({ 'import-x/resolver': { 'foo-v2': {} } })),
         ).toBe(testFilePath('./bar.jsx'))
 
         expect(
@@ -848,10 +807,7 @@ describe('resolve', () => {
           resolve(
             '../fixtures/foo',
             testContext({
-              'import-x/resolver': [
-                './foo-bar-resolver-v2',
-                './foo-bar-resolver-v1',
-              ],
+              'import-x/resolver': ['./foo-bar-resolver-v2', './foo-bar-resolver-v1'],
             }),
           ),
         ).toBe(testFilePath('./bar.jsx'))

@@ -6,13 +6,10 @@ import { createRule, declaredScope, getValue } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
 /**
- * This rule is the only consumer of doc comments, so `@deprecated` handling
- * lives here — the core only hands over raw doc blocks via its tier-2
- * `getModuleDoc()`/`getExportDoc()` accessors.
+ * This rule is the only consumer of doc comments, so `@deprecated` handling lives here — the core
+ * only hands over raw doc blocks via its tier-2 `getModuleDoc()`/`getExportDoc()` accessors.
  */
-function findDeprecationTag(
-  doc: DocCommentBlock | undefined,
-): DocCommentTag | undefined {
+function findDeprecationTag(doc: DocCommentBlock | undefined): DocCommentTag | undefined {
   return doc?.tags.find(t => t.tag === 'deprecated')
 }
 
@@ -41,8 +38,7 @@ export default createRule({
     type: 'suggestion',
     docs: {
       category: 'Helpful warnings',
-      description:
-        'Forbid imported names marked with `@deprecated` documentation tag.',
+      description: 'Forbid imported names marked with `@deprecated` documentation tag.',
     },
     schema: [],
     messages: {
@@ -145,8 +141,7 @@ export default createRule({
       Identifier(node) {
         if (
           !node.parent ||
-          (node.parent.type === 'MemberExpression' &&
-            node.parent.property === node)
+          (node.parent.type === 'MemberExpression' && node.parent.property === node)
         ) {
           return // handled by MemberExpression
         }
@@ -188,10 +183,7 @@ export default createRule({
         let node: TSESTree.Node | undefined = dereference
 
         // while property is namespace and parent is member expression, keep validating
-        while (
-          namespace instanceof ModuleInfo &&
-          node?.type === 'MemberExpression'
-        ) {
+        while (namespace instanceof ModuleInfo && node?.type === 'MemberExpression') {
           // ignore computed parts for now
           if (node.computed) {
             return
@@ -203,10 +195,7 @@ export default createRule({
             break
           }
 
-          const deprecation = getExportDeprecation(
-            namespace,
-            node.property.name,
-          )
+          const deprecation = getExportDeprecation(namespace, node.property.name)
 
           if (deprecation) {
             context.report({
