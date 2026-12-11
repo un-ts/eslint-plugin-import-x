@@ -9,7 +9,7 @@ import json from 'eslint-plugin-json'
 import * as mdx from 'eslint-plugin-mdx'
 import n from 'eslint-plugin-n'
 import unicorn from 'eslint-plugin-unicorn'
-import yml from 'eslint-plugin-yml'
+import { configs as ymlConfigs } from 'eslint-plugin-yml'
 import prettier from 'eslint-plugin-prettier/recommended'
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
 import globals from 'globals'
@@ -44,8 +44,8 @@ export default defineConfig(
     ...unicorn.configs['flat/recommended'],
     files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],
   },
-  yml.configs['flat/standard'],
-  yml.configs['flat/prettier'],
+  ...ymlConfigs['flat/standard'],
+  ...ymlConfigs['flat/prettier'],
   prettier,
   {
     files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],

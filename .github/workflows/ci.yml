@@ -38,7 +38,7 @@ jobs:
         include:
           - executeLint: true
             node: lts/*
-            eslint: 9
+            eslint: 10
             os: ubuntu-latest
           - legacyNodeResolver: true
             node: lts/*
