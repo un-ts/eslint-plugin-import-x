@@ -588,6 +588,26 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         ],
       }),
 
+      tInvalid({
+        code: 'import "./dts-index/index.d.ts"',
+        output: 'import "./dts-index"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            createNodeResolver({ extensions: ['.js', '.d.ts'] }),
+          ],
+        },
+        errors: [
+          {
+            messageId: 'useless',
+            data: {
+              importPath: './dts-index/index.d.ts',
+              proposedPath: './dts-index',
+            },
+          },
+        ],
+      }),
+
       // aliased imports + noUselessIndex
       tInvalid({
         code: 'import "@/importType/index"',

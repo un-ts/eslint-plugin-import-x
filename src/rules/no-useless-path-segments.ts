@@ -104,7 +104,7 @@ export default createRule<[Options?], MessageId>({
       )
       // `index` with an extension that is not configured (e.g. `index.vue`):
       // reported only when the resolver maps the directory to the same file
-      const regexIndexWithOtherExtension = /\/index\.[^./]+$/
+      const regexIndexWithOtherExtension = /\/index\.[^/?#]+$/
 
       /**
        * Whether `importDir` (e.g. `@/pages`, resolving to
