@@ -5,8 +5,7 @@
 
 import path from 'node:path'
 
-import type { TSESTree } from '@typescript-eslint/types'
-import type { JSONSchema } from '@typescript-eslint/utils'
+import type { JSONSchema, TSESTree } from '@typescript-eslint/utils'
 // eslint-disable-next-line import-x/default -- incorrect types , commonjs actually
 import eslintUnsupportedApi from 'eslint/use-at-your-own-risk'
 import type * as ESLint9UnsupportedApi from 'eslint9/use-at-your-own-risk'

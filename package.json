@@ -65,16 +65,12 @@
   },
   "peerDependencies": {
     "@typescript-eslint/parser": "*",
-    "@typescript-eslint/types": "^8.56.0",
     "@typescript-eslint/utils": "^8.56.0",
     "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
     "eslint-import-resolver-node": "*"
   },
   "peerDependenciesMeta": {
     "@typescript-eslint/parser": {
-      "optional": true
-    },
-    "@typescript-eslint/types": {
       "optional": true
     },
     "@typescript-eslint/utils": {
@@ -137,7 +133,6 @@
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",
     "@typescript-eslint/rule-tester": "^8.75.0",
-    "@typescript-eslint/types": "^8.75.0",
     "@typescript-eslint/utils": "^8.75.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@unts/patch-package": "^8.1.1",
@@ -203,6 +198,11 @@
   "tsdown": {
     "clean": false,
     "deps": {
+      "dts": {
+        "neverBundle": [
+          "@typescript-eslint/types"
+        ]
+      },
       "onlyBundle": false
     },
     "entry": "src/index.ts",

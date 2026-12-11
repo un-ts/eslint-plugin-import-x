@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/types'
+import type { TSESTree } from '@typescript-eslint/utils'
 
 export const getValue = (
   node: TSESTree.Identifier | TSESTree.StringLiteral,
