@@ -5,7 +5,7 @@
 
 import path from 'node:path'
 
-import { TSESTree } from '@typescript-eslint/types'
+import type { TSESTree } from '@typescript-eslint/types'
 import type { JSONSchema } from '@typescript-eslint/utils'
 // eslint-disable-next-line import-x/default -- incorrect types , commonjs actually
 import eslintUnsupportedApi from 'eslint/use-at-your-own-risk'
@@ -72,35 +72,33 @@ type ExportKey = string | symbol
 const toKey = (name: string): ExportKey =>
   name === DEFAULT ? DEFAULT_KEY : name
 
-const { AST_NODE_TYPES } = TSESTree
-
 function forEachDeclarationIdentifier(
   declaration: TSESTree.Node | null,
   cb: (name: string, isTypeExport: boolean) => void,
 ) {
   if (declaration) {
     const isTypeDeclaration =
-      declaration.type === AST_NODE_TYPES.TSInterfaceDeclaration ||
-      declaration.type === AST_NODE_TYPES.TSTypeAliasDeclaration ||
-      declaration.type === AST_NODE_TYPES.TSEnumDeclaration
+      declaration.type === 'TSInterfaceDeclaration' ||
+      declaration.type === 'TSTypeAliasDeclaration' ||
+      declaration.type === 'TSEnumDeclaration'
 
     if (
-      declaration.type === AST_NODE_TYPES.FunctionDeclaration ||
-      declaration.type === AST_NODE_TYPES.ClassDeclaration ||
+      declaration.type === 'FunctionDeclaration' ||
+      declaration.type === 'ClassDeclaration' ||
       isTypeDeclaration
     ) {
       cb(declaration.id!.name, isTypeDeclaration)
-    } else if (declaration.type === AST_NODE_TYPES.VariableDeclaration) {
+    } else if (declaration.type === 'VariableDeclaration') {
       for (const { id } of declaration.declarations) {
-        if (id.type === AST_NODE_TYPES.ObjectPattern) {
+        if (id.type === 'ObjectPattern') {
           recursivePatternCapture(id, pattern => {
-            if (pattern.type === AST_NODE_TYPES.Identifier) {
+            if (pattern.type === 'Identifier') {
               cb(pattern.name, false)
             }
           })
-        } else if (id.type === AST_NODE_TYPES.ArrayPattern) {
+        } else if (id.type === 'ArrayPattern') {
           for (const el of id.elements) {
-            if (el?.type === AST_NODE_TYPES.Identifier) {
+            if (el?.type === 'Identifier') {
               cb(el.name, false)
             }
           }
@@ -333,12 +331,10 @@ const doPreparation = (
 }
 
 const newNamespaceImportExists = (specifiers: TSESTree.Node[]) =>
-  specifiers.some(
-    ({ type }) => type === AST_NODE_TYPES.ImportNamespaceSpecifier,
-  )
+  specifiers.some(({ type }) => type === 'ImportNamespaceSpecifier')
 
 const newDefaultImportExists = (specifiers: TSESTree.Node[]) =>
-  specifiers.some(({ type }) => type === AST_NODE_TYPES.ImportDefaultSpecifier)
+  specifiers.some(({ type }) => type === 'ImportDefaultSpecifier')
 
 const fileIsInPkg = (file: string) => {
   const { pkg, path: pkgPath } = readPkgUp({ cwd: file })
@@ -640,10 +636,10 @@ export default createRule<Options[], MessageId>({
       const newExportIdentifiers = new Set<ExportKey>()
 
       for (const s of node.body) {
-        if (s.type === AST_NODE_TYPES.ExportDefaultDeclaration) {
+        if (s.type === 'ExportDefaultDeclaration') {
           newExportIdentifiers.add(DEFAULT_KEY)
         }
-        if (s.type === AST_NODE_TYPES.ExportNamedDeclaration) {
+        if (s.type === 'ExportNamedDeclaration') {
           if (s.specifiers.length > 0) {
             for (const specifier of s.specifiers) {
               if (specifier.exported) {
@@ -655,7 +651,7 @@ export default createRule<Options[], MessageId>({
             newExportIdentifiers.add(name)
           })
         }
-        if (s.type === AST_NODE_TYPES.ExportAllDeclaration) {
+        if (s.type === 'ExportAllDeclaration') {
           if (s.exported) {
             newExportIdentifiers.add(toKey(getValue(s.exported)))
           } else {
@@ -760,10 +756,7 @@ export default createRule<Options[], MessageId>({
         let resolvedPath: string | null | undefined
 
         // support for export { value } from 'module'
-        if (
-          astNode.type === AST_NODE_TYPES.ExportNamedDeclaration &&
-          astNode.source
-        ) {
+        if (astNode.type === 'ExportNamedDeclaration' && astNode.source) {
           resolvedPath = resolve(
             astNode.source.raw.replaceAll(/('|")/g, ''),
             context,
@@ -778,7 +771,7 @@ export default createRule<Options[], MessageId>({
           }
         }
 
-        if (astNode.type === AST_NODE_TYPES.ExportAllDeclaration) {
+        if (astNode.type === 'ExportAllDeclaration') {
           resolvedPath = resolve(
             astNode.source.raw.replaceAll(/('|")/g, ''),
             context,
@@ -790,7 +783,7 @@ export default createRule<Options[], MessageId>({
           }
         }
 
-        if (astNode.type === AST_NODE_TYPES.ImportDeclaration) {
+        if (astNode.type === 'ImportDeclaration') {
           resolvedPath = resolve(
             astNode.source.raw.replaceAll(/('|")/g, ''),
             context,
@@ -813,8 +806,8 @@ export default createRule<Options[], MessageId>({
 
           for (const specifier of astNode.specifiers.filter(
             specifier =>
-              specifier.type !== AST_NODE_TYPES.ImportDefaultSpecifier &&
-              specifier.type !== AST_NODE_TYPES.ImportNamespaceSpecifier,
+              specifier.type !== 'ImportDefaultSpecifier' &&
+              specifier.type !== 'ImportNamespaceSpecifier',
           )) {
             if ('imported' in specifier) {
               const name = getValue(specifier.imported)

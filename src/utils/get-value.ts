@@ -1,13 +1,13 @@
-import { TSESTree } from '@typescript-eslint/types'
+import type { TSESTree } from '@typescript-eslint/types'
 
 export const getValue = (
   node: TSESTree.Identifier | TSESTree.StringLiteral,
 ) => {
   switch (node.type) {
-    case TSESTree.AST_NODE_TYPES.Identifier: {
+    case 'Identifier': {
       return node.name
     }
-    case TSESTree.AST_NODE_TYPES.Literal: {
+    case 'Literal': {
       return node.value
     }
     default: {

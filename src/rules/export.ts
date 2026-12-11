@@ -1,4 +1,3 @@
-import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { TSESTree } from '@typescript-eslint/utils'
 
 import {
@@ -51,7 +50,7 @@ interface NamedExports {
 }
 
 function declarationType(node: TSESTree.Node) {
-  return node.type === AST_NODE_TYPES.ExportDefaultDeclaration
+  return node.type === 'ExportDefaultDeclaration'
     ? node.declaration.type
     : node.parent?.type
 }
@@ -72,10 +71,10 @@ function declarationType(node: TSESTree.Node) {
  */
 function removeTypescriptFunctionOverloads(nodes: Set<TSESTree.Node>) {
   const overloads = [...nodes].filter(
-    node => declarationType(node) === AST_NODE_TYPES.TSDeclareFunction,
+    node => declarationType(node) === 'TSDeclareFunction',
   )
   const hasImplementation = [...nodes].some(
-    node => declarationType(node) === AST_NODE_TYPES.FunctionDeclaration,
+    node => declarationType(node) === 'FunctionDeclaration',
   )
   for (const node of hasImplementation ? overloads : overloads.slice(1)) {
     nodes.delete(node)
@@ -96,7 +95,7 @@ function removeTypescriptFunctionOverloads(nodes: Set<TSESTree.Node>) {
  */
 function removeMergedInterfaces(nodes: Set<TSESTree.Node>) {
   const interfaces = [...nodes].filter(
-    node => declarationType(node) === AST_NODE_TYPES.TSInterfaceDeclaration,
+    node => declarationType(node) === 'TSInterfaceDeclaration',
   )
   for (const node of interfaces.slice(1)) {
     nodes.delete(node)
@@ -109,8 +108,8 @@ function removeMergedInterfaces(nodes: Set<TSESTree.Node>) {
  */
 function isExplicitValue(node: TSESTree.Node) {
   return (
-    node.type !== AST_NODE_TYPES.ExportAllDeclaration &&
-    declarationType(node) !== AST_NODE_TYPES.TSDeclareFunction
+    node.type !== 'ExportAllDeclaration' &&
+    declarationType(node) !== 'TSDeclareFunction'
   )
 }
 
@@ -135,34 +134,31 @@ function isTypeOnlyNamespace(node: TSESTree.TSModuleDeclaration): boolean {
   if (body == null) {
     return false
   }
-  if (body.type === AST_NODE_TYPES.TSModuleDeclaration) {
+  if (body.type === 'TSModuleDeclaration') {
     return isTypeOnlyNamespace(body)
   }
   return body.body.every(statement => {
     const declaration =
-      statement.type === AST_NODE_TYPES.ExportNamedDeclaration
+      statement.type === 'ExportNamedDeclaration'
         ? statement.declaration
         : statement
     switch (declaration?.type) {
-      case AST_NODE_TYPES.TSInterfaceDeclaration:
-      case AST_NODE_TYPES.TSTypeAliasDeclaration: {
+      case 'TSInterfaceDeclaration':
+      case 'TSTypeAliasDeclaration': {
         return true
       }
-      case AST_NODE_TYPES.TSModuleDeclaration: {
+      case 'TSModuleDeclaration': {
         return isTypeOnlyNamespace(declaration)
       }
-      case AST_NODE_TYPES.TSImportEqualsDeclaration: {
+      case 'TSImportEqualsDeclaration': {
         // `import X = A.B` is erased, while `export import X = A.B` adds a
         // runtime property. (A module-reference alias is not allowed inside a
         // namespace, but treat it as instantiating if a parser accepts it.)
-        if (
-          declaration.moduleReference.type ===
-          AST_NODE_TYPES.TSExternalModuleReference
-        ) {
+        if (declaration.moduleReference.type === 'TSExternalModuleReference') {
           return false
         }
         return (
-          statement.type !== AST_NODE_TYPES.ExportNamedDeclaration &&
+          statement.type !== 'ExportNamedDeclaration' &&
           !(declaration as { isExport?: boolean }).isExport
         )
       }
@@ -242,13 +238,13 @@ function namespaceName(
   id: TSESTree.EntityName | TSESTree.StringLiteral,
 ): string {
   switch (id.type) {
-    case AST_NODE_TYPES.Identifier: {
+    case 'Identifier': {
       return id.name
     }
-    case AST_NODE_TYPES.Literal: {
+    case 'Literal': {
       return JSON.stringify(id.value)
     }
-    case AST_NODE_TYPES.TSQualifiedName: {
+    case 'TSQualifiedName': {
       return `${namespaceName(id.left)}/${id.right.name}`
     }
     // `this` is an entity name only in type queries, never in a namespace name
@@ -270,14 +266,14 @@ function namespaceKey(node: TSESTree.TSModuleDeclaration): string {
   }
   let container = node.parent
   let exported = false
-  if (container.type === AST_NODE_TYPES.ExportNamedDeclaration) {
+  if (container.type === 'ExportNamedDeclaration') {
     container = container.parent
     exported = true
   }
   let scope = rootProgram
-  if (container.type === AST_NODE_TYPES.TSModuleDeclaration) {
+  if (container.type === 'TSModuleDeclaration') {
     scope = namespaceKey(container)
-  } else if (container.type === AST_NODE_TYPES.TSModuleBlock) {
+  } else if (container.type === 'TSModuleBlock') {
     scope = namespaceKey(container.parent as TSESTree.TSModuleDeclaration)
     // an unexported child is local to its block, it does not merge across blocks
     if (!exported) {
@@ -391,7 +387,7 @@ export default createRule<[], MessageId>({
         }
 
         if (
-          node.declaration.type === AST_NODE_TYPES.TSModuleDeclaration &&
+          node.declaration.type === 'TSModuleDeclaration' &&
           isTypeOnlyNamespace(node.declaration)
         ) {
           return
@@ -408,7 +404,7 @@ export default createRule<[], MessageId>({
           const { id } = node.declaration
           addNamed(
             // `namespace B.C {}` declares `B` in this scope
-            id.type === AST_NODE_TYPES.TSQualifiedName
+            id.type === 'TSQualifiedName'
               ? namespaceName(id).split('/')[0]
               : namespaceName(id),
             id,
@@ -484,7 +480,7 @@ export default createRule<[], MessageId>({
             // interface
             if (
               [...exports.type].some(
-                node => node.type === AST_NODE_TYPES.ExportAllDeclaration,
+                node => node.type === 'ExportAllDeclaration',
               )
             ) {
               for (const node of exports.value) {
@@ -498,7 +494,7 @@ export default createRule<[], MessageId>({
             // explicit value export of its name
             if ([...exports.value].some(isExplicitValue)) {
               for (const node of exports.type) {
-                if (node.parent?.type === AST_NODE_TYPES.ExportSpecifier) {
+                if (node.parent?.type === 'ExportSpecifier') {
                   exports.value.add(node)
                 }
               }
