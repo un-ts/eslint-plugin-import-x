@@ -1,8 +1,17 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { declarationKind, getExportKind, getExportNames, ModuleInfo } from '../core/index.js'
-import { recursivePatternCapture, createRule, getValue } from '../utils/index.js'
+import {
+  declarationKind,
+  getExportKind,
+  getExportNames,
+  ModuleInfo,
+} from '../core/index.js'
+import {
+  recursivePatternCapture,
+  createRule,
+  getValue,
+} from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
 /*
@@ -27,15 +36,16 @@ ambient namespaces:
 const rootProgram = 'root'
 
 /**
- * The exports of one name in one scope, by the declaration space each occupies: TypeScript lets a
- * type and a value share one name.
+ * The exports of one name in one scope, by the declaration space each occupies:
+ * TypeScript lets a type and a value share one name.
  */
 interface NamedExports {
   value: Set<TSESTree.Node>
   type: Set<TSESTree.Node>
   /**
-   * `export * from` contributions, placed into their spaces at `Program:exit`: that takes resolving
-   * the name's kind, only worth doing when the name may collide.
+   * `export * from` contributions, placed into their spaces at `Program:exit`:
+   * that takes resolving the name's kind, only worth doing when the name may
+   * collide.
    */
   stars: Array<{ node: TSESTree.ExportAllDeclaration; remote: ModuleInfo }>
 }
@@ -57,7 +67,8 @@ function declarationType(node: TSESTree.Node) {
  * }
  * ```
  *
- * Without an implementation (ambient declarations), the first signature stands for the function.
+ * Without an implementation (ambient declarations), the first signature stands
+ * for the function.
  */
 function removeTypescriptFunctionOverloads(nodes: Set<TSESTree.Node>) {
   const overloads = [...nodes].filter(
@@ -93,8 +104,8 @@ function removeMergedInterfaces(nodes: Set<TSESTree.Node>) {
 }
 
 /**
- * An export written out in this scope, other than an overload signature (overload-only declarations
- * may coexist with a type-only alias).
+ * An export written out in this scope, other than an overload signature
+ * (overload-only declarations may coexist with a type-only alias).
  */
 function isExplicitValue(node: TSESTree.Node) {
   return (
@@ -104,8 +115,8 @@ function isExplicitValue(node: TSESTree.Node) {
 }
 
 /**
- * A namespace that only declares types is not instantiated, so it occupies no value and merges with
- * any other declaration of its name:
+ * A namespace that only declares types is not instantiated, so it occupies no
+ * value and merges with any other declaration of its name:
  *
  * ```ts
  * export const Foo = {}
@@ -119,7 +130,8 @@ function isTypeOnlyNamespace(node: TSESTree.TSModuleDeclaration): boolean {
   // declarations rather than a qualified name + block; the typescript-eslint
   // parser always gives the block directly. Babel's shape is outside the
   // TSESTree types, hence the cast.
-  const body = node.body as TSESTree.TSModuleBlock | TSESTree.TSModuleDeclaration | undefined
+  const body = node.body as
+    TSESTree.TSModuleBlock | TSESTree.TSModuleDeclaration | undefined
   if (body == null) {
     return false
   }
@@ -128,7 +140,9 @@ function isTypeOnlyNamespace(node: TSESTree.TSModuleDeclaration): boolean {
   }
   return body.body.every(statement => {
     const declaration =
-      statement.type === AST_NODE_TYPES.ExportNamedDeclaration ? statement.declaration : statement
+      statement.type === AST_NODE_TYPES.ExportNamedDeclaration
+        ? statement.declaration
+        : statement
     switch (declaration?.type) {
       case AST_NODE_TYPES.TSInterfaceDeclaration:
       case AST_NODE_TYPES.TSTypeAliasDeclaration: {
@@ -141,7 +155,10 @@ function isTypeOnlyNamespace(node: TSESTree.TSModuleDeclaration): boolean {
         // `import X = A.B` is erased, while `export import X = A.B` adds a
         // runtime property. (A module-reference alias is not allowed inside a
         // namespace, but treat it as instantiating if a parser accepts it.)
-        if (declaration.moduleReference.type === AST_NODE_TYPES.TSExternalModuleReference) {
+        if (
+          declaration.moduleReference.type ===
+          AST_NODE_TYPES.TSExternalModuleReference
+        ) {
           return false
         }
         return (
@@ -165,16 +182,23 @@ function isTypeOnlyNamespace(node: TSESTree.TSModuleDeclaration): boolean {
  * ```
  */
 function isTypescriptNamespaceMerging(nodes: Set<TSESTree.Node>) {
-  const types = new Set(Array.from(nodes, node => `${node.parent!.type}` as const))
-  const noNamespaceNodes = [...nodes].filter(node => node.parent!.type !== 'TSModuleDeclaration')
+  const types = new Set(
+    Array.from(nodes, node => `${node.parent!.type}` as const),
+  )
+  const noNamespaceNodes = [...nodes].filter(
+    node => node.parent!.type !== 'TSModuleDeclaration',
+  )
   const implementations = noNamespaceNodes.filter(
     node => node.parent!.type === 'FunctionDeclaration',
   ).length
   // a namespace merges with overloads and at most one implementation
   const functionMerges =
     implementations <= 1 &&
-    ((types.size === 2 && (types.has('FunctionDeclaration') || types.has('TSDeclareFunction'))) ||
-      (types.size === 3 && types.has('FunctionDeclaration') && types.has('TSDeclareFunction')))
+    ((types.size === 2 &&
+      (types.has('FunctionDeclaration') || types.has('TSDeclareFunction'))) ||
+      (types.size === 3 &&
+        types.has('FunctionDeclaration') &&
+        types.has('TSDeclareFunction')))
 
   return (
     types.has('TSModuleDeclaration') &&
@@ -196,8 +220,13 @@ function isTypescriptNamespaceMerging(nodes: Set<TSESTree.Node>) {
  * export namespace Foo {}
  * ```
  */
-function shouldSkipTypescriptNamespace(node: TSESTree.Node, nodes: Set<TSESTree.Node>) {
-  const types = new Set(Array.from(nodes, node => `${node.parent!.type}` as const))
+function shouldSkipTypescriptNamespace(
+  node: TSESTree.Node,
+  nodes: Set<TSESTree.Node>,
+) {
+  const types = new Set(
+    Array.from(nodes, node => `${node.parent!.type}` as const),
+  )
 
   return (
     !isTypescriptNamespaceMerging(nodes) &&
@@ -209,7 +238,9 @@ function shouldSkipTypescriptNamespace(node: TSESTree.Node, nodes: Set<TSESTree.
   )
 }
 
-function namespaceName(id: TSESTree.EntityName | TSESTree.StringLiteral): string {
+function namespaceName(
+  id: TSESTree.EntityName | TSESTree.StringLiteral,
+): string {
   switch (id.type) {
     case AST_NODE_TYPES.Identifier: {
       return id.name
@@ -228,9 +259,9 @@ function namespaceName(id: TSESTree.EntityName | TSESTree.StringLiteral): string
 }
 
 /**
- * Declarations of one namespace in one scope merge, so the members they export share a key: the
- * path of namespace names from the module root, the same for `namespace A.B {}` and `namespace A {
- * export namespace B {} }`.
+ * Declarations of one namespace in one scope merge, so the members they export
+ * share a key: the path of namespace names from the module root, the same for
+ * `namespace A.B {}` and `namespace A { export namespace B {} }`.
  */
 function namespaceKey(node: TSESTree.TSModuleDeclaration): string {
   // every global augmentation adds to the one global scope, wherever it sits
@@ -264,7 +295,8 @@ export default createRule<[], MessageId>({
     type: 'problem',
     docs: {
       category: 'Helpful warnings',
-      description: 'Forbid any invalid exports, i.e. re-export of the same name.',
+      description:
+        'Forbid any invalid exports, i.e. re-export of the same name.',
     },
     schema: [],
     messages: {
@@ -275,7 +307,9 @@ export default createRule<[], MessageId>({
   },
   defaultOptions: [],
   create(context) {
-    const namespace = new Map<string, Map<string, NamedExports>>([[rootProgram, new Map()]])
+    const namespace = new Map<string, Map<string, NamedExports>>([
+      [rootProgram, new Map()],
+    ])
 
     function getNamed(name: string, parent: string) {
       if (!namespace.has(parent)) {
@@ -294,13 +328,18 @@ export default createRule<[], MessageId>({
       return exports
     }
 
-    function addNamed(name: string, node: TSESTree.Node, parent: string, isType?: boolean) {
+    function addNamed(
+      name: string,
+      node: TSESTree.Node,
+      parent: string,
+      isType?: boolean,
+    ) {
       getNamed(name, parent)[isType ? 'type' : 'value'].add(node)
     }
 
     /**
-     * Place each `export *` contribution into the spaces its kind occupies, resolving the kind only
-     * when the name is exported more than once.
+     * Place each `export *` contribution into the spaces its kind occupies,
+     * resolving the kind only when the name is exported more than once.
      */
     function placeStarExports(name: string, exports: NamedExports) {
       const { value, type, stars } = exports
@@ -378,10 +417,18 @@ export default createRule<[], MessageId>({
           )
         }
 
-        if ('declarations' in node.declaration && node.declaration.declarations != null) {
+        if (
+          'declarations' in node.declaration &&
+          node.declaration.declarations != null
+        ) {
           for (const declaration of node.declaration.declarations) {
             recursivePatternCapture(declaration.id, v => {
-              addNamed((v as TSESTree.Identifier).name, v, parent, isTypeVariableDecl)
+              addNamed(
+                (v as TSESTree.Identifier).name,
+                v,
+                parent,
+                isTypeVariableDecl,
+              )
             })
           }
         }
@@ -435,7 +482,11 @@ export default createRule<[], MessageId>({
             // a local class or enum declares a type as well: it collides with a
             // type an `export *` brings in, though it merges with a local
             // interface
-            if ([...exports.type].some(node => node.type === AST_NODE_TYPES.ExportAllDeclaration)) {
+            if (
+              [...exports.type].some(
+                node => node.type === AST_NODE_TYPES.ExportAllDeclaration,
+              )
+            ) {
               for (const node of exports.value) {
                 if (node.parent && declarationKind(node.parent) === 'both') {
                   exports.type.add(node)
@@ -473,7 +524,10 @@ export default createRule<[], MessageId>({
               }
 
               for (const node of nodes) {
-                if (reported.has(node) || shouldSkipTypescriptNamespace(node, nodes)) {
+                if (
+                  reported.has(node) ||
+                  shouldSkipTypescriptNamespace(node, nodes)
+                ) {
                   continue
                 }
                 reported.add(node)

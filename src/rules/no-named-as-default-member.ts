@@ -24,10 +24,20 @@ export default createRule<[], MessageId>({
   },
   defaultOptions: [],
   create(context) {
-    const fileImports = new Map<string, { moduleInfo: ModuleInfo; sourcePath: string }>()
-    const allPropertyLookups = new Map<string, Array<{ node: TSESTree.Node; propName: string }>>()
+    const fileImports = new Map<
+      string,
+      { moduleInfo: ModuleInfo; sourcePath: string }
+    >()
+    const allPropertyLookups = new Map<
+      string,
+      Array<{ node: TSESTree.Node; propName: string }>
+    >()
 
-    function storePropertyLookup(objectName: string, propName: string, node: TSESTree.Node) {
+    function storePropertyLookup(
+      objectName: string,
+      propName: string,
+      node: TSESTree.Node,
+    ) {
       const lookups = allPropertyLookups.get(objectName) || []
       lookups.push({ node, propName })
       allPropertyLookups.set(objectName, lookups)
@@ -59,9 +69,15 @@ export default createRule<[], MessageId>({
       },
 
       VariableDeclarator(node) {
-        const isDestructure = node.id.type === 'ObjectPattern' && node.init?.type === 'Identifier'
+        const isDestructure =
+          node.id.type === 'ObjectPattern' && node.init?.type === 'Identifier'
 
-        if (!isDestructure || !node.init || !('name' in node.init) || !('properties' in node.id)) {
+        if (
+          !isDestructure ||
+          !node.init ||
+          !('name' in node.init) ||
+          !('properties' in node.id)
+        ) {
           return
         }
 

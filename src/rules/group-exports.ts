@@ -5,7 +5,8 @@ import { createRule } from '../utils/index.js'
 export type Literal = string | number | bigint | boolean | RegExp | null
 
 /**
- * Returns an array with names of the properties in the accessor chain for MemberExpression nodes
+ * Returns an array with names of the properties in the accessor chain for
+ * MemberExpression nodes
  *
  * Example:
  *
@@ -44,7 +45,8 @@ export default createRule<[], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description: 'Prefer named exports to be grouped together in a single export declaration.',
+      description:
+        'Prefer named exports to be grouped together in a single export declaration.',
     },
     schema: [],
     messages: {
@@ -98,7 +100,11 @@ export default createRule<[], MessageId>({
         // Assignments to module.exports
         // Deeper assignments are ignored since they just modify what's already being exported
         // (ie. module.exports.exported.prop = true is ignored)
-        if (chain[0] === 'module' && chain[1] === 'exports' && chain.length <= 3) {
+        if (
+          chain[0] === 'module' &&
+          chain[1] === 'exports' &&
+          chain.length <= 3
+        ) {
           nodes.commonjs.set.add(node)
           return
         }
@@ -123,7 +129,10 @@ export default createRule<[], MessageId>({
 
         // Report multiple `aggregated exports` from the same module (ES2015 modules)
         for (const node of Object.values(nodes.modules.sources)
-          .filter(nodesWithSource => Array.isArray(nodesWithSource) && nodesWithSource.length > 1)
+          .filter(
+            nodesWithSource =>
+              Array.isArray(nodesWithSource) && nodesWithSource.length > 1,
+          )
           .flat()) {
           context.report({
             node,
@@ -143,7 +152,10 @@ export default createRule<[], MessageId>({
 
         // Report multiple `aggregated type exports` from the same module (FLOW ES2015 modules)
         for (const node of Object.values(nodes.types.sources)
-          .filter(nodesWithSource => Array.isArray(nodesWithSource) && nodesWithSource.length > 1)
+          .filter(
+            nodesWithSource =>
+              Array.isArray(nodesWithSource) && nodesWithSource.length > 1,
+          )
           .flat()) {
           context.report({
             node,

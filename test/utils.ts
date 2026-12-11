@@ -23,7 +23,8 @@ export function hidePackageJsonFiles() {
     jest
       .spyOn(fs, 'existsSync')
       .mockImplementation(
-        file => path.basename(String(file)) !== 'package.json' && existsSync(file),
+        file =>
+          path.basename(String(file)) !== 'package.json' && existsSync(file),
       )
   })
 
@@ -33,13 +34,16 @@ export function hidePackageJsonFiles() {
 }
 
 export const isESLint9 =
-  semver.satisfies(eslintPkg.version, '>=9') && semver.satisfies(eslintPkg.version, '<10')
+  semver.satisfies(eslintPkg.version, '>=9') &&
+  semver.satisfies(eslintPkg.version, '<10')
 export const isESLint10 = semver.satisfies(eslintPkg.version, '>=10')
 
 export const parsers = {
   ESPREE: require.resolve('espree'),
   TS: require.resolve('@typescript-eslint/parser'),
-  BABEL: require.resolve(isESLint10 ? 'babel-eslint-parser-8-cjs' : '@babel/eslint-parser'),
+  BABEL: require.resolve(
+    isESLint10 ? 'babel-eslint-parser-8-cjs' : '@babel/eslint-parser',
+  ),
   HERMES: require.resolve('hermes-eslint'),
 }
 
@@ -49,7 +53,8 @@ export function tsVersionSatisfies(specifier: string) {
 
 export function typescriptEslintParserSatisfies(specifier: string) {
   return semver.satisfies(
-    require<{ version: string }>('@typescript-eslint/parser/package.json').version,
+    require<{ version: string }>('@typescript-eslint/parser/package.json')
+      .version,
     specifier,
   )
 }
@@ -85,14 +90,16 @@ type GetRuleModuleTypes<TRule> =
     : never
 
 export type GetRuleModuleMessageIds<TRule> =
-  TRule extends TSESLint.RuleModule<infer MessageIds, infer _> ? MessageIds : never
+  TRule extends TSESLint.RuleModule<infer MessageIds, infer _>
+    ? MessageIds
+    : never
 
 export type GetRuleModuleOptions<TRule> =
   TRule extends TSESLint.RuleModule<infer _, infer Options> ? Options : never
 
 /**
- * Type helper to build {@link TSESLintRuleTester.run} test parameters from a given
- * {@link TSESLint.RuleModule}
+ * Type helper to build {@link TSESLintRuleTester.run} test parameters from a
+ * given {@link TSESLint.RuleModule}
  *
  * @example
  *   const COMMON_TESTS: RunTests<typeof rule> = {
@@ -117,10 +124,10 @@ export type RuleRunTests<
 > = TSESLintRunTests<TRuleType['messageIds'], TRuleType['options']>
 
 /**
- * Create two functions that can be used to create both valid and invalid test case to be provided
- * to {@link TSESLintRuleTester}. This function accepts one type parameter that should extend a
- * {@link TSESLint.RuleModule} to be able to provide the result with typed `MessageIds` and `Options`
- * properties
+ * Create two functions that can be used to create both valid and invalid test
+ * case to be provided to {@link TSESLintRuleTester}. This function accepts one
+ * type parameter that should extend a {@link TSESLint.RuleModule} to be able to
+ * provide the result with typed `MessageIds` and `Options` properties
  *
  * @example
  *   import { createRuleTestCaseFunction } from '../utils'
@@ -142,8 +149,8 @@ export type RuleRunTests<
  *     ],
  *   })
  *
- * @param defaultOptions If you have a specific set of options that need to be passed to each test
- *   case you can supply them directly to this function.
+ * @param defaultOptions If you have a specific set of options that need to be
+ *   passed to each test case you can supply them directly to this function.
  *
  *   If the `TRule` parameter is omitted default types are used.
  */
@@ -172,69 +179,73 @@ export function testContext(settings?: PluginSettings) {
   } as RuleContext
 }
 
-/** To be added as valid cases just to ensure no nullable fields are going to crash at runtime */
-export const SYNTAX_VALID_CASES: TSESLintRunTests<string, unknown[]>['valid'] = [
-  'for (let { foo, bar } of baz) {}',
-  'for (let [ foo, bar ] of baz) {}',
+/**
+ * To be added as valid cases just to ensure no nullable fields are going to
+ * crash at runtime
+ */
+export const SYNTAX_VALID_CASES: TSESLintRunTests<string, unknown[]>['valid'] =
+  [
+    'for (let { foo, bar } of baz) {}',
+    'for (let [ foo, bar ] of baz) {}',
 
-  'const { x, y } = bar',
-  createRuleTestCase({
-    code: 'const { x, y, ...z } = bar',
-    languageOptions: { parser: require(parsers.BABEL) },
-  }),
+    'const { x, y } = bar',
+    createRuleTestCase({
+      code: 'const { x, y, ...z } = bar',
+      languageOptions: { parser: require(parsers.BABEL) },
+    }),
 
-  // all the exports
-  'let x; export { x }',
-  'let x; export { x as y }',
+    // all the exports
+    'let x; export { x }',
+    'let x; export { x as y }',
 
-  // not sure about these since they reference a file
-  // 'export { x } from "./y.js"'}),
-  // 'export * as y from "./y.js"', languageOptions: { parser: require(parsers.BABEL) } }),
+    // not sure about these since they reference a file
+    // 'export { x } from "./y.js"'}),
+    // 'export * as y from "./y.js"', languageOptions: { parser: require(parsers.BABEL) } }),
 
-  'export const x = null',
-  'export var x = null',
-  'export let x = null',
+    'export const x = null',
+    'export var x = null',
+    'export let x = null',
 
-  'export default x',
-  'export default class x {}',
+    'export default x',
+    'export default class x {}',
 
-  // issue #267: parser opt-in extension list
-  createRuleTestCase({
-    code: 'import json from "./data.json"',
-    settings: { 'import-x/extensions': ['.js'] }, // breaking: remove for v2
-  }),
+    // issue #267: parser opt-in extension list
+    createRuleTestCase({
+      code: 'import json from "./data.json"',
+      settings: { 'import-x/extensions': ['.js'] }, // breaking: remove for v2
+    }),
 
-  // JSON
-  createRuleTestCase({
-    code: 'import foo from "./foobar.json";',
-    settings: { 'import-x/extensions': ['.js'] }, // breaking: remove for v2
-  }),
-  createRuleTestCase({
-    code: 'import foo from "./foobar";',
-    settings: { 'import-x/extensions': ['.js'] }, // breaking: remove for v2
-  }),
+    // JSON
+    createRuleTestCase({
+      code: 'import foo from "./foobar.json";',
+      settings: { 'import-x/extensions': ['.js'] }, // breaking: remove for v2
+    }),
+    createRuleTestCase({
+      code: 'import foo from "./foobar";',
+      settings: { 'import-x/extensions': ['.js'] }, // breaking: remove for v2
+    }),
 
-  // issue #370: deep commonjs import
-  createRuleTestCase({
-    code: 'import { foo } from "./issue-370-commonjs-namespace/bar"',
-    settings: { 'import-x/ignore': ['foo'] },
-  }),
+    // issue #370: deep commonjs import
+    createRuleTestCase({
+      code: 'import { foo } from "./issue-370-commonjs-namespace/bar"',
+      settings: { 'import-x/ignore': ['foo'] },
+    }),
 
-  // issue #348: deep commonjs re-export
-  createRuleTestCase({
-    code: 'export * from "./issue-370-commonjs-namespace/bar"',
-    settings: { 'import-x/ignore': ['foo'] },
-  }),
+    // issue #348: deep commonjs re-export
+    createRuleTestCase({
+      code: 'export * from "./issue-370-commonjs-namespace/bar"',
+      settings: { 'import-x/ignore': ['foo'] },
+    }),
 
-  createRuleTestCase({
-    code: 'import * as a from "./commonjs-namespace/a"; a.b',
-  }),
+    createRuleTestCase({
+      code: 'import * as a from "./commonjs-namespace/a"; a.b',
+    }),
 
-  // ignore invalid extensions
-  createRuleTestCase({
-    code: 'import { foo } from "./ignore.invalid.extension"',
-  }),
-]
+    // ignore invalid extensions
+    createRuleTestCase({
+      code: 'import { foo } from "./ignore.invalid.extension"',
+    }),
+  ]
 
 export const testCompiled = process.env.TEST_COMPILED === '1'
 

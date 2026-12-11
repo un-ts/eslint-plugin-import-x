@@ -1,6 +1,11 @@
 import { RuleTester } from '@typescript-eslint/rule-tester'
 
-import { parsers, createRuleTestCaseFunctions, isESLint10, testFilePath } from '../utils.js'
+import {
+  parsers,
+  createRuleTestCaseFunctions,
+  isESLint10,
+  testFilePath,
+} from '../utils.js'
 
 import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/avoid-importing-barrel-files'

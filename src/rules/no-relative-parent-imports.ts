@@ -55,7 +55,9 @@ export default createRule<[Options?], MessageId>({
       if (!specifier.startsWith('#')) {
         return false
       }
-      privateImportKeys ??= Object.keys(readPkgUp({ cwd: filename }).pkg?.imports ?? {})
+      privateImportKeys ??= Object.keys(
+        readPkgUp({ cwd: filename }).pkg?.imports ?? {},
+      )
       return privateImportKeys.some(key => matchesImportsKey(specifier, key))
     }
 
@@ -121,6 +123,7 @@ function matchesImportsKey(specifier: string, key: string) {
   return (
     specifier.startsWith(base) &&
     specifier !== base &&
-    (trailer === '' || (specifier.endsWith(trailer) && specifier.length >= key.length))
+    (trailer === '' ||
+      (specifier.endsWith(trailer) && specifier.length >= key.length))
   )
 }

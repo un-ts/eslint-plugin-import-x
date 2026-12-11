@@ -4,7 +4,10 @@ import path from 'node:path'
 
 import { Linter } from 'eslint'
 
-import { listFiles, listFilesWithNodeFs } from '../../src/utils/list-files-with-node-fs.js'
+import {
+  listFiles,
+  listFilesWithNodeFs,
+} from '../../src/utils/list-files-with-node-fs.js'
 
 import plugin from 'eslint-plugin-import-x'
 
@@ -74,7 +77,9 @@ const lint = (options: Record<string, unknown>) => {
 
 describe('listFilesWithNodeFs', () => {
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'import-x-list-files-')))
+    root = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'import-x-list-files-')),
+    )
     write('src/a.js')
     write('src/b.ts')
     write('src/c.txt')
@@ -106,42 +111,44 @@ describe('listFilesWithNodeFs', () => {
         ),
       ),
     ).toEqual(['src/a.js', 'src/b.ts'])
-    expect(rel(listFilesWithNodeFs([path.join(root, 'src/**/*.js')], ['.js']))).toEqual([
-      'src/a.js',
-      'src/deep/d.js',
-    ])
+    expect(
+      rel(listFilesWithNodeFs([path.join(root, 'src/**/*.js')], ['.js'])),
+    ).toEqual(['src/a.js', 'src/deep/d.js'])
   })
 
   it('takes existing paths literally, also inside braces', () => {
     write('lib/[x].js')
-    expect(rel(listFilesWithNodeFs([path.join(root, 'lib/[x].js')], ['.js']))).toEqual([
-      'lib/[x].js',
-    ])
-    expect(rel(listFilesWithNodeFs([path.join(root, '{src/a.js,dist/g.js}')], ['.js']))).toEqual([
-      'dist/g.js',
-      'src/a.js',
-    ])
+    expect(
+      rel(listFilesWithNodeFs([path.join(root, 'lib/[x].js')], ['.js'])),
+    ).toEqual(['lib/[x].js'])
+    expect(
+      rel(
+        listFilesWithNodeFs([path.join(root, '{src/a.js,dist/g.js}')], ['.js']),
+      ),
+    ).toEqual(['dist/g.js', 'src/a.js'])
   })
 
   it('matches files through globs that minimatch makes literal', () => {
-    expect(rel(listFilesWithNodeFs([path.join(root, 'src/[a].js')], ['.js']))).toEqual(['src/a.js'])
+    expect(
+      rel(listFilesWithNodeFs([path.join(root, 'src/[a].js')], ['.js'])),
+    ).toEqual(['src/a.js'])
   })
 
   it('throws for entries that match nothing', () => {
-    expect(() => listFilesWithNodeFs([path.join(root, 'missing')], ['.js'])).toThrow(
-      /No files matching the pattern ".*missing" were found/,
-    )
-    expect(() => listFilesWithNodeFs([path.join(root, 'src/*.md')], ['.js'])).toThrow(
-      'No files matching the pattern',
-    )
+    expect(() =>
+      listFilesWithNodeFs([path.join(root, 'missing')], ['.js']),
+    ).toThrow(/No files matching the pattern ".*missing" were found/)
+    expect(() =>
+      listFilesWithNodeFs([path.join(root, 'src/*.md')], ['.js']),
+    ).toThrow('No files matching the pattern')
     fs.mkdirSync(path.join(root, 'empty'))
-    expect(() => listFilesWithNodeFs([path.join(root, 'empty')], ['.js'])).toThrow(
-      'No files matching the pattern',
-    )
+    expect(() =>
+      listFilesWithNodeFs([path.join(root, 'empty')], ['.js']),
+    ).toThrow('No files matching the pattern')
     fs.mkdirSync(path.join(root, '{src,dist}'))
-    expect(() => listFilesWithNodeFs([path.join(root, '{src,dist}')], ['.js'])).toThrow(
-      'No files matching the pattern',
-    )
+    expect(() =>
+      listFilesWithNodeFs([path.join(root, '{src,dist}')], ['.js']),
+    ).toThrow('No files matching the pattern')
   })
 
   describe('listFiles', () => {
@@ -157,11 +164,16 @@ describe('listFilesWithNodeFs', () => {
     })
 
     it('walks the fs when FileEnumerator is absent', () => {
-      expect(rel(listFiles([path.join(root, 'src')], exts))).toEqual(['src/a.js', 'src/deep/d.js'])
+      expect(rel(listFiles([path.join(root, 'src')], exts))).toEqual([
+        'src/a.js',
+        'src/deep/d.js',
+      ])
     })
 
     it('uses FileEnumerator when present', () => {
-      const { FileEnumerator, calls } = fakeEnumerator(() => [{ filePath: '/enum/x.js' }])
+      const { FileEnumerator, calls } = fakeEnumerator(() => [
+        { filePath: '/enum/x.js' },
+      ])
       expect(
         listFiles([path.join(root, 'src')], exts, {
           FileEnumerator,
@@ -187,18 +199,18 @@ describe('listFilesWithNodeFs', () => {
     it('rethrows when not using flat config', () => {
       process.env.ESLINT_USE_FLAT_CONFIG = 'false'
       const { FileEnumerator } = fakeEnumerator(noConfig)
-      expect(() => listFiles([root], exts, { FileEnumerator, shouldUseFlatConfig: true })).toThrow(
-        'No ESLint configuration found',
-      )
+      expect(() =>
+        listFiles([root], exts, { FileEnumerator, shouldUseFlatConfig: true }),
+      ).toThrow('No ESLint configuration found')
     })
 
     it('rethrows other errors', () => {
       const { FileEnumerator } = fakeEnumerator(() => {
         throw new Error('boom')
       })
-      expect(() => listFiles([root], exts, { FileEnumerator, shouldUseFlatConfig: true })).toThrow(
-        'boom',
-      )
+      expect(() =>
+        listFiles([root], exts, { FileEnumerator, shouldUseFlatConfig: true }),
+      ).toThrow('boom')
     })
   })
 

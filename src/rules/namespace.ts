@@ -5,7 +5,13 @@ import type { TSESTree, TSESLint } from '@typescript-eslint/utils'
 
 import { mayExposeValue, ModuleInfo } from '../core/index.js'
 import { parseComment } from '../core/module-doc.js'
-import { importDeclaration, createRule, declaredScope, getValue, parse } from '../utils/index.js'
+import {
+  importDeclaration,
+  createRule,
+  declaredScope,
+  getValue,
+  parse,
+} from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
 export type MessageId =
@@ -80,9 +86,9 @@ function processBodyStatement(
 }
 
 /**
- * Whether `name` exists on the namespace object at runtime. A name exported only as a type (`export
- * type Foo`, `export type { Foo }`, `export type * from`) is erased, so accessing it is as wrong as
- * accessing a missing name.
+ * Whether `name` exists on the namespace object at runtime. A name exported
+ * only as a type (`export type Foo`, `export type { Foo }`, `export type *
+ * from`) is erased, so accessing it is as wrong as accessing a missing name.
  */
 function hasValueExport(namespace: ModuleInfo, name: string) {
   return namespace.hasExport(name) && mayExposeValue(namespace, name)
@@ -93,9 +99,9 @@ const TYPESCRIPT_FILE = /\.[cm]?tsx?$/
 const jsdocTypeNames = new WeakMap<ModuleInfo, Set<string> | null>()
 
 /**
- * The types a non-TypeScript module declares with JSDoc `@typedef` and `@callback`, or `null` when
- * its types may also come from elsewhere: a package's own declaration files or `@types`, `export
- * *`.
+ * The types a non-TypeScript module declares with JSDoc `@typedef` and
+ * `@callback`, or `null` when its types may also come from elsewhere: a
+ * package's own declaration files or `@types`, `export *`.
  */
 function getJsdocTypeNames(namespace: ModuleInfo) {
   let names = jsdocTypeNames.get(namespace)
@@ -106,12 +112,23 @@ function getJsdocTypeNames(namespace: ModuleInfo) {
   return names
 }
 
-function readJsdocTypeNames({ path: filePath, starExports, context }: ModuleInfo) {
-  if (starExports.length > 0 || filePath.split(path.sep).includes('node_modules')) {
+function readJsdocTypeNames({
+  path: filePath,
+  starExports,
+  context,
+}: ModuleInfo) {
+  if (
+    starExports.length > 0 ||
+    filePath.split(path.sep).includes('node_modules')
+  ) {
     return null
   }
   try {
-    const { comments } = parse(filePath, fs.readFileSync(filePath, 'utf8'), context).ast
+    const { comments } = parse(
+      filePath,
+      fs.readFileSync(filePath, 'utf8'),
+      context,
+    ).ast
     return comments
       ? new Set(
           comments
@@ -127,28 +144,37 @@ function readJsdocTypeNames({ path: filePath, starExports, context }: ModuleInfo
 }
 
 /**
- * Whether a member expression is a heritage clause (`class X implements ns.I`, `interface X extends
- * ns.I`). Those are type positions that the parser turns into a `MemberExpression`, so only the
- * existence of the export matters there, not whether it survives to runtime.
+ * Whether a member expression is a heritage clause (`class X implements ns.I`,
+ * `interface X extends ns.I`). Those are type positions that the parser turns
+ * into a `MemberExpression`, so only the existence of the export matters there,
+ * not whether it survives to runtime.
  */
 function inTypePosition(node: TSESTree.Node) {
   let current = node
 
-  while (current.parent?.type === 'MemberExpression' && current.parent.object === current) {
+  while (
+    current.parent?.type === 'MemberExpression' &&
+    current.parent.object === current
+  ) {
     current = current.parent
   }
 
   const { parent } = current
 
-  return parent?.type === 'TSClassImplements' || parent?.type === 'TSInterfaceHeritage'
+  return (
+    parent?.type === 'TSClassImplements' ||
+    parent?.type === 'TSInterfaceHeritage'
+  )
 }
 
 function makeMessage(
-  last: TSESTree.Identifier | TSESTree.PrivateIdentifier | TSESTree.JSXIdentifier,
+  last:
+    TSESTree.Identifier | TSESTree.PrivateIdentifier | TSESTree.JSXIdentifier,
   namepath: string[],
   node: TSESTree.Node = last,
 ) {
-  const messageId = namepath.length > 1 ? 'notFoundInNamespaceDeep' : 'notFoundInNamespace'
+  const messageId =
+    namepath.length > 1 ? 'notFoundInNamespaceDeep' : 'notFoundInNamespace'
   return {
     node,
     messageId,
@@ -188,8 +214,10 @@ export default createRule<[Options], MessageId>({
         "Unable to validate computed reference to imported namespace '{{namespace}}'.",
       namespaceMember: "Assignment to member of namespace '{{namespace}}'.",
       topLevelNames: 'Only destructure top-level names.',
-      notFoundInNamespace: "'{{name}}' not found in imported namespace '{{namepath}}'.",
-      notFoundInNamespaceDeep: "'{{name}}' not found in deeply imported namespace '{{namepath}}'.",
+      notFoundInNamespace:
+        "'{{name}}' not found in imported namespace '{{namepath}}'.",
+      notFoundInNamespaceDeep:
+        "'{{name}}' not found in deeply imported namespace '{{namepath}}'.",
     },
   },
   defaultOptions: [
@@ -213,7 +241,10 @@ export default createRule<[Options], MessageId>({
 
       // same as above, but does not add names to local map
       ExportNamespaceSpecifier(namespace) {
-        const declaration = importDeclaration(context, namespace as TSESTree.ImportDefaultSpecifier)
+        const declaration = importDeclaration(
+          context,
+          namespace as TSESTree.ImportDefaultSpecifier,
+        )
 
         const imports = ModuleInfo.get(declaration.source.value, context)
         if (imports == null) {
@@ -253,7 +284,10 @@ export default createRule<[Options], MessageId>({
 
         const parent = dereference!.parent
 
-        if (parent?.type === 'AssignmentExpression' && parent.left === dereference) {
+        if (
+          parent?.type === 'AssignmentExpression' &&
+          parent.left === dereference
+        ) {
           context.report({
             node: parent,
             messageId: 'namespaceMember',
@@ -274,7 +308,10 @@ export default createRule<[Options], MessageId>({
         const typePosition = inTypePosition(dereference)
 
         // while property is namespace and parent is member expression, keep validating
-        while (namespace instanceof ModuleInfo && deref?.type === 'MemberExpression') {
+        while (
+          namespace instanceof ModuleInfo &&
+          deref?.type === 'MemberExpression'
+        ) {
           if (deref.computed) {
             if (!allowComputed) {
               context.report({
@@ -292,7 +329,8 @@ export default createRule<[Options], MessageId>({
             !(typePosition
               ? namespace.hasExport(deref.property.name) ||
                 (!TYPESCRIPT_FILE.test(namespace.path) &&
-                  (getJsdocTypeNames(namespace)?.has(deref.property.name) ?? true))
+                  (getJsdocTypeNames(namespace)?.has(deref.property.name) ??
+                    true))
               : hasValueExport(namespace, deref.property.name))
           ) {
             context.report(makeMessage(deref.property, namepath))

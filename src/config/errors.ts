@@ -1,6 +1,9 @@
 import type { PluginConfig } from '../types.js'
 
-/** Unopinionated config. just the things that are necessarily runtime errors waiting to happen. */
+/**
+ * Unopinionated config. just the things that are necessarily runtime errors
+ * waiting to happen.
+ */
 export default {
   plugins: ['import-x'],
   rules: {

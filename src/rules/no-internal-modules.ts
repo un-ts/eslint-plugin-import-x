@@ -1,6 +1,11 @@
 import { Minimatch } from 'minimatch'
 
-import { importType, createRule, moduleVisitor, resolve } from '../utils/index.js'
+import {
+  importType,
+  createRule,
+  moduleVisitor,
+  resolve,
+} from '../utils/index.js'
 
 // minimatch patterns are expected to use / path separators, like import
 // statements, so normalize paths to use the same
@@ -46,7 +51,13 @@ function toMatchers(patterns: string[] = []) {
   return patterns.filter(Boolean).map(toMatcher)
 }
 
-const potentialViolationTypes = new Set(['parent', 'index', 'sibling', 'external', 'internal'])
+const potentialViolationTypes = new Set([
+  'parent',
+  'index',
+  'sibling',
+  'external',
+  'internal',
+])
 
 export interface Options {
   allow?: string[]
@@ -163,7 +174,9 @@ export default createRule<[Options?], MessageId>({
     }
 
     // find a directory that is being reached into, but which shouldn't be
-    const isReachViolation = options.forbid ? isForbidViolation : isAllowViolation
+    const isReachViolation = options.forbid
+      ? isForbidViolation
+      : isAllowViolation
 
     return moduleVisitor(
       source => {

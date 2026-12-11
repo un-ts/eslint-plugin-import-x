@@ -43,7 +43,9 @@ const p = import('./dyn.js')
       { exported: 'renamed', local: 'helper', specifier: './b.js' },
       { exported: 'plain', local: 'plain', specifier: './b.js' },
     ])
-    expect(result.namespaceExports).toEqual([{ exported: 'ns', specifier: './d.js' }])
+    expect(result.namespaceExports).toEqual([
+      { exported: 'ns', specifier: './d.js' },
+    ])
 
     const bySpecifier = new Map(result.imports.map(i => [i.specifier, i]))
     // `export * as ns from './d.js'` is a runtime dependency like any other,
@@ -98,22 +100,35 @@ export default b
     )
     // v3 resolves non-namespace imports to reexports (importName: 'default')
     expect(result.reexports).toEqual(
-      expect.arrayContaining([{ exported: 'plainDefault', local: 'default', specifier: './p.js' }]),
+      expect.arrayContaining([
+        { exported: 'plainDefault', local: 'default', specifier: './p.js' },
+      ]),
     )
   })
 
   it('falls back to the AST route for type-only imports', () => {
     // es-module-lexer accepts all three without complaint, but they bind
     // nothing at runtime — treating them as value imports invents edges
-    expect(lexModule(`import type { T } from './t.js'\nexport const x = 1`, 'f.js')).toBeNull()
-    expect(lexModule(`import typeof T from './t.js'\nexport const x = 1`, 'f.js')).toBeNull()
-    expect(lexModule(`import { type T, v } from './t.js'\nexport const x = 1`, 'f.js')).toBeNull()
+    expect(
+      lexModule(`import type { T } from './t.js'\nexport const x = 1`, 'f.js'),
+    ).toBeNull()
+    expect(
+      lexModule(`import typeof T from './t.js'\nexport const x = 1`, 'f.js'),
+    ).toBeNull()
+    expect(
+      lexModule(
+        `import { type T, v } from './t.js'\nexport const x = 1`,
+        'f.js',
+      ),
+    ).toBeNull()
   })
 
   it('falls back to the AST route for stage-1 export-from syntax', () => {
     // es-module-lexer reports no import edge at all for these, so the module
     // link would silently vanish
-    expect(lexModule(`export default from './named-exports.js'`, 'f.js')).toBeNull()
+    expect(
+      lexModule(`export default from './named-exports.js'`, 'f.js'),
+    ).toBeNull()
     expect(lexModule(`export baz from './named-exports.js'`, 'f.js')).toBeNull()
   })
 
@@ -122,7 +137,10 @@ export default b
     // silently drops every import edge after one
     for (const separator of ['\u2028', '\u2029']) {
       expect(
-        lexModule(`import a from './a.js'${separator}import b from './b.js'`, 'f.js'),
+        lexModule(
+          `import a from './a.js'${separator}import b from './b.js'`,
+          'f.js',
+        ),
       ).toBeNull()
     }
   })
@@ -136,12 +154,9 @@ export default b
       'f.js',
     ) as LexedEsModule
 
-    expect(lexed.imports.map(i => `${i.specifier}@${i.loc.start.line}`)).toEqual([
-      './a.js@1',
-      './b.js@2',
-      './c.js@3',
-      './d.js@4',
-    ])
+    expect(
+      lexed.imports.map(i => `${i.specifier}@${i.loc.start.line}`),
+    ).toEqual(['./a.js@1', './b.js@2', './c.js@3', './d.js@4'])
   })
 
   it('finds no default export name when a keyword operator continues it', () => {
@@ -149,7 +164,10 @@ export default b
     // punctuation-only continuation check read these as the bare name `Foo`.
     // The AST route sees a BinaryExpression and finds no name.
     for (const operator of ['instanceof', 'in']) {
-      const lexed = lexModule(`export default Foo ${operator} Bar`, 'f.js') as LexedEsModule
+      const lexed = lexModule(
+        `export default Foo ${operator} Bar`,
+        'f.js',
+      ) as LexedEsModule
       expect(lexed.defaultExportSourceName).toBeUndefined()
     }
   })
@@ -158,7 +176,10 @@ export default b
     // guards the keyword-continuation check against over-matching: `inx` and
     // `instances` merely start with those keywords
     for (const next of ['const z = 1', 'let inx = 1', 'let instances = []']) {
-      const lexed = lexModule(`export default Foo\n${next}`, 'f.js') as LexedEsModule
+      const lexed = lexModule(
+        `export default Foo\n${next}`,
+        'f.js',
+      ) as LexedEsModule
       expect(lexed.defaultExportSourceName).toEqual({
         name: 'Foo',
         isBoundName: true,
@@ -203,8 +224,14 @@ export default b
       [String.raw`Foo\u0041`, undefined],
     ]
     for (const [expression, expected] of cases) {
-      const lexed = lexModule(`export default ${expression}`, 'f.js') as LexedEsModule
-      expect([expression, lexed.defaultExportSourceName?.name]).toEqual([expression, expected])
+      const lexed = lexModule(
+        `export default ${expression}`,
+        'f.js',
+      ) as LexedEsModule
+      expect([expression, lexed.defaultExportSourceName?.name]).toEqual([
+        expression,
+        expected,
+      ])
     }
   })
 
@@ -222,16 +249,27 @@ export default b
       `import * as api from './api.js'\nexport default (api)`,
       'f.js',
     ) as LexedEsModule
-    expect(parenthesized.namespaceExports).toEqual([{ exported: 'default', specifier: './api.js' }])
+    expect(parenthesized.namespaceExports).toEqual([
+      { exported: 'default', specifier: './api.js' },
+    ])
   })
 
   it('reads non-ASCII names in export and import clauses', () => {
     expect(
-      (lexModule(`export { café as renamed } from './m.js'`, 'f.js') as LexedEsModule).reexports,
+      (
+        lexModule(
+          `export { café as renamed } from './m.js'`,
+          'f.js',
+        ) as LexedEsModule
+      ).reexports,
     ).toEqual([{ exported: 'renamed', local: 'café', specifier: './m.js' }])
     expect(
-      (lexModule(`import * as café from './m.js'\nexport { café }`, 'f.js') as LexedEsModule)
-        .namespaceExports,
+      (
+        lexModule(
+          `import * as café from './m.js'\nexport { café }`,
+          'f.js',
+        ) as LexedEsModule
+      ).namespaceExports,
     ).toEqual([{ exported: 'café', specifier: './m.js' }])
   })
 
@@ -253,7 +291,10 @@ export default b
       expect(lexModule(`const T = 1, v = 1\n${source}`, 'f.js')).toBeNull()
     }
     // a binding merely named `type` is plain JavaScript
-    for (const source of ['const type = 1\nexport { type }', 'export const type = 1']) {
+    for (const source of [
+      'const type = 1\nexport { type }',
+      'export const type = 1',
+    ]) {
       expect(lexModule(source, 'f.js')).toMatchObject({ ownExports: ['type'] })
     }
   })
@@ -280,9 +321,15 @@ export default b
 
   it('records no edge for a template-literal dynamic import', () => {
     // parity with the AST route, which only records string literals
-    const template = lexModule('const p = import(`./x.js`)', 'f.js') as LexedEsModule
+    const template = lexModule(
+      'const p = import(`./x.js`)',
+      'f.js',
+    ) as LexedEsModule
     expect(template.imports).toEqual([])
-    const literal = lexModule(`const p = import('./x.js')`, 'f.js') as LexedEsModule
+    const literal = lexModule(
+      `const p = import('./x.js')`,
+      'f.js',
+    ) as LexedEsModule
     expect(literal.imports.map(i => i.specifier)).toEqual(['./x.js'])
   })
 
@@ -294,13 +341,18 @@ export default b
     expect(lexModule(`export * from './x.js'`, 'f.js')).toMatchObject({
       format: 'module',
     })
-    expect(lexModule(`const from = 1\nexport default from`, 'f.js')).toMatchObject({
+    expect(
+      lexModule(`const from = 1\nexport default from`, 'f.js'),
+    ).toMatchObject({
       format: 'module',
     })
   })
 
   it('classifies star exports with comments in the statement', () => {
-    const result = lexModule(`export /* comment */ * from './c.js'`, 'test.js') as LexedEsModule
+    const result = lexModule(
+      `export /* comment */ * from './c.js'`,
+      'test.js',
+    ) as LexedEsModule
     expect(result.format).toBe('module')
     expect(result.imports[0]).toMatchObject({
       specifier: './c.js',
@@ -311,11 +363,16 @@ export default b
   it('classifies CommonJS as a script, with cjs-module-lexer exports', () => {
     const result = lexModule(`exports.a = 1\nmodule.exports.b = 2\n`, 'test.js')
     expect(result).toMatchObject({ format: 'script' })
-    expect((result as { exports: string[] }).exports).toEqual(expect.arrayContaining(['a', 'b']))
+    expect((result as { exports: string[] }).exports).toEqual(
+      expect.arrayContaining(['a', 'b']),
+    )
   })
 
   it('classifies dynamic-import-only files as ambiguous', () => {
-    const result = lexModule(`const load = () => import('./lazy.js')`, 'test.js') as LexedEsModule
+    const result = lexModule(
+      `const load = () => import('./lazy.js')`,
+      'test.js',
+    ) as LexedEsModule
     expect(result.format).toBe('ambiguous')
     expect(result.ownExports).toEqual([])
     expect(result.imports).toEqual([
@@ -428,12 +485,16 @@ describe('core lexer fast path for external modules', () => {
     expect(moduleInfo).toBeDefined()
     expect(getModuleFormat(moduleInfo)).toBe('ambiguous')
     expect(getOwnExportNames(moduleInfo)).toEqual([])
-    const declarations = [...moduleInfo.getImports().values()].flatMap(v => [...v.declarations])
+    const declarations = [...moduleInfo.getImports().values()].flatMap(v => [
+      ...v.declarations,
+    ])
     expect(declarations).toEqual([expect.objectContaining({ dynamic: true })])
   })
 
   it('returns the same instance on subsequent requests', () => {
-    expect(ModuleInfo.get('lexed-esm', fakeContext)).toBe(ModuleInfo.get('lexed-esm', fakeContext))
+    expect(ModuleInfo.get('lexed-esm', fakeContext)).toBe(
+      ModuleInfo.get('lexed-esm', fakeContext),
+    )
   })
 
   it('derives the default export source name without a parser', () => {
@@ -448,27 +509,45 @@ describe('core lexer fast path for external modules', () => {
     const cases: Array<[string, unknown]> = [
       ['export default function foo() {}', { name: 'foo', isBoundName: false }],
       ['export default class Foo {}', { name: 'Foo', isBoundName: false }],
-      ['const x = 1; export { x as default }', { name: 'x', isBoundName: false }],
+      [
+        'const x = 1; export { x as default }',
+        { name: 'x', isBoundName: false },
+      ],
       ['const foo = 1; export default foo', { name: 'foo', isBoundName: true }],
       ['export default Foo = 1', { name: 'Foo', isBoundName: true }],
       // prettier wraps such assignments in parentheses since v3.9
       ['export default (Foo = 1)', { name: 'Foo', isBoundName: true }],
       ['export default ((Foo = 1))', { name: 'Foo', isBoundName: true }],
       ['export default (Foo = (1))', { name: 'Foo', isBoundName: true }],
-      ['export default (Foo = Math.max(1, 2))', { name: 'Foo', isBoundName: true }],
+      [
+        'export default (Foo = Math.max(1, 2))',
+        { name: 'Foo', isBoundName: true },
+      ],
       ['export default (Foo = [1])', { name: 'Foo', isBoundName: true }],
       ['export default (Foo = { a: 1 })', { name: 'Foo', isBoundName: true }],
       // string literals are masked, so their contents never count as structure
       ['export default (Foo = "bar")', { name: 'Foo', isBoundName: true }],
       ['export default (Foo = ")(,")', { name: 'Foo', isBoundName: true }],
-      [String.raw`export default (Foo = 'ba\'r')`, { name: 'Foo', isBoundName: true }],
+      [
+        String.raw`export default (Foo = 'ba\'r')`,
+        { name: 'Foo', isBoundName: true },
+      ],
       // a `/` inside a string is not a regex, and one in a later statement
       // must not affect this default
       ['export default (Foo = "a/b")', { name: 'Foo', isBoundName: true }],
       // ... and `//` or `/*` inside one is not a comment
-      ['export default (Foo = "https://host")', { name: 'Foo', isBoundName: true }],
-      ['export default (Foo = "/* not a comment */")', { name: 'Foo', isBoundName: true }],
-      ['export default (Foo = 1)\nconst ratio = a / b', { name: 'Foo', isBoundName: true }],
+      [
+        'export default (Foo = "https://host")',
+        { name: 'Foo', isBoundName: true },
+      ],
+      [
+        'export default (Foo = "/* not a comment */")',
+        { name: 'Foo', isBoundName: true },
+      ],
+      [
+        'export default (Foo = 1)\nconst ratio = a / b',
+        { name: 'Foo', isBoundName: true },
+      ],
       // wrapped, but the assignment is not the whole default expression
       ['export default (Foo = 1) + 1', undefined],
       ['export default ((Foo = 1) + 1)', undefined],
@@ -478,7 +557,10 @@ describe('core lexer fast path for external modules', () => {
       ['export default (Foo = `bar`)', undefined],
       ['export default (Foo = a / b)', undefined],
       ['export default withHoc(Foo = 1)', undefined],
-      ['const F = 1; export default withHoc(F)', { name: 'F', isBoundName: true }],
+      [
+        'const F = 1; export default withHoc(F)',
+        { name: 'F', isBoundName: true },
+      ],
       ['export default { a: 1 }', undefined],
       ['export default () => {}', undefined],
       ['export default foo => foo', undefined],
@@ -512,7 +594,10 @@ describe('core lexer fast path for external modules', () => {
     ]
     for (const [source, expected] of cases) {
       const result = lexModule(source, 'test.js') as LexedEsModule
-      expect([source, result.defaultExportSourceName]).toEqual([source, expected])
+      expect([source, result.defaultExportSourceName]).toEqual([
+        source,
+        expected,
+      ])
     }
   })
 
@@ -528,12 +613,21 @@ describe('core lexer fast path for external modules', () => {
         `export default connect(a)(/* a "b */ Comp)\nimport x from 'y'`,
         { name: 'Comp', isBoundName: true },
       ],
-      ["export default (Foo = '//')\nimport x from 'y'", { name: 'Foo', isBoundName: true }],
-      [`export default (Foo = '/* x')\nimport x from 'y'`, { name: 'Foo', isBoundName: true }],
+      [
+        "export default (Foo = '//')\nimport x from 'y'",
+        { name: 'Foo', isBoundName: true },
+      ],
+      [
+        `export default (Foo = '/* x')\nimport x from 'y'`,
+        { name: 'Foo', isBoundName: true },
+      ],
     ]
     for (const [source, expected] of cases) {
       const result = lexModule(source, 'test.js') as LexedEsModule
-      expect([source, result.defaultExportSourceName]).toEqual([source, expected])
+      expect([source, result.defaultExportSourceName]).toEqual([
+        source,
+        expected,
+      ])
     }
   })
 })
@@ -602,19 +696,27 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
     }
     // a BOM immediately after a newline must not hide an unlexable export head
     for (const head of ['enum E { A }', 'interface I {}', 'namespace N {}']) {
-      expect(lexModule(`export const x = 1\n\uFEFFexport ${head}`, 'f.js')).toBeNull()
+      expect(
+        lexModule(`export const x = 1\n\uFEFFexport ${head}`, 'f.js'),
+      ).toBeNull()
     }
     // form feed and other ECMAScript whitespace before an unlexable export head
     for (const head of ['module M {}', 'using u = r', '@dec class A {}']) {
-      expect(lexModule(`export const x = 1\n\fexport ${head}`, 'f.js')).toBeNull()
-      expect(lexModule(`export const x = 1\n\u00A0export ${head}`, 'f.js')).toBeNull()
+      expect(
+        lexModule(`export const x = 1\n\fexport ${head}`, 'f.js'),
+      ).toBeNull()
+      expect(
+        lexModule(`export const x = 1\n\u00A0export ${head}`, 'f.js'),
+      ).toBeNull()
     }
     // export {} has hasModuleSyntax but no entries; the gate must still check
     for (const head of ['module M {}', 'using u = r', '@dec class A {}']) {
       expect(lexModule(`export {}\nexport ${head}`, 'f.js')).toBeNull()
     }
     // a plain script keeps its parse-free route even when it mentions the word
-    expect(lexModule(`const s = ';export enum E'\nmodule.exports = s`, 'f.js')).toMatchObject({
+    expect(
+      lexModule(`const s = ';export enum E'\nmodule.exports = s`, 'f.js'),
+    ).toMatchObject({
       format: 'script',
     })
   })
@@ -667,7 +769,10 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
     // es-module-lexer v3 correctly enumerates declarator lists with TypeScript
     // annotations — all bindings are reported, not just the first
     for (const [source, ownExports] of [
-      ['export const a: number = 1, b: number = 2, c: number = 3', ['a', 'b', 'c']],
+      [
+        'export const a: number = 1, b: number = 2, c: number = 3',
+        ['a', 'b', 'c'],
+      ],
       ['export let a: Foo = 1, b = 2', ['a', 'b']],
       ['export const a = 1, b: number = 2', ['a', 'b']],
       ['export const a: Record<string, number> = {}, b = 1', ['a', 'b']],
@@ -748,9 +853,17 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
       if (lexed === null || lexed.format === 'script') {
         continue // fell back or not a module — the AST route answers for this file
       }
-      const facts = analyzeAstModule(filepath, source, childContext(filepath, astContext), false)
+      const facts = analyzeAstModule(
+        filepath,
+        source,
+        childContext(filepath, astContext),
+        false,
+      )
       expect(facts?.parseError).toBeUndefined()
-      const astNames = [...facts!.ownExports.keys(), ...facts!.reexports.keys()].sort()
+      const astNames = [
+        ...facts!.ownExports.keys(),
+        ...facts!.reexports.keys(),
+      ].sort()
       const lexedNames = [
         ...lexed.ownExports,
         ...lexed.reexports.map(r => r.exported),

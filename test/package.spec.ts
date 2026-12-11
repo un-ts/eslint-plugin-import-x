@@ -59,7 +59,9 @@ describe('package', () => {
   it('exports all configs', async () => {
     const files = await fs.readdir(path.resolve(srcDir, 'config'))
     for (const file of files.filter(isSourceFile)) {
-      expect(module.configs).toHaveProperty(path.basename(file, path.extname(file)))
+      expect(module.configs).toHaveProperty(
+        path.basename(file, path.extname(file)),
+      )
     }
   })
 

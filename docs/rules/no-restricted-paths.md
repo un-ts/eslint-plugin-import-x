@@ -157,8 +157,14 @@ and the current configuration is set to:
 {
   "zones": [
     {
-      "target": ["./tests/files/restricted-paths/two/*", "./tests/files/restricted-paths/three/*"],
-      "from": ["./tests/files/restricted-paths/one", "./tests/files/restricted-paths/three"]
+      "target": [
+        "./tests/files/restricted-paths/two/*",
+        "./tests/files/restricted-paths/three/*"
+      ],
+      "from": [
+        "./tests/files/restricted-paths/one",
+        "./tests/files/restricted-paths/three"
+      ]
     }
   ]
 }

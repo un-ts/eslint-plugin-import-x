@@ -5,7 +5,11 @@ import { minimatch } from 'minimatch'
 
 import { isStaticRequire, createRule } from '../utils/index.js'
 
-function testIsAllow(globs: string[] | undefined, context: RuleContext, source: string) {
+function testIsAllow(
+  globs: string[] | undefined,
+  context: RuleContext,
+  source: string,
+) {
   if (!Array.isArray(globs)) {
     return false // default doesn't allow any patterns
   }
@@ -14,7 +18,9 @@ function testIsAllow(globs: string[] | undefined, context: RuleContext, source: 
 
   const filePath =
     // a node module
-    source[0] !== '.' && source[0] !== '/' ? source : path.resolve(filename, '..', source) // get source absolute path
+    source[0] !== '.' && source[0] !== '/'
+      ? source
+      : path.resolve(filename, '..', source) // get source absolute path
 
   return globs.some(
     glob =>
@@ -71,7 +77,8 @@ export default createRule<[Options?], MessageId>({
   create(context) {
     const options = context.options[0] || {}
 
-    const isAllow = (source: string) => testIsAllow(options.allow, context, source)
+    const isAllow = (source: string) =>
+      testIsAllow(options.allow, context, source)
 
     return {
       ImportDeclaration(node) {

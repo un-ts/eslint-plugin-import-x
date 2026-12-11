@@ -41,7 +41,10 @@ export default createRule<[Options?], MessageId>({
     return moduleVisitor(
       (source, node) => {
         const moduleName = source.value
-        if (!allowed.includes(moduleName) && importType(moduleName, context) === 'builtin') {
+        if (
+          !allowed.includes(moduleName) &&
+          importType(moduleName, context) === 'builtin'
+        ) {
           context.report({
             node,
             messageId: 'builtin',

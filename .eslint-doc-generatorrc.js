@@ -15,7 +15,8 @@ const config = {
   ruleDocSectionOptions: false,
   ignoreConfig: ['stage-0', 'flat/stage-0'],
   ruleListSplit: 'meta.docs.category',
-  postprocess: content => format(content, { ...prettierRC, parser: 'markdown' }),
+  postprocess: content =>
+    format(content, { ...prettierRC, parser: 'markdown' }),
 }
 
 export default config

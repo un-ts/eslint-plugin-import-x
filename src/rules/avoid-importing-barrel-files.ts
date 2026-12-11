@@ -3,7 +3,11 @@ import type { TSESTree } from '@typescript-eslint/utils'
 import type { ModuleImportDeclaration } from '../core/index.js'
 import { ModuleInfo } from '../core/index.js'
 import type { Visitor } from '../utils/index.js'
-import { createRule, isBarrelFileSurface, moduleVisitor } from '../utils/index.js'
+import {
+  createRule,
+  isBarrelFileSurface,
+  moduleVisitor,
+} from '../utils/index.js'
 
 export interface Options {
   allowList?: string[]
@@ -23,10 +27,13 @@ const defaultOptions: Required<Options> = {
 type Importer = Parameters<Visitor>[1]
 
 /**
- * Whether an edge into a dependency loads it at runtime. Type-only imports are erased by the
- * compiler and so contribute nothing to the graph the rule is trying to bound.
+ * Whether an edge into a dependency loads it at runtime. Type-only imports are
+ * erased by the compiler and so contribute nothing to the graph the rule is
+ * trying to bound.
  */
-function isRuntimeEdge(declarations: ReadonlySet<ModuleImportDeclaration>): boolean {
+function isRuntimeEdge(
+  declarations: ReadonlySet<ModuleImportDeclaration>,
+): boolean {
   for (const declaration of declarations) {
     if (!declaration.isOnlyImportingTypes) {
       return true
@@ -36,18 +43,21 @@ function isRuntimeEdge(declarations: ReadonlySet<ModuleImportDeclaration>): bool
 }
 
 /**
- * Whether the target provably is not a barrel at `amount` without producing a surface for it —
- * `false` for anything but a lexer-analyzed module.
+ * Whether the target provably is not a barrel at `amount` without producing a
+ * surface for it — `false` for anything but a lexer-analyzed module.
  *
- * The AST route already has an exact surface (`getSurface`), so only the lexer route needs this:
- * `exportCount` is an upper bound on the exports the surface would count (see `AstModuleFacts`). A
- * module whose _source_ declares a default export is never ruled out — `export default { … }`
- * properties are invisible to any entry count — so the check reads `hasSourceDefaultExport`, not
- * `ownExports`, where `esModuleInterop` synthesizes a default.
+ * The AST route already has an exact surface (`getSurface`), so only the lexer
+ * route needs this: `exportCount` is an upper bound on the exports the surface
+ * would count (see `AstModuleFacts`). A module whose _source_ declares a
+ * default export is never ruled out — `export default { … }` properties are
+ * invisible to any entry count — so the check reads `hasSourceDefaultExport`,
+ * not `ownExports`, where `esModuleInterop` synthesizes a default.
  */
 function cannotBeBarrel(moduleInfo: ModuleInfo, amount: number): boolean {
   const count = moduleInfo.exportCount
-  return count !== undefined && count <= amount && !moduleInfo.hasSourceDefaultExport
+  return (
+    count !== undefined && count <= amount && !moduleInfo.hasSourceDefaultExport
+  )
 }
 
 /** `type`/`typeof` modifiers, which only Flow and TS parsers emit. */
@@ -63,7 +73,9 @@ function isTypeOnlyImport(node: TSESTree.ImportDeclaration): boolean {
   return (
     node.specifiers.length > 0 &&
     node.specifiers.every(
-      specifier => specifier.type === 'ImportSpecifier' && isTypeKind(specifier.importKind),
+      specifier =>
+        specifier.type === 'ImportSpecifier' &&
+        isTypeKind(specifier.importKind),
     )
   )
 }
@@ -75,14 +87,17 @@ function isTypeOnlyNamedExport(node: TSESTree.ExportNamedDeclaration): boolean {
   }
   return (
     node.specifiers.length > 0 &&
-    node.specifiers.every(specifier => 'exportKind' in specifier && specifier.exportKind === 'type')
+    node.specifiers.every(
+      specifier => 'exportKind' in specifier && specifier.exportKind === 'type',
+    )
   )
 }
 
 /**
- * Whether the statement referencing a module is erased before runtime: `import type`, Flow's
- * `import typeof`, `export type … from`, and specifier lists whose members are all types. Dynamic
- * `import()` and `require()` always load the target.
+ * Whether the statement referencing a module is erased before runtime: `import
+ * type`, Flow's `import typeof`, `export type … from`, and specifier lists
+ * whose members are all types. Dynamic `import()` and `require()` always load
+ * the target.
  */
 function isTypeOnly(importer: Importer): boolean {
   switch (importer.type) {
@@ -106,13 +121,13 @@ function isTypeOnly(importer: Importer): boolean {
 }
 
 /**
- * Number of modules reachable from `entry`, `entry` included. Resolution and caching are
- * `ModuleInfo`'s — the same resolver the rest of the plugin uses — so graph traversal here needs no
- * resolver options of its own.
+ * Number of modules reachable from `entry`, `entry` included. Resolution and
+ * caching are `ModuleInfo`'s — the same resolver the rest of the plugin uses —
+ * so graph traversal here needs no resolver options of its own.
  *
- * The walk stops as soon as `limit` modules have been exceeded, so the result is a lower bound for
- * graphs larger than that: a barrel pulling in thousands of modules costs `limit + 1` visits, not
- * thousands.
+ * The walk stops as soon as `limit` modules have been exceeded, so the result
+ * is a lower bound for graphs larger than that: a barrel pulling in thousands
+ * of modules costs `limit + 1` visits, not thousands.
  */
 function countModuleGraphSize(entry: ModuleInfo, limit: number): number {
   const visited = new Set<string>()
@@ -167,7 +182,8 @@ export default createRule<[Options?], MessageId>({
           },
           amountOfExportsToConsiderModuleAsBarrel: {
             type: 'number',
-            description: 'Amount of exports to consider a module as barrel file',
+            description:
+              'Amount of exports to consider a module as barrel file',
             default: defaultOptions.amountOfExportsToConsiderModuleAsBarrel,
           },
         },
@@ -194,7 +210,10 @@ export default createRule<[Options?], MessageId>({
       reportNode: TSESTree.StringLiteral,
       specifier: string,
     ) => {
-      const moduleGraphSize = countModuleGraphSize(moduleInfo, maxModuleGraphSizeAllowed)
+      const moduleGraphSize = countModuleGraphSize(
+        moduleInfo,
+        maxModuleGraphSizeAllowed,
+      )
 
       if (moduleGraphSize > maxModuleGraphSizeAllowed) {
         context.report({
@@ -233,7 +252,9 @@ export default createRule<[Options?], MessageId>({
         }
 
         // rule a lexer-analyzed module out before paying for its surface
-        if (cannotBeBarrel(moduleInfo, amountOfExportsToConsiderModuleAsBarrel)) {
+        if (
+          cannotBeBarrel(moduleInfo, amountOfExportsToConsiderModuleAsBarrel)
+        ) {
           return
         }
 

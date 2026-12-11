@@ -215,13 +215,17 @@ const COMMON_TESTS: RuleRunTests<typeof rule> = {
       code: "import { type Foo as Bar } from 'Foo';",
       output: "import type {Foo as Bar} from 'Foo';",
       options: ['prefer-top-level'],
-      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration }],
+      errors: [
+        { messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration },
+      ],
     },
     {
       code: "import { type Foo, type Bar } from 'Foo';",
       output: "import type {Foo, Bar} from 'Foo';",
       options: ['prefer-top-level'],
-      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration }],
+      errors: [
+        { messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration },
+      ],
     },
     {
       code: "import { Foo, type Bar } from 'Foo';",
@@ -375,7 +379,9 @@ const TS_ONLY: RuleRunTests<typeof rule> = {
       code: `import { type "a-b" as AB } from 'Foo';`,
       output: `import type {"a-b" as AB} from 'Foo';`,
       options: ['prefer-top-level'],
-      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration }],
+      errors: [
+        { messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration },
+      ],
     },
     {
       code: `import { Foo, type "a-b" as AB } from 'Foo';`,
@@ -387,7 +393,9 @@ const TS_ONLY: RuleRunTests<typeof rule> = {
       code: `import { type "Foo" as Foo } from 'Foo';`,
       output: `import type {Foo} from 'Foo';`,
       options: ['prefer-top-level'],
-      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration }],
+      errors: [
+        { messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration },
+      ],
     },
   ],
 }
@@ -468,7 +476,9 @@ const FLOW_ONLY: RuleRunTests<typeof rule> = {
       code: "import { typeof Foo as Bar } from 'Foo';",
       output: "import typeof {Foo as Bar} from 'Foo';",
       options: ['prefer-top-level'],
-      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration }],
+      errors: [
+        { messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration },
+      ],
     },
     {
       code: "import { type Foo, typeof Bar } from 'Foo';",
@@ -488,7 +498,9 @@ const FLOW_ONLY: RuleRunTests<typeof rule> = {
       code: "import { typeof Foo, typeof Bar } from 'Foo';",
       output: "import typeof {Foo, Bar} from 'Foo';",
       options: ['prefer-top-level'],
-      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration }],
+      errors: [
+        { messageId: 'topLevel', type: AST_NODE_TYPES.ImportDeclaration },
+      ],
     },
     {
       code: "import { Foo, typeof Bar } from 'Foo';",
@@ -532,7 +544,8 @@ const FLOW_ONLY: RuleRunTests<typeof rule> = {
     },
     {
       code: "import Foo, { typeof Bar, Baz } from 'Foo';",
-      output: "import Foo, {  Baz } from 'Foo';\nimport typeof {Bar} from 'Foo';",
+      output:
+        "import Foo, {  Baz } from 'Foo';\nimport typeof {Bar} from 'Foo';",
       options: ['prefer-top-level'],
       errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportSpecifier }],
     },

@@ -42,19 +42,27 @@ function isListed(group: Set<string>, sourcePath: string) {
 
 const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
 
-const declaredModulesCache = new Map<string, { mtimeMs: number; modules: Set<string> }>()
+const declaredModulesCache = new Map<
+  string,
+  { mtimeMs: number; modules: Set<string> }
+>()
 
 /**
- * The module names a declaration file declares with `declare module '...'` blocks. Bundlers like
- * dts-buddy put every entry point of a package into one such file, as svelte does in
- * `svelte/types/index.d.ts`.
+ * The module names a declaration file declares with `declare module '...'`
+ * blocks. Bundlers like dts-buddy put every entry point of a package into one
+ * such file, as svelte does in `svelte/types/index.d.ts`.
  */
 function getDeclaredModules(filePath: string, context: RuleContext) {
   try {
     const { mtimeMs } = fs.statSync(filePath)
     let cached = declaredModulesCache.get(filePath)
     if (cached?.mtimeMs !== mtimeMs) {
-      const { ast } = parse(filePath, fs.readFileSync(filePath, 'utf8'), context, false)
+      const { ast } = parse(
+        filePath,
+        fs.readFileSync(filePath, 'utf8'),
+        context,
+        false,
+      )
       const modules = new Set<string>()
       for (const node of ast.body) {
         if (node.type === 'TSModuleDeclaration' && node.id.type === 'Literal') {
@@ -73,10 +81,10 @@ function getDeclaredModules(filePath: string, context: RuleContext) {
 const getSpecifier = (node: ImportOrReexport) => node.source.value.split('?')[0]
 
 /**
- * Splits imports that resolve to one declaration file into the entry points it declares with
- * `declare module`: `svelte` and `svelte/transition` share `svelte/types/index.d.ts`, but they are
- * different modules. A file isn't read when the whitelist already keeps all of its specifiers
- * apart.
+ * Splits imports that resolve to one declaration file into the entry points it
+ * declares with `declare module`: `svelte` and `svelte/transition` share
+ * `svelte/types/index.d.ts`, but they are different modules. A file isn't read
+ * when the whitelist already keeps all of its specifiers apart.
  */
 function splitDeclaredModules<T extends ImportOrReexport>(
   imported: Map<string, T[]>,
@@ -137,8 +145,16 @@ function checkImports<T extends ImportOrReexport>(
         fix:
           i === 0
             ? reexports
-              ? getReexportsFix(nodes as Reexport[], context.sourceCode, context)
-              : getFix(nodes as TSESTree.ImportDeclaration[], context.sourceCode, context)
+              ? getReexportsFix(
+                  nodes as Reexport[],
+                  context.sourceCode,
+                  context,
+                )
+              : getFix(
+                  nodes as TSESTree.ImportDeclaration[],
+                  context.sourceCode,
+                  context,
+                )
             : null,
       })
     }
@@ -174,7 +190,10 @@ function getFix(
   // With a whitelist, the fix can merge into an import that isn't the first
   // one. Removing the earlier imports would then run the module after any
   // import in between, so leave that to the user.
-  if (context.options[0]?.whitelist && movesPastOtherImports(nodes, sourceCode)) {
+  if (
+    context.options[0]?.whitelist &&
+    movesPastOtherImports(nodes, sourceCode)
+  ) {
     return null
   }
 
@@ -191,7 +210,9 @@ function getFix(
     return null
   }
 
-  const defaultImportNames = new Set(nodes.flatMap(x => getDefaultImportName(x) || []))
+  const defaultImportNames = new Set(
+    nodes.flatMap(x => getDefaultImportName(x) || []),
+  )
 
   // Bail if there are multiple different default import names – it's up to the
   // user to choose which one to keep.
@@ -271,41 +292,57 @@ function getFix(
   return (fixer: TSESLint.RuleFixer) => {
     const tokens = sourceCode.getTokens(first)
     const openBrace = tokens.find(token => isSpecifierBrace(first, token, '{'))!
-    const closeBrace = tokens.find(token => isSpecifierBrace(first, token, '}'))!
+    const closeBrace = tokens.find(token =>
+      isSpecifierBrace(first, token, '}'),
+    )!
     const firstToken = sourceCode.getFirstToken(first)!
     const [defaultImportName] = defaultImportNames
 
     const firstHasTrailingComma =
-      closeBrace != null && isPunctuator(sourceCode.getTokenBefore(closeBrace)!, ',')
+      closeBrace != null &&
+      isPunctuator(sourceCode.getTokenBefore(closeBrace)!, ',')
     const firstIsEmpty = !hasSpecifiers(first)
     const firstExistingIdentifiers = firstIsEmpty
       ? new Set()
-      : new Set(splitSpecifiers(sourceCode, openBrace, closeBrace).map(normalizeSpecifier))
+      : new Set(
+          splitSpecifiers(sourceCode, openBrace, closeBrace).map(
+            normalizeSpecifier,
+          ),
+        )
 
     const [specifiersText] = specifiers.reduce(
       ([result, needsComma, existingIdentifiers], specifier) => {
         const isTypeSpecifier =
-          'importNode' in specifier && specifier.importNode.importKind === 'type'
+          'importNode' in specifier &&
+          specifier.importNode.importKind === 'type'
 
         if (preferInline && isTypeScriptVersionSupportPreferInline()) {
-          throw new Error('Your version of TypeScript does not support inline type imports.')
+          throw new Error(
+            'Your version of TypeScript does not support inline type imports.',
+          )
         }
 
         // Add *only* the new identifiers that don't already exist, and track any new identifiers so we don't add them again in the next loop
-        const [specifierText, updatedExistingIdentifiers] = specifier.identifiers.reduce(
-          ([text, set], cur) => {
-            const trimmed = normalizeSpecifier(cur) // Normalize to compare to our set of existing identifiers
-            if (trimmed.length === 0 || existingIdentifiers.has(trimmed)) {
-              return [text, set]
-            }
+        const [specifierText, updatedExistingIdentifiers] =
+          specifier.identifiers.reduce(
+            ([text, set], cur) => {
+              const trimmed = normalizeSpecifier(cur) // Normalize to compare to our set of existing identifiers
+              if (trimmed.length === 0 || existingIdentifiers.has(trimmed)) {
+                return [text, set]
+              }
 
-            const curWithType =
-              preferInline && isTypeSpecifier ? cur.replace(/^(\s*)/, '$1type ') : cur
+              const curWithType =
+                preferInline && isTypeSpecifier
+                  ? cur.replace(/^(\s*)/, '$1type ')
+                  : cur
 
-            return [text.length > 0 ? `${text},${curWithType}` : curWithType, set.add(trimmed)]
-          },
-          ['', existingIdentifiers],
-        )
+              return [
+                text.length > 0 ? `${text},${curWithType}` : curWithType,
+                set.add(trimmed),
+              ]
+            },
+            ['', existingIdentifiers],
+          )
 
         return [
           needsComma && !specifier.isEmpty && specifierText.length > 0
@@ -330,7 +367,10 @@ function getFix(
       )
       if (typeIdentifierToken) {
         fixes.push(
-          fixer.removeRange([typeIdentifierToken.range[0], typeIdentifierToken.range[1] + 1]),
+          fixer.removeRange([
+            typeIdentifierToken.range[0],
+            typeIdentifierToken.range[1] + 1,
+          ]),
         )
       }
 
@@ -342,11 +382,20 @@ function getFix(
     if (openBrace == null && shouldAddSpecifiers && shouldAddDefault()) {
       // `import './foo'` → `import def, {...} from './foo'`
       fixes.push(
-        fixer.insertTextAfter(firstToken, ` ${defaultImportName}, {${specifiersText}} from`),
+        fixer.insertTextAfter(
+          firstToken,
+          ` ${defaultImportName}, {${specifiersText}} from`,
+        ),
       )
-    } else if (openBrace == null && !shouldAddSpecifiers && shouldAddDefault()) {
+    } else if (
+      openBrace == null &&
+      !shouldAddSpecifiers &&
+      shouldAddDefault()
+    ) {
       // `import './foo'` → `import def from './foo'`
-      fixes.push(fixer.insertTextAfter(firstToken, ` ${defaultImportName} from`))
+      fixes.push(
+        fixer.insertTextAfter(firstToken, ` ${defaultImportName} from`),
+      )
     } else if (openBrace != null && closeBrace != null && shouldAddDefault()) {
       // `import {...} from './foo'` → `import def, {...} from './foo'`
       fixes.push(fixer.insertTextAfter(firstToken, ` ${defaultImportName},`))
@@ -359,18 +408,28 @@ function getFix(
           ),
         )
       }
-    } else if (openBrace == null && shouldAddSpecifiers && !shouldAddDefault()) {
+    } else if (
+      openBrace == null &&
+      shouldAddSpecifiers &&
+      !shouldAddDefault()
+    ) {
       if (first.specifiers.length === 0) {
         // `import './foo'` → `import {...} from './foo'`
-        fixes.push(fixer.insertTextAfter(firstToken, ` {${specifiersText}} from`))
+        fixes.push(
+          fixer.insertTextAfter(firstToken, ` {${specifiersText}} from`),
+        )
       } else {
         // `import def from './foo'` → `import def, {...} from './foo'`
-        fixes.push(fixer.insertTextAfter(first.specifiers[0], `, {${specifiersText}}`))
+        fixes.push(
+          fixer.insertTextAfter(first.specifiers[0], `, {${specifiersText}}`),
+        )
       }
     } else if (openBrace != null && closeBrace != null && !shouldAddDefault()) {
       const tokenBefore = sourceCode.getTokenBefore(closeBrace)!
       // `import {...} './foo'` → `import {..., ...} from './foo'`
-      fixes.push(fixer.insertTextAfter(tokenBefore, trimSpecifierEnd(specifiersText)))
+      fixes.push(
+        fixer.insertTextAfter(tokenBefore, trimSpecifierEnd(specifiersText)),
+      )
     }
 
     // Remove imports whose specifiers have been moved into the first import.
@@ -378,7 +437,10 @@ function getFix(
       const importNode = specifier.importNode
       fixes.push(fixer.remove(importNode))
 
-      const charAfterImportRange = [importNode.range[1], importNode.range[1] + 1] as const
+      const charAfterImportRange = [
+        importNode.range[1],
+        importNode.range[1] + 1,
+      ] as const
       const charAfterImport = sourceCode.text.slice(
         charAfterImportRange[0],
         charAfterImportRange[1],
@@ -418,7 +480,10 @@ function getReexportsFix(
   const first = nodes[0]
 
   // Merging into another re-export would run the modules in a different order
-  if (context.options[0]?.whitelist && movesPastOtherImports(nodes, sourceCode)) {
+  if (
+    context.options[0]?.whitelist &&
+    movesPastOtherImports(nodes, sourceCode)
+  ) {
     return null
   }
 
@@ -440,7 +505,9 @@ function getReexportsFix(
   }
 
   const existing = new Set(
-    first.specifiers.map(specifier => normalizeSpecifier(sourceCode.getText(specifier))),
+    first.specifiers.map(specifier =>
+      normalizeSpecifier(sourceCode.getText(specifier)),
+    ),
   )
   const added: string[] = []
 
@@ -466,7 +533,9 @@ function getReexportsFix(
       fixes.push(
         fixer.insertTextAfter(
           tokenBefore,
-          isPunctuator(tokenBefore, ',') ? ` ${added.join(', ')},` : `, ${added.join(', ')}`,
+          isPunctuator(tokenBefore, ',')
+            ? ` ${added.join(', ')},`
+            : `, ${added.join(', ')}`,
         ),
       )
     }
@@ -496,7 +565,8 @@ function getTypeImportFix(
   // Leave it to the user to handle comments, also inside the `{...}` part
   // since the specifiers are rewritten here.
   const hasComments = (node: TSESTree.ImportDeclaration) =>
-    hasProblematicComments(node, sourceCode) || sourceCode.getCommentsInside(node).length > 0
+    hasProblematicComments(node, sourceCode) ||
+    sourceCode.getCommentsInside(node).length > 0
 
   const rest = nodes.filter(node => node !== first && !hasComments(node))
 
@@ -509,16 +579,21 @@ function getTypeImportFix(
     const closeBrace = tokens.find(token => isPunctuator(token, '}'))!
     const tokenBefore = sourceCode.getTokenBefore(closeBrace)!
     const existingIdentifiers = new Set(
-      first.specifiers.map(specifier => normalizeSpecifier(sourceCode.getText(specifier))),
+      first.specifiers.map(specifier =>
+        normalizeSpecifier(sourceCode.getText(specifier)),
+      ),
     )
     const identifiers: string[] = []
     const fixes = []
 
     for (const node of rest) {
-      const named = node.specifiers.filter(specifier => specifier.type === 'ImportSpecifier')
+      const named = node.specifiers.filter(
+        specifier => specifier.type === 'ImportSpecifier',
+      )
       // All of `import type {a}`, but only `type b` of `import {type b, c}`
       const types = named.filter(
-        specifier => node.importKind === 'type' || specifier.importKind === 'type',
+        specifier =>
+          node.importKind === 'type' || specifier.importKind === 'type',
       )
       const values = named.filter(specifier => !types.includes(specifier))
 
@@ -528,7 +603,8 @@ function getTypeImportFix(
           sourceCode.text.slice(
             sourceCode.getTokenBefore(specifier)!.range[1],
             specifier.range[0],
-          ) + sourceCode.text.slice(specifier.imported.range[0], specifier.range[1])
+          ) +
+          sourceCode.text.slice(specifier.imported.range[0], specifier.range[1])
         const trimmed = normalizeSpecifier(text)
         if (!existingIdentifiers.has(trimmed)) {
           existingIdentifiers.add(trimmed)
@@ -543,7 +619,9 @@ function getTypeImportFix(
             [named[0].range[0], named[named.length - 1].range[1]],
             values
               .map(specifier => sourceCode.getText(specifier))
-              .join(sourceCode.text.slice(named[0].range[1], named[1].range[0])),
+              .join(
+                sourceCode.text.slice(named[0].range[1], named[1].range[0]),
+              ),
           ),
         )
       } else if (getDefaultImportName(node)) {
@@ -551,8 +629,9 @@ function getTypeImportFix(
         fixes.push(
           fixer.removeRange([
             node.specifiers[0].range[1],
-            sourceCode.getTokenAfter(named[named.length - 1], token => isPunctuator(token, '}'))!
-              .range[1],
+            sourceCode.getTokenAfter(named[named.length - 1], token =>
+              isPunctuator(token, '}'),
+            )!.range[1],
           ]),
         )
       } else {
@@ -626,7 +705,11 @@ function isPunctuator(node: TSESTree.Token, value: '{' | '}' | ',') {
 }
 
 // The braces of `import {...}`, not the ones of `with {...}` after the source.
-function isSpecifierBrace(node: ImportOrReexport, token: TSESTree.Token, value: '{' | '}') {
+function isSpecifierBrace(
+  node: ImportOrReexport,
+  token: TSESTree.Token,
+  value: '{' | '}',
+) {
   return isPunctuator(token, value) && token.range[0] < node.source.range[0]
 }
 
@@ -636,7 +719,10 @@ function isSpecifierBrace(node: ImportOrReexport, token: TSESTree.Token, value: 
 function getAttributesKey(node: ImportOrReexport) {
   return (node.attributes ?? node.assertions ?? [])
     .map(({ key, value }) =>
-      JSON.stringify([key.type === 'Identifier' ? key.name : key.value, value.value]),
+      JSON.stringify([
+        key.type === 'Identifier' ? key.name : key.value,
+        value.value,
+      ]),
     )
     .sort()
     .join(',')
@@ -658,7 +744,10 @@ function getDefaultImportName(node: TSESTree.ImportDeclaration) {
 }
 
 // Returns true if the fix would move imports[0] past another import statement.
-function movesPastOtherImports(nodes: ImportOrReexport[], sourceCode: TSESLint.SourceCode) {
+function movesPastOtherImports(
+  nodes: ImportOrReexport[],
+  sourceCode: TSESLint.SourceCode,
+) {
   const start = Math.min(...nodes.map(node => node.range[0]))
   const end = nodes[0].range[0]
   return sourceCode.ast.body.some(
@@ -673,7 +762,9 @@ function movesPastOtherImports(nodes: ImportOrReexport[], sourceCode: TSESLint.S
 
 // Checks whether `node` has a namespace import.
 function hasNamespace(node: TSESTree.ImportDeclaration) {
-  return node.specifiers.some(specifier => specifier.type === 'ImportNamespaceSpecifier')
+  return node.specifiers.some(
+    specifier => specifier.type === 'ImportNamespaceSpecifier',
+  )
 }
 
 // Checks whether `node` has any non-default specifiers.
@@ -683,7 +774,10 @@ function hasSpecifiers(node: TSESTree.ImportDeclaration) {
 
 // It's not obvious what the user wants to do with comments associated with
 // duplicate imports, so skip imports with comments when autofixing.
-function hasProblematicComments(node: ImportOrReexport, sourceCode: TSESLint.SourceCode) {
+function hasProblematicComments(
+  node: ImportOrReexport,
+  sourceCode: TSESLint.SourceCode,
+) {
   return (
     hasCommentBefore(node, sourceCode) ||
     hasCommentAfter(node, sourceCode) ||
@@ -693,7 +787,10 @@ function hasProblematicComments(node: ImportOrReexport, sourceCode: TSESLint.Sou
 
 // Checks whether `node` has a comment (that ends) on the previous line or on
 // the same line as `node` (starts).
-function hasCommentBefore(node: ImportOrReexport, sourceCode: TSESLint.SourceCode) {
+function hasCommentBefore(
+  node: ImportOrReexport,
+  sourceCode: TSESLint.SourceCode,
+) {
   return sourceCode
     .getCommentsBefore(node)
     .some(comment => comment.loc.end.line >= node.loc.start.line - 1)
@@ -701,7 +798,10 @@ function hasCommentBefore(node: ImportOrReexport, sourceCode: TSESLint.SourceCod
 
 // Checks whether `node` has a comment (that starts) on the same line as `node`
 // (ends).
-function hasCommentAfter(node: ImportOrReexport, sourceCode: TSESLint.SourceCode) {
+function hasCommentAfter(
+  node: ImportOrReexport,
+  sourceCode: TSESLint.SourceCode,
+) {
   return sourceCode
     .getCommentsAfter(node)
     .some(comment => comment.loc.start.line === node.loc.end.line)
@@ -709,18 +809,30 @@ function hasCommentAfter(node: ImportOrReexport, sourceCode: TSESLint.SourceCode
 
 // Checks whether `node` has any comments _inside,_ except inside the `{...}`
 // part (if any).
-function hasCommentInsideNonSpecifiers(node: ImportOrReexport, sourceCode: TSESLint.SourceCode) {
+function hasCommentInsideNonSpecifiers(
+  node: ImportOrReexport,
+  sourceCode: TSESLint.SourceCode,
+) {
   const tokens = sourceCode.getTokens(node)
-  const openBraceIndex = tokens.findIndex(token => isSpecifierBrace(node, token, '{'))
-  const closeBraceIndex = tokens.findIndex(token => isSpecifierBrace(node, token, '}'))
+  const openBraceIndex = tokens.findIndex(token =>
+    isSpecifierBrace(node, token, '{'),
+  )
+  const closeBraceIndex = tokens.findIndex(token =>
+    isSpecifierBrace(node, token, '}'),
+  )
   // Slice away the first token, since we're no looking for comments _before_
   // `node` (only inside). If there's a `{...}` part, look for comments before
   // the `{`, but not before the `}` (hence the `+1`s).
   const someTokens =
     openBraceIndex !== -1 && closeBraceIndex !== -1
-      ? [...tokens.slice(1, openBraceIndex + 1), ...tokens.slice(closeBraceIndex + 1)]
+      ? [
+          ...tokens.slice(1, openBraceIndex + 1),
+          ...tokens.slice(closeBraceIndex + 1),
+        ]
       : tokens.slice(1)
-  return someTokens.some(token => sourceCode.getCommentsBefore(token).length > 0)
+  return someTokens.some(
+    token => sourceCode.getCommentsBefore(token).length > 0,
+  )
 }
 
 export interface ModuleMap {
@@ -739,7 +851,8 @@ export default createRule<[Options?], MessageId>({
     type: 'problem',
     docs: {
       category: 'Style guide',
-      description: 'Forbid repeated import of the same module in multiple places.',
+      description:
+        'Forbid repeated import of the same module in multiple places.',
     },
     fixable: 'code',
     schema: [
@@ -780,7 +893,8 @@ export default createRule<[Options?], MessageId>({
 
     // Prepare the resolver from options.
     const considerQueryStringOption = context.options[0]?.considerQueryString
-    const defaultResolver = (sourcePath: string) => resolve(sourcePath, context) || sourcePath
+    const defaultResolver = (sourcePath: string) =>
+      resolve(sourcePath, context) || sourcePath
     const resolver = considerQueryStringOption
       ? (sourcePath: string) => {
           const parts = sourcePath.match(/^([^?]*)\?(.*)$/)
@@ -791,7 +905,9 @@ export default createRule<[Options?], MessageId>({
         }
       : defaultResolver
 
-    const whitelist = context.options[0]?.whitelist?.map(group => new Set(group))
+    const whitelist = context.options[0]?.whitelist?.map(
+      group => new Set(group),
+    )
 
     // only specifiers listed in the same group are known to be different modules,
     // and two queries on one entry point only when both are listed with the query
@@ -805,7 +921,9 @@ export default createRule<[Options?], MessageId>({
 
     const isSplitByWhitelist = (specifiers: string[]) =>
       !!whitelist &&
-      specifiers.every((a, i) => specifiers.slice(i + 1).every(b => areDifferentModules(a, b)))
+      specifiers.every((a, i) =>
+        specifiers.slice(i + 1).every(b => areDifferentModules(a, b)),
+      )
 
     // where a specifier first appears in the whitelist, unlisted ones last
     const getWhitelistRank = (specifier: string) => {
@@ -822,19 +940,27 @@ export default createRule<[Options?], MessageId>({
     }
 
     // fix into the specifier the whitelist names, not an unlisted one
-    const listedFirst = <T extends ImportOrReexport>(nodes: T[], specifier: string) =>
+    const listedFirst = <T extends ImportOrReexport>(
+      nodes: T[],
+      specifier: string,
+    ) =>
       getWhitelistRank(specifier) === Infinity
         ? nodes
         : [...nodes].sort(
-            (a, b) => Number(a.source.value !== specifier) - Number(b.source.value !== specifier),
+            (a, b) =>
+              Number(a.source.value !== specifier) -
+              Number(b.source.value !== specifier),
           )
 
     /**
-     * Splits imports that resolve to the same path into the modules the whitelist keeps apart. The
-     * specifiers are placed in whitelist order, each joining the first module it isn't kept apart
-     * from, so the result doesn't depend on the order of the imports in the file.
+     * Splits imports that resolve to the same path into the modules the
+     * whitelist keeps apart. The specifiers are placed in whitelist order, each
+     * joining the first module it isn't kept apart from, so the result doesn't
+     * depend on the order of the imports in the file.
      */
-    const splitWhitelisted = <T extends ImportOrReexport>(imported: Iterable<[string, T[]]>) => {
+    const splitWhitelisted = <T extends ImportOrReexport>(
+      imported: Iterable<[string, T[]]>,
+    ) => {
       if (!whitelist) {
         return imported
       }
@@ -846,7 +972,9 @@ export default createRule<[Options?], MessageId>({
             rank: getWhitelistRank(specifier),
           }))
           .sort((a, b) =>
-            a.rank === b.rank ? a.specifier.localeCompare(b.specifier) : a.rank - b.rank,
+            a.rank === b.rank
+              ? a.specifier.localeCompare(b.specifier)
+              : a.rank - b.rank,
           )
         const modules: string[][] = []
         for (const { specifier } of specifiers) {
@@ -876,8 +1004,12 @@ export default createRule<[Options?], MessageId>({
       return result
     }
 
-    const splitModules = <T extends ImportOrReexport>(imported: Map<string, T[]>) =>
-      splitWhitelisted(splitDeclaredModules(imported, context, isSplitByWhitelist))
+    const splitModules = <T extends ImportOrReexport>(
+      imported: Map<string, T[]>,
+    ) =>
+      splitWhitelisted(
+        splitDeclaredModules(imported, context, isSplitByWhitelist),
+      )
 
     const resolvedPaths = new Map<string, string>()
     const resolveCached = (sourcePath: string) => {
@@ -919,10 +1051,16 @@ export default createRule<[Options?], MessageId>({
       const map = getModuleMap(n)
 
       if (n.importKind === 'type') {
-        if (n.specifiers.length > 0 && n.specifiers[0].type === 'ImportDefaultSpecifier') {
+        if (
+          n.specifiers.length > 0 &&
+          n.specifiers[0].type === 'ImportDefaultSpecifier'
+        ) {
           return map.defaultTypesImported
         }
-        if (n.specifiers.length > 0 && n.specifiers[0].type === 'ImportNamespaceSpecifier') {
+        if (
+          n.specifiers.length > 0 &&
+          n.specifiers[0].type === 'ImportNamespaceSpecifier'
+        ) {
           return map.namespaceTypesImported
         }
 
@@ -933,7 +1071,9 @@ export default createRule<[Options?], MessageId>({
 
       if (
         !preferInline &&
-        n.specifiers.some(spec => 'importKind' in spec && spec.importKind === 'type')
+        n.specifiers.some(
+          spec => 'importKind' in spec && spec.importKind === 'type',
+        )
       ) {
         return map.namedTypesImported
       }
@@ -961,13 +1101,16 @@ export default createRule<[Options?], MessageId>({
           n.specifiers.length === 0 ||
           // Babel's `export v from` and `export v, * as ns from` can't be
           // merged into braces
-          n.specifiers.some(specifier => (specifier.type as string) !== 'ExportSpecifier')
+          n.specifiers.some(
+            specifier => (specifier.type as string) !== 'ExportSpecifier',
+          )
         ) {
           return
         }
         const node = n as Reexport
         const map = getModuleMap(node)
-        const reexported = node.exportKind === 'type' ? map.typeReexported : map.reexported
+        const reexported =
+          node.exportKind === 'type' ? map.typeReexported : map.reexported
         const resolvedPath = resolveCached(node.source.value)
         if (reexported.has(resolvedPath)) {
           reexported.get(resolvedPath)!.push(node)

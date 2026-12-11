@@ -1,6 +1,9 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-/** Traverse a pattern/identifier node, calling 'callback' for each leaf identifier. */
+/**
+ * Traverse a pattern/identifier node, calling 'callback' for each leaf
+ * identifier.
+ */
 export function recursivePatternCapture(
   pattern: TSESTree.Node,
   callback: (node: TSESTree.DestructuringPattern) => void,

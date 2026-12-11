@@ -47,7 +47,10 @@ const dtsRuntimeSiblingResolverSettings = {
       name: 'dts-runtime-sibling',
       interfaceVersion: 3 as const,
       resolve(modulePath: string) {
-        if (modulePath === './dist-import/index' || modulePath === './dist-import/index.js') {
+        if (
+          modulePath === './dist-import/index' ||
+          modulePath === './dist-import/index.js'
+        ) {
           return {
             found: true,
             path: testFilePath('dist-import/index.d.ts'),
@@ -73,7 +76,10 @@ ruleTester.run('extensions', rule, {
       options: ['always'],
     }),
     tValid({
-      code: ['import a from "a"', 'import packageConfig from "./package.json"'].join('\n'),
+      code: [
+        'import a from "a"',
+        'import packageConfig from "./package.json"',
+      ].join('\n'),
       options: [{ json: 'always', js: 'never' }],
     }),
     tValid({
@@ -101,7 +107,9 @@ ruleTester.run('extensions', rule, {
     }),
 
     tValid({
-      code: ['import bar from "./bar.js"', 'import pack from "./package"'].join('\n'),
+      code: ['import bar from "./bar.js"', 'import pack from "./package"'].join(
+        '\n',
+      ),
       options: ['never', { js: 'always', json: 'never' }],
       settings: { 'import-x/resolve': { extensions: ['.js', '.json'] } },
     }),
@@ -161,7 +169,10 @@ ruleTester.run('extensions', rule, {
     // treats it as a package
     tValid({
       code: 'import { a } from "package-self-reference/sub"',
-      options: ['ignorePackages', { pattern: { js: 'always' }, checkSelfReference: true }],
+      options: [
+        'ignorePackages',
+        { pattern: { js: 'always' }, checkSelfReference: true },
+      ],
       filename: testFilePath('./package-self-reference/src/main.js'),
     }),
 
@@ -185,11 +196,15 @@ ruleTester.run('extensions', rule, {
 
     // export (#964)
     tValid({
-      code: ['export { foo } from "./foo.js"', 'let bar; export { bar }'].join('\n'),
+      code: ['export { foo } from "./foo.js"', 'let bar; export { bar }'].join(
+        '\n',
+      ),
       options: ['always'],
     }),
     tValid({
-      code: ['export { foo } from "./foo"', 'let bar; export { bar }'].join('\n'),
+      code: ['export { foo } from "./foo"', 'let bar; export { bar }'].join(
+        '\n',
+      ),
       options: ['never'],
     }),
 
@@ -470,7 +485,10 @@ ruleTester.run('extensions', rule, {
       ],
     }),
     tInvalid({
-      code: ['import a from "a/index.js"', 'import packageConfig from "./package"'].join('\n'),
+      code: [
+        'import a from "a/index.js"',
+        'import packageConfig from "./package"',
+      ].join('\n'),
       options: [{ json: 'always', js: 'never' }],
       settings: { 'import-x/resolve': { extensions: ['.js', '.json'] } },
       errors: [
@@ -487,7 +505,10 @@ ruleTester.run('extensions', rule, {
                 importPath: 'a/index.js',
                 fixedImportPath: 'a',
               },
-              output: ['import a from "a"', 'import packageConfig from "./package"'].join('\n'),
+              output: [
+                'import a from "a"',
+                'import packageConfig from "./package"',
+              ].join('\n'),
             },
             {
               messageId: 'removeUnexpected',
@@ -496,9 +517,10 @@ ruleTester.run('extensions', rule, {
                 importPath: 'a/index.js',
                 fixedImportPath: 'a/index',
               },
-              output: ['import a from "a/index"', 'import packageConfig from "./package"'].join(
-                '\n',
-              ),
+              output: [
+                'import a from "a/index"',
+                'import packageConfig from "./package"',
+              ].join('\n'),
             },
           ],
         },
@@ -594,7 +616,10 @@ ruleTester.run('extensions', rule, {
     }),
     // extension resolve order (#583/#965)
     tInvalid({
-      code: ['import component from "./bar.jsx"', 'import data from "./bar.json"'].join('\n'),
+      code: [
+        'import component from "./bar.jsx"',
+        'import data from "./bar.json"',
+      ].join('\n'),
       options: [{ json: 'always', js: 'never', jsx: 'never' }],
       settings: {
         'import-x/resolve': { extensions: ['.jsx', '.json', '.js'] },
@@ -613,7 +638,10 @@ ruleTester.run('extensions', rule, {
                 importPath: './bar.jsx',
                 fixedImportPath: './bar',
               },
-              output: ['import component from "./bar"', 'import data from "./bar.json"'].join('\n'),
+              output: [
+                'import component from "./bar"',
+                'import data from "./bar.json"',
+              ].join('\n'),
             },
           ],
         },
@@ -696,7 +724,10 @@ ruleTester.run('extensions', rule, {
                 importPath: '.',
                 fixedImportPath: './index.js',
               },
-              output: ['import barjs from "./index.js"', 'import barjs2 from ".."'].join('\n'),
+              output: [
+                'import barjs from "./index.js"',
+                'import barjs2 from ".."',
+              ].join('\n'),
             },
           ],
         },
@@ -713,7 +744,10 @@ ruleTester.run('extensions', rule, {
                 importPath: '..',
                 fixedImportPath: '../index.js',
               },
-              output: ['import barjs from "."', 'import barjs2 from "../index.js"'].join('\n'),
+              output: [
+                'import barjs from "."',
+                'import barjs2 from "../index.js"',
+              ].join('\n'),
             },
           ],
         },
@@ -987,7 +1021,9 @@ ruleTester.run('extensions', rule, {
 
     // export (#964)
     tInvalid({
-      code: ['export { foo } from "./foo"', 'let bar; export { bar }'].join('\n'),
+      code: ['export { foo } from "./foo"', 'let bar; export { bar }'].join(
+        '\n',
+      ),
       options: ['always'],
       errors: [
         {
@@ -999,7 +1035,9 @@ ruleTester.run('extensions', rule, {
       ],
     }),
     tInvalid({
-      code: ['export { foo } from "./foo.js"', 'let bar; export { bar }'].join('\n'),
+      code: ['export { foo } from "./foo.js"', 'let bar; export { bar }'].join(
+        '\n',
+      ),
       options: ['never'],
       errors: [
         {
@@ -1015,7 +1053,10 @@ ruleTester.run('extensions', rule, {
                 importPath: './foo.js',
                 fixedImportPath: './foo',
               },
-              output: ['export { foo } from "./foo"', 'let bar; export { bar }'].join('\n'),
+              output: [
+                'export { foo } from "./foo"',
+                'let bar; export { bar }',
+              ].join('\n'),
             },
           ],
         },
@@ -1073,7 +1114,9 @@ ruleTester.run('extensions', rule, {
       ],
     }),
     tInvalid({
-      code: ['const { foo } = require("./foo.js")', 'export { foo }'].join('\n'),
+      code: ['const { foo } = require("./foo.js")', 'export { foo }'].join(
+        '\n',
+      ),
       options: ['never'],
       errors: [
         {
@@ -1089,7 +1132,10 @@ ruleTester.run('extensions', rule, {
                 importPath: './foo.js',
                 fixedImportPath: './foo',
               },
-              output: ['const { foo } = require("./foo")', 'export { foo }'].join('\n'),
+              output: [
+                'const { foo } = require("./foo")',
+                'export { foo }',
+              ].join('\n'),
             },
           ],
         },
@@ -1220,7 +1266,10 @@ ruleTester.run('extensions', rule, {
       options: ['never'],
       settings: {
         'import-x/resolver': 'webpack',
-        'import-x/external-module-folders': ['node_modules', 'symlinked-module'],
+        'import-x/external-module-folders': [
+          'node_modules',
+          'symlinked-module',
+        ],
       },
       errors: [
         {
@@ -1413,12 +1462,15 @@ ruleTester.run('extensions - pathGroupOverrides', rule, {
                       importPath: './bar',
                       fixedImportPath: './bar.js',
                     },
-                    output: 'import foo from "./foo"; import bar from "./bar.js";',
+                    output:
+                      'import foo from "./foo"; import bar from "./bar.js";',
                   },
                 ],
           },
         ],
-        output: fix ? 'import foo from "./foo"; import bar from "./bar.js";' : null,
+        output: fix
+          ? 'import foo from "./foo"; import bar from "./bar.js";'
+          : null,
       }),
     ),
   ],
@@ -1429,11 +1481,17 @@ describe('TypeScript', () => {
     valid: [
       tValid({
         code: 'import type T from "./typescript-declare";',
-        options: ['always', { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' }],
+        options: [
+          'always',
+          { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' },
+        ],
       }),
       tValid({
         code: 'export type { MyType } from "./typescript-declare";',
-        options: ['always', { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' }],
+        options: [
+          'always',
+          { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' },
+        ],
       }),
     ],
     invalid: [
@@ -1445,7 +1503,10 @@ describe('TypeScript', () => {
             data: { importPath: './typescript-declare' },
           },
         ],
-        options: ['always', { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' }],
+        options: [
+          'always',
+          { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' },
+        ],
       }),
       tInvalid({
         code: 'export { MyType } from "./typescript-declare";',
@@ -1455,7 +1516,10 @@ describe('TypeScript', () => {
             data: { importPath: './typescript-declare' },
           },
         ],
-        options: ['always', { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' }],
+        options: [
+          'always',
+          { ts: 'never', tsx: 'never', js: 'never', jsx: 'never' },
+        ],
       }),
       tInvalid({
         code: 'import type T from "./typescript-declare";',
@@ -1798,7 +1862,8 @@ describe('TypeScript', () => {
                   importPath: './extensions-inference/mts/index',
                   fixedImportPath: './extensions-inference/mts/index.mjs',
                 },
-                output: 'import { foo } from "./extensions-inference/mts/index.mjs";',
+                output:
+                  'import { foo } from "./extensions-inference/mts/index.mjs";',
               },
             ],
           },
@@ -2076,7 +2141,10 @@ describe('TypeScript', () => {
         code: 'import foo from "./typescript-default";',
         filename: testFilePath('./foo.ts'),
         settings: { 'import-x/resolver': { typescript: true } },
-        options: ['always', { pattern: { js: 'always', ts: 'always' }, fix: true }],
+        options: [
+          'always',
+          { pattern: { js: 'always', ts: 'always' }, fix: true },
+        ],
         errors: [
           {
             messageId: 'missing',
@@ -2107,7 +2175,10 @@ describe('TypeScript', () => {
       tInvalid({
         name: 'extensions should not guess between multiple configured extensions that resolve',
         code: 'import thing from "./extensions-inference/ambiguous"',
-        options: ['always', { pattern: { one: 'always', two: 'always' }, fix: true }],
+        options: [
+          'always',
+          { pattern: { one: 'always', two: 'always' }, fix: true },
+        ],
         errors: [
           {
             messageId: 'missing',
@@ -2120,7 +2191,10 @@ describe('TypeScript', () => {
       tInvalid({
         name: 'extensions should report ambiguous required extensions even when the default is never',
         code: 'import thing from "./extensions-inference/ambiguous"',
-        options: ['never', { pattern: { one: 'always', two: 'always' }, fix: true }],
+        options: [
+          'never',
+          { pattern: { one: 'always', two: 'always' }, fix: true },
+        ],
         errors: [
           {
             messageId: 'missing',

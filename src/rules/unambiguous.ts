@@ -8,7 +8,8 @@ export default createRule({
     type: 'suggestion',
     docs: {
       category: 'Module systems',
-      description: 'Forbid potentially ambiguous parse goal (`script` vs. `module`).',
+      description:
+        'Forbid potentially ambiguous parse goal (`script` vs. `module`).',
     },
     schema: [],
     messages: {

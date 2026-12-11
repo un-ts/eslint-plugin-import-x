@@ -177,7 +177,10 @@ With this configuration `import bar from '../main'` in `my-project/lib/a.js` is 
 ```json
 {
   "rules": {
-    "import-x/no-relative-parent-imports": ["error", { "ignorePrivateImports": true }]
+    "import-x/no-relative-parent-imports": [
+      "error",
+      { "ignorePrivateImports": true }
+    ]
   }
 }
 ```

@@ -2,7 +2,11 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import type { AST_NODE_TYPES, TSESLint } from '@typescript-eslint/utils'
 
-import { createRuleTestCaseFunctions, getNonDefaultParsers, parsers } from '../utils.js'
+import {
+  createRuleTestCaseFunctions,
+  getNonDefaultParsers,
+  parsers,
+} from '../utils.js'
 import type { GetRuleModuleMessageIds } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'

@@ -5,7 +5,12 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import type { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, testFilePath, parsers } from '../utils.js'
+import {
+  createRuleTestCaseFunctions,
+  SYNTAX_VALID_CASES,
+  testFilePath,
+  parsers,
+} from '../utils.js'
 import type { RuleRunTests, GetRuleModuleMessageIds } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
@@ -13,7 +18,9 @@ import rule from 'eslint-plugin-import-x/rules/named'
 import { CASE_SENSITIVE_FS } from 'eslint-plugin-import-x/utils'
 
 const _dirname =
-  typeof __dirname === 'undefined' ? path.dirname(fileURLToPath(import.meta.url)) : __dirname
+  typeof __dirname === 'undefined'
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : __dirname
 
 const ruleTester = new TSESLintRuleTester()
 
@@ -281,7 +288,10 @@ ruleTester.run('named', rule, {
     // test multiple
     tInvalid({
       code: 'import { baz, bop } from "./bar"',
-      errors: [createNotFoundError('baz', './bar'), createNotFoundError('bop', './bar')],
+      errors: [
+        createNotFoundError('baz', './bar'),
+        createNotFoundError('bop', './bar'),
+      ],
     }),
 
     tInvalid({
@@ -329,7 +339,12 @@ ruleTester.run('named', rule, {
     tInvalid({
       code: 'import { baz } from "./broken-trampoline"',
       languageOptions: { parser: require(parsers.BABEL) },
-      errors: [createNotFoundDeepError('baz', 'broken-trampoline.js -> named-exports.js')],
+      errors: [
+        createNotFoundDeepError(
+          'baz',
+          'broken-trampoline.js -> named-exports.js',
+        ),
+      ],
     }),
 
     tInvalid({
@@ -408,7 +423,9 @@ ruleTester.run('named', rule, {
 
     tInvalid({
       code: 'import { "somethingElse" as somethingElse } from "./test-module"',
-      errors: [createNotFoundError('somethingElse', './test-module', 'Literal')],
+      errors: [
+        createNotFoundError('somethingElse', './test-module', 'Literal'),
+      ],
       languageOptions: {
         parser: require(parsers.ESPREE),
         parserOptions: { ecmaVersion: 2022 },
@@ -483,7 +500,10 @@ describe('TypeScript', () => {
       code: `import x from './typescript-export-assign-object'`,
       languageOptions: {
         parserOptions: {
-          tsconfigRootDir: path.resolve(_dirname, '../fixtures/typescript-export-assign-object/'),
+          tsconfigRootDir: path.resolve(
+            _dirname,
+            '../fixtures/typescript-export-assign-object/',
+          ),
         },
       },
       settings,
@@ -505,22 +525,32 @@ describe('TypeScript', () => {
       code: `import { NotExported } from './typescript-export-assign-object'`,
       languageOptions: {
         parserOptions: {
-          tsconfigRootDir: path.resolve(_dirname, '../fixtures/typescript-export-assign-object/'),
+          tsconfigRootDir: path.resolve(
+            _dirname,
+            '../fixtures/typescript-export-assign-object/',
+          ),
         },
       },
       settings,
-      errors: [createNotFoundError('NotExported', './typescript-export-assign-object')],
+      errors: [
+        createNotFoundError('NotExported', './typescript-export-assign-object'),
+      ],
     }),
     tInvalid({
       // `export =` syntax creates a default export only
       code: `import { FooBar } from './typescript-export-assign-object'`,
       languageOptions: {
         parserOptions: {
-          tsconfigRootDir: path.resolve(_dirname, '../fixtures/typescript-export-assign-object/'),
+          tsconfigRootDir: path.resolve(
+            _dirname,
+            '../fixtures/typescript-export-assign-object/',
+          ),
         },
       },
       settings,
-      errors: [createNotFoundError('FooBar', './typescript-export-assign-object')],
+      errors: [
+        createNotFoundError('FooBar', './typescript-export-assign-object'),
+      ],
     }),
   ]
 
@@ -606,17 +636,32 @@ describe('TypeScript', () => {
     tInvalid({
       code: `import { baz } from "./typescript-export-assign-qualified-namespace"`,
       settings,
-      errors: [createNotFoundError('baz', './typescript-export-assign-qualified-namespace')],
+      errors: [
+        createNotFoundError(
+          'baz',
+          './typescript-export-assign-qualified-namespace',
+        ),
+      ],
     }),
     tInvalid({
       code: `import { deep } from "./typescript-export-assign-qualified-namespace"`,
       settings,
-      errors: [createNotFoundError('deep', './typescript-export-assign-qualified-namespace')],
+      errors: [
+        createNotFoundError(
+          'deep',
+          './typescript-export-assign-qualified-namespace',
+        ),
+      ],
     }),
     tInvalid({
       code: `import { inModule } from "./typescript-export-assign-qualified-namespace"`,
       settings,
-      errors: [createNotFoundError('inModule', './typescript-export-assign-qualified-namespace')],
+      errors: [
+        createNotFoundError(
+          'inModule',
+          './typescript-export-assign-qualified-namespace',
+        ),
+      ],
     }),
   ]
 

@@ -1,9 +1,11 @@
 /**
- * @file `ModuleInfo` — the module analysis core: rules talk to it and to nothing else for module
- *   analysis. It is lexer-based (plain-JS modules, third-party or project-internal, need no parser;
- *   see `module-lexer.ts`) and falls back to parsing with the configured ESLint parser and walking
- *   the AST itself (see `ast-module.ts`). Queries needed by a single rule are standalone functions
- *   in `module-exports.ts`/`module-doc.ts` instead of members here.
+ * @file `ModuleInfo` — the module analysis core: rules talk to it and to
+ *   nothing else for module analysis. It is lexer-based (plain-JS modules,
+ *   third-party or project-internal, need no parser; see `module-lexer.ts`) and
+ *   falls back to parsing with the configured ESLint parser and walking the AST
+ *   itself (see `ast-module.ts`). Queries needed by a single rule are
+ *   standalone functions in `module-exports.ts`/`module-doc.ts` instead of
+ *   members here.
  */
 
 import fs from 'node:fs'
@@ -31,14 +33,16 @@ import { hasAnyExports, hasExport, lookupExport } from './resolve-exports.js'
 const log = debug('eslint-plugin-import-x:core:module-info')
 
 /**
- * Whether the lexers should be tried on the file: plain JavaScript, whether third-party or
- * project-internal. Everything the lexers cannot faithfully read still reaches the AST route — TS
- * and JSX by extension, Flow and TS-in-JS type imports by detection inside {@link lexModule}, and
- * any lexer error by its `null` return.
+ * Whether the lexers should be tried on the file: plain JavaScript, whether
+ * third-party or project-internal. Everything the lexers cannot faithfully read
+ * still reaches the AST route — TS and JSX by extension, Flow and TS-in-JS type
+ * imports by detection inside {@link lexModule}, and any lexer error by its
+ * `null` return.
  *
- * An alternate parser configured for the extension also opts the file out: the user is declaring
- * that these files are not plain JavaScript (Flow, decorators, `@babel/eslint-parser`'s stage-1
- * export proposals), and the lexers would read them under ordinary ESM rules.
+ * An alternate parser configured for the extension also opts the file out: the
+ * user is declaring that these files are not plain JavaScript (Flow,
+ * decorators, `@babel/eslint-parser`'s stage-1 export proposals), and the
+ * lexers would read them under ordinary ESM rules.
  */
 function isLexableModule(filepath: string, context: ChildContext) {
   return (
@@ -51,14 +55,16 @@ function isLexableModule(filepath: string, context: ChildContext) {
 }
 
 /**
- * Wrap a lexed import declaration so that `imported` — which bindings the statement introduces — is
- * recovered on first access by escalating to the AST route. No lexer reports it, and only
- * `no-unused-modules` reads it, so a run without that rule never pays for the parse.
+ * Wrap a lexed import declaration so that `imported` — which bindings the
+ * statement introduces — is recovered on first access by escalating to the AST
+ * route. No lexer reports it, and only `no-unused-modules` reads it, so a run
+ * without that rule never pays for the parse.
  *
- * The twin's declarations are joined on specifier location, which is exact by construction: the
- * lexer builds `loc` from the specifier offsets _including the quotes_, precisely a string-literal
- * node's own `loc`. Joining on position within the list would not work — `scanDynamicImports` is a
- * pre-pass, so the AST route lists a path's dynamic edges ahead of its static ones.
+ * The twin's declarations are joined on specifier location, which is exact by
+ * construction: the lexer builds `loc` from the specifier offsets _including
+ * the quotes_, precisely a string-literal node's own `loc`. Joining on position
+ * within the list would not work — `scanDynamicImports` is a pre-pass, so the
+ * AST route lists a path's dynamic edges ahead of its static ones.
  */
 function withLazyImported(
   info: ModuleInfo,
@@ -72,7 +78,9 @@ function withLazyImported(
     get imported() {
       if (!escalated) {
         escalated = true
-        imported = info.astAnalysis()?.findImportDeclaration(path, declaration.source.loc)?.imported
+        imported = info
+          .astAnalysis()
+          ?.findImportDeclaration(path, declaration.source.loc)?.imported
       }
       return imported
     },
@@ -80,15 +88,16 @@ function withLazyImported(
 }
 
 /**
- * Per-declaration metadata of an import found in a module. AST-free: only the source literal
- * value/loc and a few flags survive analysis.
+ * Per-declaration metadata of an import found in a module. AST-free: only the
+ * source literal value/loc and a few flags survive analysis.
  */
 export interface ModuleImportDeclaration {
   source: Pick<TSESTree.Literal, 'value' | 'loc'>
   /**
-   * What the declaration imports from the target. Absent when the analysis did not determine
-   * bindings — the lexer route reports module links but not what each statement binds, so consumers
-   * must treat `undefined` as "unknown", never as "imports nothing".
+   * What the declaration imports from the target. Absent when the analysis did
+   * not determine bindings — the lexer route reports module links but not what
+   * each statement binds, so consumers must treat `undefined` as "unknown",
+   * never as "imports nothing".
    */
   imported?: {
     names: ReadonlySet<string>
@@ -102,9 +111,9 @@ export interface ModuleImportDeclaration {
 /** One name exported by a module's own code. */
 export interface ExportMeta {
   /**
-   * Present when the export is a namespace object (`export * as ns from`, or a re-exported
-   * namespace import): lazily resolves the module the namespace refers to. `null` when the target
-   * is unanalyzable.
+   * Present when the export is a namespace object (`export * as ns from`, or a
+   * re-exported namespace import): lazily resolves the module the namespace
+   * refers to. `null` when the target is unanalyzable.
    */
   getNamespace?: () => ModuleInfo | null
   /**
@@ -113,31 +122,32 @@ export interface ExportMeta {
    */
   getDoc?: () => DocCommentBlock | undefined
   /**
-   * The name is only inferred from TS `export =` namespace analysis, not written in an explicit
-   * export statement.
+   * The name is only inferred from TS `export =` namespace analysis, not
+   * written in an explicit export statement.
    */
   inferred?: boolean
   /**
-   * The declaration spaces the exported binding occupies — TypeScript lets a type and a value share
-   * one name. Absent: a value, the only kind plain JavaScript has. Meaningless when {@link alias} is
-   * present.
+   * The declaration spaces the exported binding occupies — TypeScript lets a
+   * type and a value share one name. Absent: a value, the only kind plain
+   * JavaScript has. Meaningless when {@link alias} is present.
    */
   kind?: Exclude<ExportKind, 'value'>
   /**
-   * Exported through a type-only form (`export type { a }`, `export { type a }`), or names a
-   * namespace imported through one (`import type * as ns`).
+   * Exported through a type-only form (`export type { a }`, `export { type a
+   * }`), or names a namespace imported through one (`import type * as ns`).
    */
   typeOnly?: true
   /**
-   * Present when the export names an imported binding (`import { a } from './x'; export { a }`):
-   * where that binding comes from.
+   * Present when the export names an imported binding (`import { a } from
+   * './x'; export { a }`): where that binding comes from.
    */
   alias?: ModuleReexportRecord
 }
 
 /**
- * The declaration spaces a name occupies: `'both'` for classes and enums, `'type'` for type aliases
- * and interfaces. A namespace is a value: TypeScript rejects a namespace name used as a type.
+ * The declaration spaces a name occupies: `'both'` for classes and enums,
+ * `'type'` for type aliases and interfaces. A namespace is a value: TypeScript
+ * rejects a namespace name used as a type.
  */
 export type ExportKind = 'type' | 'value' | 'both'
 
@@ -147,16 +157,17 @@ export interface ModuleReexportRecord {
   /** Lazily analyze the source module; `null` when unanalyzable. */
   resolveTarget: () => ModuleInfo | null
   /**
-   * `export type { a } from`, `export { type a } from`; for an {@link ExportMeta.alias}, `import
-   * type { a }`, `import { type a }`.
+   * `export type { a } from`, `export { type a } from`; for an
+   * {@link ExportMeta.alias}, `import type { a }`, `import { type a }`.
    */
   typeOnly?: true
 }
 
 /**
- * One imported module (keyed by resolved path) and how it is imported. The declarations are plain
- * edge data; `resolve()` is kept separable so graph algorithms can work on paths alone (a future
- * core `ModuleGraph` will build on this without another rule rewrite).
+ * One imported module (keyed by resolved path) and how it is imported. The
+ * declarations are plain edge data; `resolve()` is kept separable so graph
+ * algorithms can work on paths alone (a future core `ModuleGraph` will build on
+ * this without another rule rewrite).
  */
 export interface ModuleInfoImport {
   resolve(): ModuleInfo | null
@@ -165,9 +176,9 @@ export interface ModuleInfoImport {
 
 interface CacheEntry {
   /**
-   * The file mtime the result was derived from, or `null` when the result does not depend on file
-   * content at all (it follows from settings, which are part of the cache key) and therefore never
-   * needs revalidating.
+   * The file mtime the result was derived from, or `null` when the result does
+   * not depend on file content at all (it follows from settings, which are part
+   * of the cache key) and therefore never needs revalidating.
    */
   mtime: number | null
   value: ModuleInfo | null
@@ -176,32 +187,35 @@ interface CacheEntry {
 const moduleInfoCache = new Map<string, CacheEntry>()
 
 /**
- * The module analysis core — what a rule may ask about another module, and the only thing rules
- * talk to.
+ * The module analysis core — what a rule may ask about another module, and the
+ * only thing rules talk to.
  *
- * A `ModuleInfo` is lexer-based: for plain-JS modules (`.js`/`.mjs`/`.cjs`, third-party or
- * project-internal) it extracts its data with `es-module-lexer`/`cjs-module-lexer` and no parser
- * ever runs. Everything else (TS, JSX, Flow, extensions with an alternate parser configured, files
- * the lexers reject or detect as non-plain JS) falls back to the AST route: the file is parsed with
- * the configured ESLint parser and its AST walked once (`ast-module.ts`), producing the same
- * fields. All cross-module links resolve `ModuleInfo → ModuleInfo` by re-entering
- * {@link ModuleInfo.for}.
+ * A `ModuleInfo` is lexer-based: for plain-JS modules (`.js`/`.mjs`/`.cjs`,
+ * third-party or project-internal) it extracts its data with
+ * `es-module-lexer`/`cjs-module-lexer` and no parser ever runs. Everything else
+ * (TS, JSX, Flow, extensions with an alternate parser configured, files the
+ * lexers reject or detect as non-plain JS) falls back to the AST route: the
+ * file is parsed with the configured ESLint parser and its AST walked once
+ * (`ast-module.ts`), producing the same fields. All cross-module links resolve
+ * `ModuleInfo → ModuleInfo` by re-entering {@link ModuleInfo.for}.
  *
- * Contract: accessing a member may trigger computation; results are cached for the lifetime of the
- * instance, and instances are cached per settings-context and invalidated by file mtime — including
- * negative results, so a file that becomes analyzable is picked up.
+ * Contract: accessing a member may trigger computation; results are cached for
+ * the lifetime of the instance, and instances are cached per settings-context
+ * and invalidated by file mtime — including negative results, so a file that
+ * becomes analyzable is picked up.
  *
- * This class carries only the queries shared by several rules. Everything needed by a single rule
- * is a standalone function instead (see `module-exports.ts` and `module-doc.ts`) — each rule
- * declares what it depends on by importing it.
+ * This class carries only the queries shared by several rules. Everything
+ * needed by a single rule is a standalone function instead (see
+ * `module-exports.ts` and `module-doc.ts`) — each rule declares what it depends
+ * on by importing it.
  */
 export class ModuleInfo {
   /**
-   * Resolve `source` (an import specifier appearing in the file being linted) and analyze the
-   * target module.
+   * Resolve `source` (an import specifier appearing in the file being linted)
+   * and analyze the target module.
    *
-   * @returns `null` when the target cannot be resolved, is ignored, or is not unambiguously a
-   *   module.
+   * @returns `null` when the target cannot be resolved, is ignored, or is not
+   *   unambiguously a module.
    */
   static get(source: string, context: RuleContext): ModuleInfo | null {
     const path = resolve(source, context)
@@ -234,10 +248,11 @@ export class ModuleInfo {
     }
 
     /**
-     * Cache a content-derived result — including a negative one, so a file that becomes analyzable
-     * (CommonJS rewritten as ESM, a syntax error fixed) is picked up on its next mtime change
-     * instead of staying unanalyzable for the life of the process. Skipped when the file cannot be
-     * stat'd, since there is nothing to revalidate against.
+     * Cache a content-derived result — including a negative one, so a file that
+     * becomes analyzable (CommonJS rewritten as ESM, a syntax error fixed) is
+     * picked up on its next mtime change instead of staying unanalyzable for
+     * the life of the process. Skipped when the file cannot be stat'd, since
+     * there is nothing to revalidate against.
      */
     const remember = (value: ModuleInfo | null) => {
       const stamp = statMtime()
@@ -247,7 +262,10 @@ export class ModuleInfo {
       return value
     }
 
-    if (!hasValidExtension(filepath, context) || ignore(filepath, context, true)) {
+    if (
+      !hasValidExtension(filepath, context) ||
+      ignore(filepath, context, true)
+    ) {
       // settings-derived, and settings are part of the cache key
       moduleInfoCache.set(cacheKey, { mtime: null, value: null })
       return null
@@ -284,7 +302,10 @@ export class ModuleInfo {
           ModuleInfo.lexedToFacts(filepath, context, lexed),
           false,
         )
-        info.maybeHasDeprecationDoc = hasDeprecationMarker(content, context.settings)
+        info.maybeHasDeprecationDoc = hasDeprecationMarker(
+          content,
+          context.settings,
+        )
         return remember(info)
       }
       // the lexers could not handle the file — fall back to the AST route
@@ -301,9 +322,17 @@ export class ModuleInfo {
     // answer a doc query, so the analysis must not build the doc getters that
     // would pin its AST in this cache — nor ask the parser for the comments
     // and tokens they need. See `needDocs` on `analyzeAstModule`.
-    const maybeHasDeprecationDoc = hasDeprecationMarker(content, context.settings)
+    const maybeHasDeprecationDoc = hasDeprecationMarker(
+      content,
+      context.settings,
+    )
 
-    const facts = analyzeAstModule(filepath, content, context, maybeHasDeprecationDoc)
+    const facts = analyzeAstModule(
+      filepath,
+      content,
+      context,
+      maybeHasDeprecationDoc,
+    )
     if (facts == null) {
       log('ignored path due to ambiguous parse:', filepath)
       return remember(null)
@@ -391,7 +420,12 @@ export class ModuleInfo {
     facts: AstModuleFacts,
     builtFromAst: boolean,
   ): ModuleInfo {
-    const info = new ModuleInfo(filepath, context, facts.format, facts.parseError)
+    const info = new ModuleInfo(
+      filepath,
+      context,
+      facts.format,
+      facts.parseError,
+    )
     info.builtFromAst = builtFromAst
     info.moduleDocGetter = facts.getModuleDoc
     info.defaultExportSourceName = facts.defaultExportSourceName
@@ -420,7 +454,8 @@ export class ModuleInfo {
         ...(own.getDoc && { getDoc: own.getDoc }),
         ...(own.inferred && { inferred: true }),
         ...(targetPath !== undefined && {
-          getNamespace: () => (targetPath == null ? null : info.resolvePath(targetPath)),
+          getNamespace: () =>
+            targetPath == null ? null : info.resolvePath(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
         ...(own.typeOnly && { typeOnly: true }),
@@ -428,7 +463,8 @@ export class ModuleInfo {
           // resolved only when followed: just kind lookups do
           alias: link(
             alias.local,
-            () => relative(alias.specifier, filepath, context.settings, context),
+            () =>
+              relative(alias.specifier, filepath, context.settings, context),
             alias.typeOnly,
           ),
         }),
@@ -440,7 +476,8 @@ export class ModuleInfo {
     if (
       info.ownExports.size > 0 &&
       !info.hasSourceDefaultExport &&
-      (getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ?? false)
+      (getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ??
+        false)
     ) {
       info.ownExports.set('default', {})
     }
@@ -464,7 +501,9 @@ export class ModuleInfo {
         resolve: () => info.resolvePath(p),
         declarations: new Set(
           // the lexer route cannot report bindings; recover them on demand
-          builtFromAst ? declarations : declarations.map(d => withLazyImported(info, p, d)),
+          builtFromAst
+            ? declarations
+            : declarations.map(d => withLazyImported(info, p, d)),
         ),
       })
     }
@@ -523,9 +562,9 @@ export class ModuleInfo {
 
   private constructor(
     /**
-     * Absolute path of the analyzed module, with native path separators — the same convention as
-     * `context.physicalFilename` and the resolvers, so rules can compare and combine paths without
-     * normalization.
+     * Absolute path of the analyzed module, with native path separators — the
+     * same convention as `context.physicalFilename` and the resolvers, so rules
+     * can compare and combine paths without normalization.
      */
     readonly path: string,
     /** @internal The context this analysis was built under. */
@@ -538,8 +577,8 @@ export class ModuleInfo {
      */
     readonly format: 'ambiguous' | 'Module',
     /**
-     * The parse error the analysis died on, as data. The core never reports: rules own
-     * `context.report` (see `utils/report-module-parse-errors.ts`).
+     * The parse error the analysis died on, as data. The core never reports:
+     * rules own `context.report` (see `utils/report-module-parse-errors.ts`).
      */
     readonly parseError: ParseError | undefined,
   ) {}
@@ -551,11 +590,12 @@ export class ModuleInfo {
   }
 
   /**
-   * True if `name` is exported by this module, expanding `export * from` (but default exports must
-   * be explicitly re-exported).
+   * True if `name` is exported by this module, expanding `export * from` (but
+   * default exports must be explicitly re-exported).
    *
-   * Memoized per name: `namespace` asks once per member access and `no-named-as-default` once per
-   * specifier, and each miss walks the whole `export *` graph.
+   * Memoized per name: `namespace` asks once per member access and
+   * `no-named-as-default` once per specifier, and each miss walks the whole
+   * `export *` graph.
    */
   hasExport(name: string): boolean {
     this.hasExportCache ??= new Map()
@@ -570,9 +610,9 @@ export class ModuleInfo {
   /**
    * Look up an exported name, following re-export chains.
    *
-   * @returns Tri-state: the export's {@link ExportMeta} when found, `null` when the export exists
-   *   but resolves into an unanalyzable module, `undefined` when the module does not export
-   *   `name`.
+   * @returns Tri-state: the export's {@link ExportMeta} when found, `null` when
+   *   the export exists but resolves into an unanalyzable module, `undefined`
+   *   when the module does not export `name`.
    */
   getExport(name: string): ExportMeta | null | undefined {
     this.exportInfoCache ??= new Map()
@@ -586,21 +626,23 @@ export class ModuleInfo {
   }
 
   /**
-   * The module's dependencies, keyed by resolved path: direct imports _and_ re-exports (`export *
-   * from`, `export { … } from`, `export * as ns from`). Each entry is plain edge data — the target
-   * module is analyzed only when {@link ModuleInfoImport.resolve} is called.
+   * The module's dependencies, keyed by resolved path: direct imports _and_
+   * re-exports (`export * from`, `export { … } from`, `export * as ns from`).
+   * Each entry is plain edge data — the target module is analyzed only when
+   * {@link ModuleInfoImport.resolve} is called.
    */
   getImports(): ReadonlyMap<string, ModuleInfoImport> {
     return this.imports
   }
 
   /**
-   * The module's export/declaration surface — the shape the barrel heuristic reads
-   * (`isBarrelFileSurface` in `utils/barrel-file.ts`).
+   * The module's export/declaration surface — the shape the barrel heuristic
+   * reads (`isBarrelFileSurface` in `utils/barrel-file.ts`).
    *
-   * The AST route counted it during the walk it already performed, so no file is read or parsed a
-   * second time. A lexer-analyzed module escalates to {@link astAnalysis}, which parses the file
-   * once and memoizes the twin, so repeated queries never re-parse.
+   * The AST route counted it during the walk it already performed, so no file
+   * is read or parsed a second time. A lexer-analyzed module escalates to
+   * {@link astAnalysis}, which parses the file once and memoizes the twin, so
+   * repeated queries never re-parse.
    *
    * @returns `null` when the module could not be parsed.
    */
@@ -665,7 +707,12 @@ export class ModuleInfo {
       // is memoized and shared, so building it docless would silently starve a
       // later doc query on the same module. One twin, with docs iff docs are
       // possible; the marker keeps that rare.
-      facts = analyzeAstModule(this.path, content, this.context, this.maybeHasDeprecationDoc)
+      facts = analyzeAstModule(
+        this.path,
+        content,
+        this.context,
+        this.maybeHasDeprecationDoc,
+      )
     } catch {
       // unreadable file — nothing more to know
     }

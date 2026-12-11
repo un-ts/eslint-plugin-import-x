@@ -190,7 +190,9 @@ ruleTester.run('no-cycle', rule, {
       code: 'import { bar } from "./flow-types"',
       options: [{ includeTypes: true }],
       languageOptions: { parser: require(parsers.BABEL) },
-      errors: [createCycleSourceError('./flow-types-depth-two:3=>./es6/depth-one:1')],
+      errors: [
+        createCycleSourceError('./flow-types-depth-two:3=>./es6/depth-one:1'),
+      ],
     }),
     tInvalid({
       code: 'import { bar } from "./flow-types-some-type-imports"',
@@ -387,7 +389,9 @@ ruleTester.run('no-cycle', rule, {
     tInvalid({
       code: 'import { bar } from "./flow-types-depth-one"',
       languageOptions: { parser: require(parsers.BABEL) },
-      errors: [createCycleSourceError('./flow-types-depth-two:4=>./es6/depth-one:1')],
+      errors: [
+        createCycleSourceError('./flow-types-depth-two:4=>./es6/depth-one:1'),
+      ],
     }),
     tInvalid({
       code: 'import { foo } from "./intermediate-ignore"',

@@ -15,7 +15,8 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description: 'Enforce the maximum number of dependencies a module can have.',
+      description:
+        'Enforce the maximum number of dependencies a module can have.',
     },
     schema: [
       {
@@ -57,7 +58,10 @@ export default createRule<[Options?], MessageId>({
       },
       ...moduleVisitor(
         (source, node) => {
-          if (('importKind' in node && node.importKind !== 'type') || !ignoreTypeImports) {
+          if (
+            ('importKind' in node && node.importKind !== 'type') ||
+            !ignoreTypeImports
+          ) {
             dependencies.add(source.value)
           }
           lastNode = source

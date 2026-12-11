@@ -29,7 +29,10 @@ export default createRule<[], MessageId>({
             continue
           }
 
-          if (im.type === 'ImportSpecifier' && getValue(im.imported) === 'default') {
+          if (
+            im.type === 'ImportSpecifier' &&
+            getValue(im.imported) === 'default'
+          ) {
             context.report({
               node: im.local,
               messageId: 'default',

@@ -198,7 +198,10 @@ function isExternalRootModule(file: string) {
   return slashCount === 0 || (isScoped(file) && slashCount <= 1)
 }
 
-function computeOverrideAction(pathGroupOverrides: PathGroupOverride[], path: string) {
+function computeOverrideAction(
+  pathGroupOverrides: PathGroupOverride[],
+  path: string,
+) {
   for (const { pattern, patternOptions, action } of pathGroupOverrides) {
     if (minimatch(path, pattern, patternOptions || { nocomment: true })) {
       return action
@@ -207,8 +210,8 @@ function computeOverrideAction(pathGroupOverrides: PathGroupOverride[], path: st
 }
 
 /**
- * Appends an extension to an import path, using the directory index form when the path ends with a
- * slash or dot (e.g. `./dir/` → `./dir/index.js`).
+ * Appends an extension to an import path, using the directory index form when
+ * the path ends with a slash or dot (e.g. `./dir/` → `./dir/index.js`).
  *
  * @param importPath - The import path to append the extension to.
  * @param extension - The extension without a leading dot.
@@ -223,9 +226,9 @@ function appendExtension(importPath: string, extension: string) {
 /**
  * Computes the import path a fix should use for a missing extension.
  *
- * `foo` resolving to `foo/index.js` is a directory import, while `foo.js` wins over `foo/index.js`
- * when both exist. For a resolved import, a rewrite is only offered when it resolves back to the
- * original file.
+ * `foo` resolving to `foo/index.js` is a directory import, while `foo.js` wins
+ * over `foo/index.js` when both exist. For a resolved import, a rewrite is only
+ * offered when it resolves back to the original file.
  *
  * @param importPath - The import path as written.
  * @param extension - The missing extension without a leading dot.
@@ -258,18 +261,23 @@ function computeFixedPathname(
   // An exports map can point `pkg/sub` at `dist/index.js`, and a rewrite may
   // resolve elsewhere or not at all. Only offer a rewrite that resolves to the
   // original file.
-  return resolve(appendedPathname, context) === resolvedPath ? appendedPathname : ''
+  return resolve(appendedPathname, context) === resolvedPath
+    ? appendedPathname
+    : ''
 }
 
 /**
- * Whether the resolved file is the import path with another extension, e.g. `./foo.js` resolved to
- * `foo.ts` (a resolver extension alias).
+ * Whether the resolved file is the import path with another extension, e.g.
+ * `./foo.js` resolved to `foo.ts` (a resolver extension alias).
  *
  * @param importPath - The import path as written.
  * @param resolvedPath - The result of resolving the import path.
  * @returns Whether the resolved path is an extension alias of the import path.
  */
-function isExtensionAlias(importPath: string, resolvedPath: string | null | undefined) {
+function isExtensionAlias(
+  importPath: string,
+  resolvedPath: string | null | undefined,
+) {
   if (!resolvedPath) {
     return false
   }
@@ -285,10 +293,11 @@ function isExtensionAlias(importPath: string, resolvedPath: string | null | unde
 }
 
 /**
- * Infers the extension of an unresolved import by probing the extensions the rule explicitly
- * requires.
+ * Infers the extension of an unresolved import by probing the extensions the
+ * rule explicitly requires.
  *
- * @param extension - The extension already derived from the resolved path, used as a fallback.
+ * @param extension - The extension already derived from the resolved path, used
+ *   as a fallback.
  * @param resolvedPath - The result of resolving the import path as-is.
  * @param candidates - The extensions the rule requires, without leading dots.
  * @param importPath - The import path as written, for extension aliases.
@@ -313,11 +322,17 @@ function inferExtension(
     }
     // A resolved import must keep resolving to the same file.
     if (resolvedPath) {
-      return candidateResolved === resolvedPath && hasRuntimeFile(resolvedPath, candidate)
+      return (
+        candidateResolved === resolvedPath &&
+        hasRuntimeFile(resolvedPath, candidate)
+      )
     }
     return (
       path.basename(candidateResolved).endsWith(`.${candidate}`) ||
-      isExtensionAlias(appendExtension(importPath, candidate), candidateResolved)
+      isExtensionAlias(
+        appendExtension(importPath, candidate),
+        candidateResolved,
+      )
     )
   })
   return resolvedCandidates.length > 1
@@ -326,16 +341,20 @@ function inferExtension(
 }
 
 /**
- * Whether a candidate extension has a real file behind it. The TypeScript resolver maps script
- * extensions to a declaration file, so for one only a runtime file next to it counts.
+ * Whether a candidate extension has a real file behind it. The TypeScript
+ * resolver maps script extensions to a declaration file, so for one only a
+ * runtime file next to it counts.
  */
 function hasRuntimeFile(resolvedPath: string, candidate: string) {
-  return !dtsRe.test(resolvedPath) || fs.existsSync(resolvedPath.replace(dtsRe, `.${candidate}`))
+  return (
+    !dtsRe.test(resolvedPath) ||
+    fs.existsSync(resolvedPath.replace(dtsRe, `.${candidate}`))
+  )
 }
 
 /**
- * Whether a missing extension should be reported. An ambiguous extension is always reported, even
- * when the default modifier is `never`.
+ * Whether a missing extension should be reported. An ambiguous extension is
+ * always reported, even when the default modifier is `never`.
  */
 function shouldReportMissing(
   ambiguous: boolean,
@@ -353,7 +372,10 @@ function shouldReportMissing(
  * @returns The updated source string with the replaced import path.
  */
 function replaceImportPath(source: string, importPath: string) {
-  return source.replace(/^(['"])(.+)\1$/, (_, quote: string) => `${quote}${importPath}${quote}`)
+  return source.replace(
+    /^(['"])(.+)\1$/,
+    (_, quote: string) => `${quote}${importPath}${quote}`,
+  )
 }
 
 export default createRule<Options, MessageId>({
@@ -362,7 +384,8 @@ export default createRule<Options, MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description: 'Ensure consistent use of file extension within the import path.',
+      description:
+        'Ensure consistent use of file extension within the import path.',
     },
     fixable: 'code',
     hasSuggestions: true,
@@ -398,8 +421,10 @@ export default createRule<Options, MessageId>({
     messages: {
       missing:
         'Missing file extension for "{{importPath}}", but it cannot be determined automatically. Add the extension manually or configure an import resolver.',
-      missingKnown: 'Missing file extension "{{extension}}" for "{{importPath}}"',
-      unexpected: 'Unexpected use of file extension "{{extension}}" for "{{importPath}}"',
+      missingKnown:
+        'Missing file extension "{{extension}}" for "{{importPath}}"',
+      unexpected:
+        'Unexpected use of file extension "{{extension}}" for "{{importPath}}"',
       addMissing:
         'Add "{{extension}}" file extension from "{{importPath}}" into "{{fixedImportPath}}"',
       removeUnexpected:
@@ -415,7 +440,10 @@ export default createRule<Options, MessageId>({
     }
 
     function isUseOfExtensionRequired(extension: string, isPackage: boolean) {
-      return getModifier(extension) === 'always' && (!props.ignorePackages || !isPackage)
+      return (
+        getModifier(extension) === 'always' &&
+        (!props.ignorePackages || !isPackage)
+      )
     }
 
     function isUseOfExtensionForbidden(extension: string) {
@@ -440,7 +468,10 @@ export default createRule<Options, MessageId>({
     function isResolvableWithoutExtension(file: string) {
       const extension = path.extname(file)
       const fileWithoutExtension = file.slice(0, -extension.length)
-      const resolvedFileWithoutExtension = resolve(fileWithoutExtension, context)
+      const resolvedFileWithoutExtension = resolve(
+        fileWithoutExtension,
+        context,
+      )
       return resolvedFileWithoutExtension === resolve(file, context)
     }
 
@@ -464,11 +495,18 @@ export default createRule<Options, MessageId>({
         }
 
         // don't enforce anything on builtins
-        if (!overrideAction && isBuiltIn(importPathWithQueryString, context.settings)) {
+        if (
+          !overrideAction &&
+          isBuiltIn(importPathWithQueryString, context.settings)
+        ) {
           return
         }
 
-        const { pathname: importPath, query, hash } = parsePath(importPathWithQueryString)
+        const {
+          pathname: importPath,
+          query,
+          hash,
+        } = parsePath(importPathWithQueryString)
 
         // don't enforce in root external packages as they may have names with `.js`.
         // Like `import Decimal from decimal.js`)
@@ -492,7 +530,11 @@ export default createRule<Options, MessageId>({
 
         // determine if this is a module
         const isPackage =
-          isExternalModule(importPath, resolve(importPath, context)!, context) ||
+          isExternalModule(
+            importPath,
+            resolve(importPath, context)!,
+            context,
+          ) ||
           isScoped(importPath) ||
           (props.checkSelfReference && isSelfReference(importPath))
 
@@ -522,10 +564,14 @@ export default createRule<Options, MessageId>({
                   extension,
                   resolvedPath,
                   Object.keys(props.pattern).filter(candidate =>
-                    isUseOfExtensionRequired(candidate, !overrideAction && isPackage),
+                    isUseOfExtensionRequired(
+                      candidate,
+                      !overrideAction && isPackage,
+                    ),
                   ),
                   importPath,
-                  candidate => resolve(appendExtension(importPath, candidate), context),
+                  candidate =>
+                    resolve(appendExtension(importPath, candidate), context),
                 )
           // A resolved target with no extension has no runtime extension to
           // carry when inference found no required candidate with a runtime
@@ -541,7 +587,9 @@ export default createRule<Options, MessageId>({
             !inference.extension &&
             !(
               resolvedToDts &&
-              runtimeExtensions.some(candidate => hasRuntimeFile(resolvedPath, candidate))
+              runtimeExtensions.some(candidate =>
+                hasRuntimeFile(resolvedPath, candidate),
+              )
             )
           ) {
             return
@@ -552,14 +600,28 @@ export default createRule<Options, MessageId>({
             !overrideAction && isPackage,
           )
           const extensionForbidden = isUseOfExtensionForbidden(extension)
-          if (shouldReportMissing(inference.ambiguous, extensionRequired, extensionForbidden)) {
-            const fixedPathname = computeFixedPathname(importPath, extension, resolvedPath, context)
+          if (
+            shouldReportMissing(
+              inference.ambiguous,
+              extensionRequired,
+              extensionForbidden,
+            )
+          ) {
+            const fixedPathname = computeFixedPathname(
+              importPath,
+              extension,
+              resolvedPath,
+              context,
+            )
             const fixedImportPath = fixedPathname
               ? stringifyPath({ pathname: fixedPathname, query, hash })
               : ''
             const fixOrSuggest = {
               fix(fixer: TSESLint.RuleFixer) {
-                return fixer.replaceText(source, replaceImportPath(source.raw, fixedImportPath))
+                return fixer.replaceText(
+                  source,
+                  replaceImportPath(source.raw, fixedImportPath),
+                )
               },
             }
             context.report({
@@ -594,7 +656,9 @@ export default createRule<Options, MessageId>({
         ) {
           const fixedPathname = importPath.slice(0, -(extension.length + 1))
           const isIndex = fixedPathname.endsWith('/index')
-          const indexDirectoryPathname = isIndex ? fixedPathname.slice(0, -6) : fixedPathname
+          const indexDirectoryPathname = isIndex
+            ? fixedPathname.slice(0, -6)
+            : fixedPathname
           const canShortenIndex =
             isIndex && resolve(indexDirectoryPathname, context) === resolvedPath
           const fixedImportPath = stringifyPath({
@@ -604,7 +668,10 @@ export default createRule<Options, MessageId>({
           })
           const fixOrSuggest = {
             fix(fixer: TSESLint.RuleFixer) {
-              return fixer.replaceText(source, replaceImportPath(source.raw, fixedImportPath))
+              return fixer.replaceText(
+                source,
+                replaceImportPath(source.raw, fixedImportPath),
+              )
             },
           }
           const commonSuggestion = {

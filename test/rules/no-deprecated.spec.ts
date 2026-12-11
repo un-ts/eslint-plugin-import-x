@@ -2,7 +2,11 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import type { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, parsers } from '../utils.js'
+import {
+  createRuleTestCaseFunctions,
+  SYNTAX_VALID_CASES,
+  parsers,
+} from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
@@ -94,7 +98,11 @@ ruleTester.run('no-deprecated', rule, {
 
     tInvalid({
       code: "import { MY_TERRIBLE_ACTION } from './deprecated'",
-      errors: [createDeprecatedDescError('Please stop sending/handling this action type.')],
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+        ),
+      ],
     }),
 
     tInvalid({
@@ -118,19 +126,31 @@ ruleTester.run('no-deprecated', rule, {
     tInvalid({
       code: "import { MY_TERRIBLE_ACTION } from './tomdoc-deprecated'",
       settings: { 'import-x/docstyle': ['tomdoc'] },
-      errors: [createDeprecatedDescError('Please stop sending/handling this action type.')],
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+        ),
+      ],
     }),
 
     // ignore redeclares
     tInvalid({
       code: "import { MY_TERRIBLE_ACTION } from './deprecated'; function shadow(MY_TERRIBLE_ACTION) { console.log(MY_TERRIBLE_ACTION); }",
-      errors: [createDeprecatedDescError('Please stop sending/handling this action type.')],
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+        ),
+      ],
     }),
 
     // ignore non-deprecateds
     tInvalid({
       code: "import { MY_TERRIBLE_ACTION, fine } from './deprecated'; console.log(fine)",
-      errors: [createDeprecatedDescError('Please stop sending/handling this action type.')],
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+        ),
+      ],
     }),
 
     // reflag on subsequent usages
@@ -142,7 +162,10 @@ ruleTester.run('no-deprecated', rule, {
           'ImportSpecifier',
         ),
 
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
 
@@ -166,7 +189,10 @@ ruleTester.run('no-deprecated', rule, {
           'ImportSpecifier',
         ),
 
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
 
@@ -179,52 +205,82 @@ ruleTester.run('no-deprecated', rule, {
           'ImportSpecifier',
         ),
 
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
 
     // deprecated full module
     tInvalid({
       code: "import Thing from './deprecated-file'",
-      errors: [createDeprecatedDescError('This module is the worst.', 'ImportDeclaration')],
+      errors: [
+        createDeprecatedDescError(
+          'This module is the worst.',
+          'ImportDeclaration',
+        ),
+      ],
     }),
 
     // module-level docs are JSDoc `@module` blocks whatever the docstyle
     tInvalid({
       code: "import Thing from './deprecated-file'",
       settings: { 'import-x/docstyle': ['tomdoc'] },
-      errors: [createDeprecatedDescError('This module is the worst.', 'ImportDeclaration')],
+      errors: [
+        createDeprecatedDescError(
+          'This module is the worst.',
+          'ImportDeclaration',
+        ),
+      ],
     }),
 
     // don't flag as part of other member expressions
     tInvalid({
       code: "import Thing from './deprecated-file'; console.log(other.Thing)",
-      errors: [createDeprecatedDescError('This module is the worst.', 'ImportDeclaration')],
+      errors: [
+        createDeprecatedDescError(
+          'This module is the worst.',
+          'ImportDeclaration',
+        ),
+      ],
     }),
 
     // namespace following
     tInvalid({
       code: "import * as depd from './deprecated'; console.log(depd.MY_TERRIBLE_ACTION)",
       errors: [
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
     tInvalid({
       code: "import * as deep from './deep-deprecated'; console.log(deep.deepDep.MY_TERRIBLE_ACTION)",
       errors: [
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
     tInvalid({
       code: "import { deepDep } from './deep-deprecated'; console.log(deepDep.MY_TERRIBLE_ACTION)",
       errors: [
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
     tInvalid({
       code: "import { deepDep } from './deep-deprecated'; function x(deepNDep) { console.log(deepDep.MY_TERRIBLE_ACTION) }",
       errors: [
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
     // namespace member access in a decorator is also reported
@@ -232,7 +288,10 @@ ruleTester.run('no-deprecated', rule, {
       code: "import * as depd from './deprecated'; @depd.MY_TERRIBLE_ACTION class X {}",
       languageOptions: { parser: require(parsers.BABEL) },
       errors: [
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
       ],
     }),
   ],
@@ -249,7 +308,10 @@ ruleTester.run('no-deprecated: hoisting', rule, {
     tInvalid({
       code: "console.log(MY_TERRIBLE_ACTION); import { MY_TERRIBLE_ACTION } from './deprecated'",
       errors: [
-        createDeprecatedDescError('Please stop sending/handling this action type.', 'Identifier'),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
         createDeprecatedDescError(
           'Please stop sending/handling this action type.',
           'ImportSpecifier',

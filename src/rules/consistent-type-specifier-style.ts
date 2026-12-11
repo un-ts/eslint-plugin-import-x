@@ -67,7 +67,8 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description: 'Enforce or ban the use of inline type-only markers for named imports.',
+      description:
+        'Enforce or ban the use of inline type-only markers for named imports.',
     },
     fixable: 'code',
     schema: [
@@ -95,9 +96,13 @@ export default createRule<[Options?], MessageId>({
   defaultOptions: [],
   create(context) {
     const { sourceCode } = context
-    const onlyTypeImports = context.options[0] === 'prefer-top-level-if-only-type-imports'
+    const onlyTypeImports =
+      context.options[0] === 'prefer-top-level-if-only-type-imports'
 
-    if (context.options[0] === 'prefer-inline' || context.options[0] === 'inline') {
+    if (
+      context.options[0] === 'prefer-inline' ||
+      context.options[0] === 'inline'
+    ) {
       return {
         ImportDeclaration(node) {
           if (node.importKind === 'value' || node.importKind == null) {
@@ -184,16 +189,32 @@ export default createRule<[Options?], MessageId>({
             specifier.importKind === 'typeof'
           ) {
             typeofSpecifiers.push(specifier)
-          } else if (specifier.importKind === 'value' || specifier.importKind == null) {
+          } else if (
+            specifier.importKind === 'value' ||
+            specifier.importKind == null
+          ) {
             valueSpecifiers.push(specifier)
           }
         }
 
-        const typeImport = getImportText(node, sourceCode, typeSpecifiers, 'type')
-        const typeofImport = getImportText(node, sourceCode, typeofSpecifiers, 'typeof')
+        const typeImport = getImportText(
+          node,
+          sourceCode,
+          typeSpecifiers,
+          'type',
+        )
+        const typeofImport = getImportText(
+          node,
+          sourceCode,
+          typeofSpecifiers,
+          'typeof',
+        )
         const newImports = `${typeImport}\n${typeofImport}`.trim()
 
-        if (typeSpecifiers.length + typeofSpecifiers.length === node.specifiers.length) {
+        if (
+          typeSpecifiers.length + typeofSpecifiers.length ===
+          node.specifiers.length
+        ) {
           // all specifiers have inline specifiers - so we replace the entire import
           const kind = [
             typeSpecifiers.length > 0 ? ('type' as const) : [],
@@ -250,12 +271,20 @@ export default createRule<[Options?], MessageId>({
                   // remove the entire curly block so we don't leave an empty one behind
                   // NOTE - the default specifier *must* be the first specifier always!
                   //        so a comma exists that we also have to clean up or else it's bad syntax
-                  const comma = sourceCode.getTokenAfter(defaultSpecifier, isComma)
+                  const comma = sourceCode.getTokenAfter(
+                    defaultSpecifier,
+                    isComma,
+                  )
                   const closingBrace = sourceCode.getTokenAfter(
                     node.specifiers[node.specifiers.length - 1],
                     token => token.type === 'Punctuator' && token.value === '}',
                   )
-                  fixes.push(fixer.removeRange([comma!.range[0], closingBrace!.range[1]]))
+                  fixes.push(
+                    fixer.removeRange([
+                      comma!.range[0],
+                      closingBrace!.range[1],
+                    ]),
+                  )
                 }
 
                 return [

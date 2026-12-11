@@ -51,9 +51,9 @@ export type ImportType = ImportType_ | 'object' | 'type'
 export type Arrayable<T> = T | readonly T[]
 
 /**
- * An entry of `settings['import-x/parsers-next']`: a parser instance and the file extensions it
- * parses, with or without the leading dot. Entries that list the same extension are tried in order
- * until one parses.
+ * An entry of `settings['import-x/parsers-next']`: a parser instance and the
+ * file extensions it parses, with or without the leading dot. Entries that list
+ * the same extension are tried in order until one parses.
  */
 export interface ParserNext {
   parser: TSESLint.Parser.ParserModule
@@ -84,7 +84,10 @@ export interface ParseError extends Error {
   column: number
 }
 
-export interface CustomESTreeNode<Type extends string> extends Omit<TSESTree.BaseNode, 'type'> {
+export interface CustomESTreeNode<Type extends string> extends Omit<
+  TSESTree.BaseNode,
+  'type'
+> {
   type: Type
 }
 
@@ -106,7 +109,8 @@ export interface PathGroup {
 
 export type ExportAndImportKind = 'value' | 'type'
 
-export type NewLinesOptions = 'always' | 'always-and-inside-groups' | 'ignore' | 'never'
+export type NewLinesOptions =
+  'always' | 'always-and-inside-groups' | 'ignore' | 'never'
 
 export type NamedTypes = 'mixed' | 'types-first' | 'types-last'
 
@@ -127,7 +131,8 @@ export interface AlphabetizeOptions {
 
 export type ImportEntryType = 'import:object' | 'import' | 'require' | 'export'
 
-export type LiteralNodeValue = string | number | bigint | boolean | RegExp | null
+export type LiteralNodeValue =
+  string | number | bigint | boolean | RegExp | null
 
 export interface ImportEntry {
   type: ImportEntryType
@@ -166,15 +171,18 @@ export interface CjsRequire extends NodeJS.Require {
   <T>(id: string): T
 }
 
-export type SetValue<T extends Set<unknown>> = T extends Set<infer U> ? U : never
+export type SetValue<T extends Set<unknown>> =
+  T extends Set<infer U> ? U : never
 
-export interface NormalizedCacheSettings extends NonNullable<ImportSettings['cache']> {
+export interface NormalizedCacheSettings extends NonNullable<
+  ImportSettings['cache']
+> {
   lifetime: number
 }
 
 /**
- * Minimal subset of package.json fields used by this plugin. Defined inline to avoid a runtime
- * dependency solely for type information.
+ * Minimal subset of package.json fields used by this plugin. Defined inline to
+ * avoid a runtime dependency solely for type information.
  */
 export interface PackageJson {
   name?: string
@@ -186,7 +194,8 @@ export interface PackageJson {
   browser?: string | Record<string, string | false>
   /**
    * Only checked for a usable exports map by `no-extraneous-dependencies` and
-   * `no-self-package-import`: `null` disables self-references, like a missing field does.
+   * `no-self-package-import`: `null` disables self-references, like a missing
+   * field does.
    */
   exports?: Record<string, unknown> | string | string[] | null
   imports?: Record<string, unknown>
@@ -194,7 +203,10 @@ export interface PackageJson {
   devDependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
-  /** Array form per npm spec; object form is non-standard but intentionally supported by this rule */
+  /**
+   * Array form per npm spec; object form is non-standard but intentionally
+   * supported by this rule
+   */
   bundleDependencies?: string[] | Record<string, string>
   bundledDependencies?: string[] | Record<string, string>
 }

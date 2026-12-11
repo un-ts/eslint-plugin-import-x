@@ -36,7 +36,10 @@ const _filename = importMetaUrl
 const _dirname = path.dirname(_filename)
 
 export const CASE_SENSITIVE_FS = !fs.existsSync(
-  path.resolve(_dirname, path.basename(_filename).replace(/^resolve\./, 'reSOLVE.')),
+  path.resolve(
+    _dirname,
+    path.basename(_filename).replace(/^resolve\./, 'reSOLVE.'),
+  ),
 )
 
 export const IMPORT_RESOLVE_ERROR_NAME = 'EslintPluginImportResolveError'
@@ -91,7 +94,9 @@ export function fileExistsWithCaseSync(
         result = fileExistsWithCaseSync(dir, cacheSettings, strict, false)
       } else {
         const baseLowerCase = parsedPath.base.toLowerCase()
-        const hasCaseInsensitiveMatch = filenames.some(p => p.toLowerCase() === baseLowerCase)
+        const hasCaseInsensitiveMatch = filenames.some(
+          p => p.toLowerCase() === baseLowerCase,
+        )
 
         const isMissing = !hasCaseInsensitiveMatch
 
@@ -102,7 +107,11 @@ export function fileExistsWithCaseSync(
 
           result =
             index > 0
-              ? fileExistsWithCaseSync(filepath.slice(0, index), cacheSettings, strict)
+              ? fileExistsWithCaseSync(
+                  filepath.slice(0, index),
+                  cacheSettings,
+                  strict,
+                )
               : false
         } else {
           // We tolerate case-insensitive matches if there are no case-insensitive matches.
@@ -145,7 +154,10 @@ function isValidNewResolver(resolver: unknown): resolver is NewResolver {
     return false
   }
 
-  if (typeof resolver.interfaceVersion !== 'number' || resolver.interfaceVersion !== 3) {
+  if (
+    typeof resolver.interfaceVersion !== 'number' ||
+    resolver.interfaceVersion !== 3
+  ) {
     return false
   }
 
@@ -186,9 +198,9 @@ function getCachedNodeResolver(opts: Parameters<typeof createNodeResolver>[0]) {
 /**
  * Clear all memoized `unrs-resolver` instances and their internal FS caches.
  *
- * This is primarily useful in tests where files are created, renamed, or deleted between resolve
- * calls. In production lint runs files don't change mid-run, so the cache is safe to keep for the
- * lifetime of the process.
+ * This is primarily useful in tests where files are created, renamed, or
+ * deleted between resolve calls. In production lint runs files don't change
+ * mid-run, so the cache is safe to keep for the lifetime of the process.
  */
 export function clearCachedNodeResolvers() {
   for (const resolver of cachedNodeResolvers.values()) {
@@ -231,7 +243,9 @@ function legacyNodeResolve(
     ...rest,
   })
 
-  const resolved = setRuleContext(context, () => resolver.resolve(modulePath, sourceFile))
+  const resolved = setRuleContext(context, () =>
+    resolver.resolve(modulePath, sourceFile),
+  )
 
   if (resolved.found) {
     return resolved
@@ -253,7 +267,9 @@ function legacyNodeResolve(
         ...rest,
       })
 
-      const resolved = setRuleContext(context, () => resolver.resolve(modulePath, sourceFile))
+      const resolved = setRuleContext(context, () =>
+        resolver.resolve(modulePath, sourceFile),
+      )
 
       if (resolved.found) {
         return resolved
@@ -261,10 +277,16 @@ function legacyNodeResolve(
     }
   }
 
-  if ([packageJson, packageFilter, pathFilter, packageIterator].some(it => it != null)) {
+  if (
+    [packageJson, packageFilter, pathFilter, packageIterator].some(
+      it => it != null,
+    )
+  ) {
     let legacyNodeResolver: LegacyResolver
     try {
-      legacyNodeResolver = cjsRequire<LegacyResolver>('eslint-import-resolver-node')
+      legacyNodeResolver = cjsRequire<LegacyResolver>(
+        'eslint-import-resolver-node',
+      )
     } catch {
       throw new Error(
         [
@@ -311,7 +333,14 @@ function fullResolve(
     prevSettings = settings
   }
 
-  const cacheKey = sourceDir + '\0' + childContextHashKey + '\0' + memoizedHash + '\0' + modulePath
+  const cacheKey =
+    sourceDir +
+    '\0' +
+    childContextHashKey +
+    '\0' +
+    memoizedHash +
+    '\0' +
+    modulePath
 
   const cacheSettings = ModuleCache.getSettings(settings)
 
@@ -341,7 +370,9 @@ function fullResolve(
         throw err
       }
 
-      const resolved = setRuleContext(context, () => resolver.resolve(modulePath, sourceFile))
+      const resolved = setRuleContext(context, () =>
+        resolver.resolve(modulePath, sourceFile),
+      )
 
       if (!resolved.found) {
         continue
@@ -365,10 +396,12 @@ function fullResolve(
         : [sourceFile, context.physicalFilename]
 
     for (const sourceFile of sourceFiles) {
-      for (const { enable, name, options, resolver } of normalizeConfigResolvers(
-        configResolvers,
-        sourceFile,
-      )) {
+      for (const {
+        enable,
+        name,
+        options,
+        resolver,
+      } of normalizeConfigResolvers(configResolvers, sourceFile)) {
         if (!enable) {
           continue
         }
@@ -436,11 +469,17 @@ const erroredContexts = new Set<RuleContext>()
  *
  * @param modulePath - Module path
  * @param context - ESLint context
- * @returns - The full module filesystem path; null if package is core; undefined if not found
+ * @returns - The full module filesystem path; null if package is core;
+ *   undefined if not found
  */
 export function resolve(modulePath: string, context: RuleContext) {
   try {
-    return relative(modulePath, context.physicalFilename, context.settings, context)
+    return relative(
+      modulePath,
+      context.physicalFilename,
+      context.settings,
+      context,
+    )
   } catch (error_) {
     const error = error_ as Error
     if (!erroredContexts.has(context)) {
@@ -478,7 +517,12 @@ export function importXResolverCompat(
     // name: 'import-x-resolver-compat',
     interfaceVersion: 3,
     resolve(modulePath, sourceFile) {
-      return resolveWithLegacyResolver(resolver, resolverOptions, modulePath, sourceFile)
+      return resolveWithLegacyResolver(
+        resolver,
+        resolverOptions,
+        modulePath,
+        sourceFile,
+      )
     },
   }
 }

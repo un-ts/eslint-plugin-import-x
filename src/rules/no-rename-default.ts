@@ -39,8 +39,9 @@ function stripModuleSuffix(name: string) {
 }
 
 /**
- * Gets the meaningful name of a bare module specifier: the package name for a package root,
- * otherwise the final subpath segment, ignoring an `index` segment or a file extension.
+ * Gets the meaningful name of a bare module specifier: the package name for a
+ * package root, otherwise the final subpath segment, ignoring an `index`
+ * segment or a file extension.
  *
  * @param sourcePath - The module specifier as written.
  * @returns The module name, if the specifier is bare.
@@ -89,7 +90,10 @@ function isModuleName(sourcePath: string, localName: string) {
   }
   // A package without separators can still be camel-cased in the local name:
   // `somepackage` -> `somePackage`.
-  return moduleTokens.length === 1 && moduleName.toLowerCase() === localName.toLowerCase()
+  return (
+    moduleTokens.length === 1 &&
+    moduleName.toLowerCase() === localName.toLowerCase()
+  )
 }
 
 export type Options = ModuleOptions & {
@@ -137,7 +141,11 @@ export default createRule<[Options?], MessageId>({
   },
   defaultOptions: [],
   create(context) {
-    const { commonjs = false, preventRenamingBindings = true, whitelist } = context.options[0] || {}
+    const {
+      commonjs = false,
+      preventRenamingBindings = true,
+      whitelist,
+    } = context.options[0] || {}
     const whitelistSet = whitelist ? new Set(whitelist) : undefined
 
     function getDefaultExportName(moduleInfo: ModuleInfo) {
@@ -172,7 +180,9 @@ export default createRule<[Options?], MessageId>({
       return moduleInfo
     }
 
-    function handleImport(node: TSESTree.ImportDefaultSpecifier | TSESTree.ImportSpecifier) {
+    function handleImport(
+      node: TSESTree.ImportDefaultSpecifier | TSESTree.ImportSpecifier,
+    ) {
       const importTarget = node.parent.source?.value
       if (!importTarget || whitelistSet?.has(importTarget)) {
         return
@@ -193,7 +203,10 @@ export default createRule<[Options?], MessageId>({
       if (node.type === 'ImportDefaultSpecifier') {
         const importName = node.local.name
 
-        if (importName === defaultExportName || isModuleName(importTarget, importName)) {
+        if (
+          importName === defaultExportName ||
+          isModuleName(importTarget, importName)
+        ) {
           return
         }
 
@@ -301,7 +314,10 @@ export default createRule<[Options?], MessageId>({
         return
       }
 
-      if (requireName === defaultExportName || isModuleName(requireTarget, requireName)) {
+      if (
+        requireName === defaultExportName ||
+        isModuleName(requireTarget, requireName)
+      ) {
         return
       }
 
@@ -341,9 +357,15 @@ export default createRule<[Options?], MessageId>({
   },
 })
 
-function findDefaultDestructure(properties: Array<TSESTree.Property | TSESTree.RestElement>) {
+function findDefaultDestructure(
+  properties: Array<TSESTree.Property | TSESTree.RestElement>,
+) {
   const found = properties.find(property => {
-    if ('key' in property && 'name' in property.key && property.key.name === 'default') {
+    if (
+      'key' in property &&
+      'name' in property.key &&
+      property.key.name === 'default'
+    ) {
       return property
     }
   })

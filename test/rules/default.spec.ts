@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url'
 
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 
-import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, parsers } from '../utils.js'
+import {
+  createRuleTestCaseFunctions,
+  SYNTAX_VALID_CASES,
+  parsers,
+} from '../utils.js'
 import type { RuleRunTests } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
@@ -15,7 +19,9 @@ const ruleTester = new TSESLintRuleTester()
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>()
 
 const _dirname =
-  typeof __dirname === 'undefined' ? path.dirname(fileURLToPath(import.meta.url)) : __dirname
+  typeof __dirname === 'undefined'
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : __dirname
 
 ruleTester.run('default', rule, {
   valid: [
@@ -385,7 +391,10 @@ describe('TypeScript', () => {
         },
         languageOptions: {
           parserOptions: {
-            tsconfigRootDir: path.resolve(_dirname, '../fixtures/typescript-extended-config/'),
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-extended-config/',
+            ),
           },
         },
       }),
@@ -457,7 +466,10 @@ describe('TypeScript', () => {
         },
         languageOptions: {
           parserOptions: {
-            tsconfigRootDir: path.resolve(_dirname, '../fixtures/typescript-no-compiler-options/'),
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-no-compiler-options/',
+            ),
           },
         },
         errors: [

@@ -9,18 +9,19 @@ import type { ModuleInfo } from './module-info.js'
 import { lookupExport } from './resolve-exports.js'
 
 /**
- * Doc-comment queries of an analyzed module — needed only by `no-deprecated`. These queries are
- * deprecation-scoped and fast-pathed: a module whose source never mentions a deprecation marker
- * cannot have a deprecated export, so both queries return `undefined` without any parsing (the
- * marker is checked against the raw content at analysis time). Only a module that carries a marker
- * AND declares the queried name escalates to the AST route — re-export chains are walked on
- * already-extracted data.
+ * Doc-comment queries of an analyzed module — needed only by `no-deprecated`.
+ * These queries are deprecation-scoped and fast-pathed: a module whose source
+ * never mentions a deprecation marker cannot have a deprecated export, so both
+ * queries return `undefined` without any parsing (the marker is checked against
+ * the raw content at analysis time). Only a module that carries a marker AND
+ * declares the queried name escalates to the AST route — re-export chains are
+ * walked on already-extracted data.
  */
 
 /**
- * One tag of a doc comment block (e.g. `@deprecated please use x instead`). Declared structurally
- * so consumers do not depend on `comment-parser`; whatever the analysis captures must be assignable
- * to this shape.
+ * One tag of a doc comment block (e.g. `@deprecated please use x instead`).
+ * Declared structurally so consumers do not depend on `comment-parser`;
+ * whatever the analysis captures must be assignable to this shape.
  */
 export interface DocCommentTag {
   tag: string
@@ -34,9 +35,9 @@ export interface DocCommentBlock {
 }
 
 /**
- * The configured docstyles, defaulted. Shared so that the marker fast path and the parser selection
- * can never disagree about which styles are in play — if they did, the fast path would suppress
- * docs the parsers could have read.
+ * The configured docstyles, defaulted. Shared so that the marker fast path and
+ * the parser selection can never disagree about which styles are in play — if
+ * they did, the fast path would suppress docs the parsers could have read.
  */
 function getDocStyles(settings: PluginSettings) {
   return settings['import-x/docstyle'] || DEFAULT_DOC_STYLES
@@ -50,19 +51,25 @@ const DEFAULT_DOC_STYLES = ['jsdoc'] as const
  *   majority of modules. `@deprecated` is checked whatever the docstyle:
  *   module-level docs are always JSDoc `@module` blocks.
  */
-export function hasDeprecationMarker(content: string, settings: PluginSettings): boolean {
+export function hasDeprecationMarker(
+  content: string,
+  settings: PluginSettings,
+): boolean {
   return (
     content.includes('@deprecated') ||
-    (getDocStyles(settings).includes('tomdoc') && content.includes('Deprecated:'))
+    (getDocStyles(settings).includes('tomdoc') &&
+      content.includes('Deprecated:'))
   )
 }
 
 /**
- * The module-level doc comment block (a block comment carrying an `@module` tag).
- * Deprecation-scoped: `undefined` when the module carries no deprecation marker, even if an
- * `@module` block exists.
+ * The module-level doc comment block (a block comment carrying an `@module`
+ * tag). Deprecation-scoped: `undefined` when the module carries no deprecation
+ * marker, even if an `@module` block exists.
  */
-export function getModuleDoc(moduleInfo: ModuleInfo): DocCommentBlock | undefined {
+export function getModuleDoc(
+  moduleInfo: ModuleInfo,
+): DocCommentBlock | undefined {
   if (!moduleInfo.maybeHasDeprecationDoc) {
     return
   }
@@ -70,11 +77,15 @@ export function getModuleDoc(moduleInfo: ModuleInfo): DocCommentBlock | undefine
 }
 
 /**
- * The doc comment block attached to the declaration of exported `name`. Follows re-export chains
- * exactly like `ModuleInfo#getExport` — the doc of a re-exported name is the doc at its declaration
- * site. Deprecation-scoped, like {@link getModuleDoc}.
+ * The doc comment block attached to the declaration of exported `name`. Follows
+ * re-export chains exactly like `ModuleInfo#getExport` — the doc of a
+ * re-exported name is the doc at its declaration site. Deprecation-scoped, like
+ * {@link getModuleDoc}.
  */
-export function getExportDoc(moduleInfo: ModuleInfo, name: string): DocCommentBlock | undefined {
+export function getExportDoc(
+  moduleInfo: ModuleInfo,
+  name: string,
+): DocCommentBlock | undefined {
   const found = lookupExport(moduleInfo, name)
   if (found == null || !found.declaring.maybeHasDeprecationDoc) {
     return
@@ -82,7 +93,9 @@ export function getExportDoc(moduleInfo: ModuleInfo, name: string): DocCommentBl
   return found.declaring.astAnalysis()?.ownExports.get(found.local)?.getDoc?.()
 }
 
-type DocStyleParser = (comments: TSESTree.Comment[]) => DocCommentBlock | undefined
+type DocStyleParser = (
+  comments: TSESTree.Comment[],
+) => DocCommentBlock | undefined
 
 // https://github.com/syavorsky/comment-parser/issues/172
 const fixup = new Set(['deprecated', 'module'])
@@ -100,7 +113,9 @@ export const parseComment = (comment: string): commentParser.Block => {
   return {
     ...doc,
     tags: doc.tags.map(t =>
-      t.name && fixup.has(t.tag) ? { ...t, description: `${t.name} ${t.description}` } : t,
+      t.name && fixup.has(t.tag)
+        ? { ...t, description: `${t.name} ${t.description}` }
+        : t,
     ),
   }
 }
@@ -122,7 +137,9 @@ function captureJsDoc(comments: TSESTree.Comment[]) {
 }
 
 /** Parse TomDoc section from comments */
-function captureTomDoc(comments: TSESTree.Comment[]): DocCommentBlock | undefined {
+function captureTomDoc(
+  comments: TSESTree.Comment[],
+): DocCommentBlock | undefined {
   // collect lines up to first paragraph break
   const lines = []
   for (const comment of comments) {
@@ -132,7 +149,9 @@ function captureTomDoc(comments: TSESTree.Comment[]): DocCommentBlock | undefine
     lines.push(comment.value.trim())
   }
 
-  const statusMatch = lines.join(' ').match(/^(Public|Internal|Deprecated):\s*(.+)/)
+  const statusMatch = lines
+    .join(' ')
+    .match(/^(Public|Internal|Deprecated):\s*(.+)/)
   if (statusMatch) {
     return {
       description: statusMatch[2],
@@ -157,8 +176,8 @@ function selectDocStyleParsers(settings: PluginSettings): DocStyleParser[] {
 }
 
 /**
- * Create a lazy doc-comment getter from the first node that has leading comments (memoized — the
- * comments are parsed at most once).
+ * Create a lazy doc-comment getter from the first node that has leading
+ * comments (memoized — the comments are parsed at most once).
  */
 export function captureDoc(
   getSource: () => TSESLint.SourceCode,

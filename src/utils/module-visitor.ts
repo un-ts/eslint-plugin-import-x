@@ -9,7 +9,10 @@ export type Importer =
   | TSESTree.ImportExpression
   | TSESTree.StringLiteral
 
-export type Visitor = (source: TSESTree.StringLiteral, importer: Importer) => void
+export type Visitor = (
+  source: TSESTree.StringLiteral,
+  importer: Importer,
+) => void
 
 export interface ModuleOptions {
   amd?: boolean
@@ -18,7 +21,10 @@ export interface ModuleOptions {
   ignore?: Array<RegExp | string>
 }
 
-/** Returns an object of node visitors that will call 'visitor' with every discovered module path. */
+/**
+ * Returns an object of node visitors that will call 'visitor' with every
+ * discovered module path.
+ */
 export function moduleVisitor(visitor: Visitor, options?: ModuleOptions) {
   const ignore = options?.ignore
   const amd = !!options?.amd
@@ -28,7 +34,10 @@ export function moduleVisitor(visitor: Visitor, options?: ModuleOptions) {
 
   const ignoreRegExps = ignore == null ? [] : ignore.map(p => new RegExp(p))
 
-  function checkSourceValue(source: TSESTree.StringLiteral | null | undefined, importer: Importer) {
+  function checkSourceValue(
+    source: TSESTree.StringLiteral | null | undefined,
+    importer: Importer,
+  ) {
     if (source == null) {
       return
     }
@@ -45,7 +54,9 @@ export function moduleVisitor(visitor: Visitor, options?: ModuleOptions) {
   // for import-y declarations
   function checkSource(
     node:
-      TSESTree.ImportDeclaration | TSESTree.ExportNamedDeclaration | TSESTree.ExportAllDeclaration,
+      | TSESTree.ImportDeclaration
+      | TSESTree.ExportNamedDeclaration
+      | TSESTree.ExportAllDeclaration,
   ) {
     checkSourceValue(node.source, node)
   }
@@ -189,8 +200,13 @@ export function moduleVisitor(visitor: Visitor, options?: ModuleOptions) {
   return visitors
 }
 
-/** Make an options schema for the module visitor, optionally adding extra fields. */
-export function makeOptionsSchema(additionalProperties?: Record<string, JSONSchema.JSONSchema4>) {
+/**
+ * Make an options schema for the module visitor, optionally adding extra
+ * fields.
+ */
+export function makeOptionsSchema(
+  additionalProperties?: Record<string, JSONSchema.JSONSchema4>,
+) {
   const base: JSONSchema.JSONSchema4 = {
     type: 'object',
     properties: {
@@ -216,5 +232,8 @@ export function makeOptionsSchema(additionalProperties?: Record<string, JSONSche
   return base
 }
 
-/** Json schema object for options parameter. can be used to build rule options schema object. */
+/**
+ * Json schema object for options parameter. can be used to build rule options
+ * schema object.
+ */
 export const optionsSchema = makeOptionsSchema()

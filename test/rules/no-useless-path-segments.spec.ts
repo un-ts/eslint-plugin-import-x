@@ -2,7 +2,10 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 
 import { parsers, createRuleTestCaseFunctions, testFilePath } from '../utils.js'
 
-import { cjsRequire as require, createNodeResolver } from 'eslint-plugin-import-x'
+import {
+  cjsRequire as require,
+  createNodeResolver,
+} from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-useless-path-segments'
 
 const ruleTester = new TSESLintRuleTester()
@@ -21,7 +24,9 @@ const aliasSettings = {
 }
 
 const vueSettings = {
-  'import-x/resolver-next': [createNodeResolver({ extensions: ['.js', '.vue'] })],
+  'import-x/resolver-next': [
+    createNodeResolver({ extensions: ['.js', '.vue'] }),
+  ],
 }
 
 function runResolverTests(resolver: 'node' | 'webpack') {
@@ -207,7 +212,10 @@ function runResolverTests(resolver: 'node' | 'webpack') {
       // CommonJS modules
       tInvalid({
         code: 'require("./../fixtures/malformed.js")',
-        output: ['require("../fixtures/malformed.js")', 'require("./malformed.js")'],
+        output: [
+          'require("../fixtures/malformed.js")',
+          'require("./malformed.js")',
+        ],
         options: [{ commonjs: true }],
         languageOptions: { parser: require(parsers.ESPREE) },
         errors: [
@@ -413,7 +421,10 @@ function runResolverTests(resolver: 'node' | 'webpack') {
       // ES modules
       tInvalid({
         code: 'import "./../fixtures/malformed.js"',
-        output: ['import "../fixtures/malformed.js"', 'import "./malformed.js"'],
+        output: [
+          'import "../fixtures/malformed.js"',
+          'import "./malformed.js"',
+        ],
         languageOptions: { parser: require(parsers.ESPREE) },
         errors: [
           {
@@ -618,7 +629,9 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         output: 'import "./dts-index"',
         options: [{ noUselessIndex: true }],
         settings: {
-          'import-x/resolver-next': [createNodeResolver({ extensions: ['.js', '.d.ts'] })],
+          'import-x/resolver-next': [
+            createNodeResolver({ extensions: ['.js', '.d.ts'] }),
+          ],
         },
         errors: [
           {

@@ -9,7 +9,11 @@ import { testFilePath } from '../utils.js'
 
 import * as parseStubParser_ from './parse-stub-parser.cjs'
 
-import type { ChildContext, PluginSettings, RuleContext } from 'eslint-plugin-import-x'
+import type {
+  ChildContext,
+  PluginSettings,
+  RuleContext,
+} from 'eslint-plugin-import-x'
 import { hasAlternateParser, parse } from 'eslint-plugin-import-x/utils'
 
 const parseStubParser = __importDefault(parseStubParser_).default
@@ -26,7 +30,9 @@ describe('parse(content, { settings, ecmaFeatures })', () => {
   const content = fs.readFileSync(filepath, 'utf8')
 
   it("doesn't support JSX by default", () => {
-    expect(() => parse(filepath, content, { parserPath: 'espree' } as ChildContext)).toThrow()
+    expect(() =>
+      parse(filepath, content, { parserPath: 'espree' } as ChildContext),
+    ).toThrow()
   })
 
   it('infers jsx from ecmaFeatures when using stock parser', () => {
@@ -60,7 +66,8 @@ describe('parse(content, { settings, ecmaFeatures })', () => {
     // custom parser to clone the parserOptions object
     expect(parseSpy.mock.calls[0][1]).not.toBe(parserOptions)
     // custom parser to get ecmaFeatures in parserOptions which is a clone of ecmaFeatures passed in
-    const mockParserOptions = parseSpy.mock.calls[0][1] as TSESLint.ParserOptions
+    const mockParserOptions = parseSpy.mock
+      .calls[0][1] as TSESLint.ParserOptions
     expect(mockParserOptions).toHaveProperty('ecmaFeatures')
     expect(mockParserOptions.ecmaFeatures).toEqual(parserOptions.ecmaFeatures)
     expect(mockParserOptions.ecmaFeatures).not.toBe(parserOptions.ecmaFeatures)
@@ -76,7 +83,8 @@ describe('parse(content, { settings, ecmaFeatures })', () => {
 
   it('passes with custom `parseForESLint` parser', async () => {
     jest.resetModules()
-    const { parse: freshNewParse } = await import('eslint-plugin-import-x/utils')
+    const { parse: freshNewParse } =
+      await import('eslint-plugin-import-x/utils')
     expect(freshNewParse).not.toBe(parse)
 
     const { setParseForESLint, setParse } = __importDefault(
@@ -129,9 +137,12 @@ describe('parse(content, { settings, ecmaFeatures })', () => {
 
   it('takes the alternate parser specified in settings', async () => {
     jest.resetModules()
-    const { parse: freshNewParse } = await import('eslint-plugin-import-x/utils')
+    const { parse: freshNewParse } =
+      await import('eslint-plugin-import-x/utils')
     expect(freshNewParse).not.toBe(parse)
-    const { setParse } = __importDefault(await import('./parse-stub-parser.cjs')).default
+    const { setParse } = __importDefault(
+      await import('./parse-stub-parser.cjs'),
+    ).default
     const parseSpy = jest.fn()
     setParse(parseSpy)
     const parserOptions = { ecmaFeatures: { jsx: true } }
@@ -299,11 +310,14 @@ describe('parse(content, { settings, ecmaFeatures })', () => {
 
   it('prefers parsers specified in the settings over languageOptions.parser', async () => {
     jest.resetModules()
-    const { parse: freshNewParse } = await import('eslint-plugin-import-x/utils')
+    const { parse: freshNewParse } =
+      await import('eslint-plugin-import-x/utils')
     expect(freshNewParse).not.toBe(parse)
     const parseSpy = jest.fn()
 
-    const { setParse } = __importDefault(await import('./parse-stub-parser.cjs')).default
+    const { setParse } = __importDefault(
+      await import('./parse-stub-parser.cjs'),
+    ).default
 
     setParse(parseSpy)
     expect(
@@ -371,7 +385,10 @@ describe('parse(content, { settings, ecmaFeatures })', () => {
   })
 })
 
-const contextWith = (parsersNext: unknown, extra: Record<string, unknown> = {}) =>
+const contextWith = (
+  parsersNext: unknown,
+  extra: Record<string, unknown> = {},
+) =>
   ({
     settings: { 'import-x/parsers-next': parsersNext, ...extra },
     parserPath: null,
@@ -395,7 +412,9 @@ describe('settings["import-x/parsers-next"]', () => {
       parse(
         filepath,
         content,
-        contextWith([{ parser: { parse: parse_ }, extensions: ['.ts', '.js'] }]),
+        contextWith([
+          { parser: { parse: parse_ }, extensions: ['.ts', '.js'] },
+        ]),
       ).ast,
     ).toBe(ast)
     expect(parse_).toHaveBeenCalledTimes(1)
@@ -403,7 +422,11 @@ describe('settings["import-x/parsers-next"]', () => {
 
   it('accepts extensions without a leading dot', () => {
     const parse_ = jest.fn(() => ast)
-    parse(filepath, content, contextWith([{ parser: { parse: parse_ }, extensions: ['js'] }]))
+    parse(
+      filepath,
+      content,
+      contextWith([{ parser: { parse: parse_ }, extensions: ['js'] }]),
+    )
     expect(parse_).toHaveBeenCalledTimes(1)
   })
 
@@ -473,10 +496,16 @@ describe('settings["import-x/parsers-next"]', () => {
 
   it('is reported by hasAlternateParser', () => {
     expect(
-      hasAlternateParser(filepath, contextWith([{ parser: { parse() {} }, extensions: ['js'] }])),
+      hasAlternateParser(
+        filepath,
+        contextWith([{ parser: { parse() {} }, extensions: ['js'] }]),
+      ),
     ).toBe(true)
     expect(
-      hasAlternateParser(filepath, contextWith([{ parser: { parse() {} }, extensions: ['.ts'] }])),
+      hasAlternateParser(
+        filepath,
+        contextWith([{ parser: { parse() {} }, extensions: ['.ts'] }]),
+      ),
     ).toBe(false)
   })
 })

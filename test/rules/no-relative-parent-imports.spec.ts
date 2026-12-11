@@ -66,7 +66,10 @@ afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true })
 })
 
-const resolvingTo = (resolvedPath: string, filename = path.join(linkDir, 'src/index.js')) => ({
+const resolvingTo = (
+  resolvedPath: string,
+  filename = path.join(linkDir, 'src/index.js'),
+) => ({
   filename,
   settings: {
     'import-x/resolver-next': [

@@ -2,7 +2,12 @@ import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import type { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import { createRuleTestCaseFunctions, SYNTAX_VALID_CASES, parsers, testFilePath } from '../utils.js'
+import {
+  createRuleTestCaseFunctions,
+  SYNTAX_VALID_CASES,
+  parsers,
+  testFilePath,
+} from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
@@ -29,15 +34,36 @@ ruleTester.run('no-named-as-default', rule, {
     tValid({
       code: `/** TypeScript */ import klawSync from "klaw-sync";`,
       settings: {
-        'import-x/extensions': ['.ts', '.cts', '.mts', '.tsx', '.js', '.cjs', '.mjs', '.jsx'],
-        'import-x/external-module-folders': ['node_modules', 'node_modules/@types'],
+        'import-x/extensions': [
+          '.ts',
+          '.cts',
+          '.mts',
+          '.tsx',
+          '.js',
+          '.cjs',
+          '.mjs',
+          '.jsx',
+        ],
+        'import-x/external-module-folders': [
+          'node_modules',
+          'node_modules/@types',
+        ],
         'import-x/parsers': {
           '@typescript-eslint/parser': ['.ts', '.cts', '.mts', '.tsx'],
         },
         'import-x/resolver': {
           typescript: true,
           node: {
-            extensions: ['.ts', '.cts', '.mts', '.tsx', '.js', '.cjs', '.mjs', '.jsx'],
+            extensions: [
+              '.ts',
+              '.cts',
+              '.mts',
+              '.tsx',
+              '.js',
+              '.cjs',
+              '.mjs',
+              '.jsx',
+            ],
           },
         },
       },

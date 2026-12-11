@@ -2,7 +2,13 @@ import type { SetValue } from '../types.js'
 
 const NPM = 'npm'
 
-export const NPM_CLIENTS = new Set([NPM, 'yarn', 'pnpm', 'bun', 'deno'] as const)
+export const NPM_CLIENTS = new Set([
+  NPM,
+  'yarn',
+  'pnpm',
+  'bun',
+  'deno',
+] as const)
 
 export type NpmClient = SetValue<typeof NPM_CLIENTS>
 

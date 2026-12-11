@@ -1,4 +1,8 @@
-import { countModuleSurface, createRule, isBarrelFileSurface } from '../utils/index.js'
+import {
+  countModuleSurface,
+  createRule,
+  isBarrelFileSurface,
+} from '../utils/index.js'
 
 export interface Options {
   amountOfExportsToConsiderModuleAsBarrel?: number
@@ -24,7 +28,8 @@ export default createRule<[Options?], MessageId>({
         properties: {
           amountOfExportsToConsiderModuleAsBarrel: {
             type: 'number',
-            description: 'Minimum amount of exports to consider module as barrelfile',
+            description:
+              'Minimum amount of exports to consider module as barrelfile',
             default: defaultOptions.amountOfExportsToConsiderModuleAsBarrel,
           },
         },
@@ -46,7 +51,9 @@ export default createRule<[Options?], MessageId>({
       Program(node) {
         const surface = countModuleSurface(node.body)
 
-        if (isBarrelFileSurface(surface, amountOfExportsToConsiderModuleAsBarrel)) {
+        if (
+          isBarrelFileSurface(surface, amountOfExportsToConsiderModuleAsBarrel)
+        ) {
           context.report({
             node,
             messageId: 'avoidBarrel',

@@ -145,7 +145,11 @@ ruleTester.run('first', rule, {
               if (true) { x() };\
               import { x } from './foo';\
               import { z } from './baz';",
-      errors: [{ messageId: 'order' }, { messageId: 'order' }, { messageId: 'order' }],
+      errors: [
+        { messageId: 'order' },
+        { messageId: 'order' },
+        { messageId: 'order' },
+      ],
       output: [
         "import { y } from './bar';\
               var a = 1;\
@@ -274,7 +278,8 @@ describe('MDX front matter', () => {
         code: "---\ntitle: Example\n---\n\nexport const a = 1\n\nimport path from 'node:path'\n",
         ...mdxConfig,
         errors: [{ messageId: 'order' }],
-        output: "---\ntitle: Example\n---\nimport path from 'node:path'\n\nexport const a = 1\n",
+        output:
+          "---\ntitle: Example\n---\nimport path from 'node:path'\n\nexport const a = 1\n",
       }),
     ],
   })

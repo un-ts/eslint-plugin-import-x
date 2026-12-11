@@ -9,7 +9,9 @@ import {
 } from 'eslint-plugin-import-x/utils'
 
 const resolveTo = (path: string): PluginSettings => ({
-  'import-x/resolver-next': [{ interfaceVersion: 3, resolve: () => ({ found: true, path }) }],
+  'import-x/resolver-next': [
+    { interfaceVersion: 3, resolve: () => ({ found: true, path }) },
+  ],
 })
 
 describe('childContext', () => {
@@ -30,15 +32,15 @@ describe('childContext', () => {
   })
 
   it('gives settings with the same content the same key', () => {
-    expect(makeContextCacheKey(testContext({ 'import-x/ignore': ['foo'] }))).toBe(
+    expect(
       makeContextCacheKey(testContext({ 'import-x/ignore': ['foo'] })),
-    )
+    ).toBe(makeContextCacheKey(testContext({ 'import-x/ignore': ['foo'] })))
   })
 
   it('gives different settings different keys', () => {
-    expect(makeContextCacheKey(testContext({ 'import-x/ignore': ['foo'] }))).not.toBe(
-      makeContextCacheKey(testContext({ 'import-x/ignore': ['bar'] })),
-    )
+    expect(
+      makeContextCacheKey(testContext({ 'import-x/ignore': ['foo'] })),
+    ).not.toBe(makeContextCacheKey(testContext({ 'import-x/ignore': ['bar'] })))
   })
 
   it('keeps settings passed to relative apart in the resolve cache', () => {

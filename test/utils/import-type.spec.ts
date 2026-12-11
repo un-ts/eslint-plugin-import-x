@@ -3,9 +3,19 @@ import { isBuiltin } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 
-import { FIXTURES_PATH, hidePackageJsonFiles, testContext, testFilePath } from '../utils.js'
+import {
+  FIXTURES_PATH,
+  hidePackageJsonFiles,
+  testContext,
+  testFilePath,
+} from '../utils.js'
 
-import { importType, isExternalModule, isScoped, isAbsolute } from 'eslint-plugin-import-x/utils'
+import {
+  importType,
+  isExternalModule,
+  isScoped,
+  isAbsolute,
+} from 'eslint-plugin-import-x/utils'
 
 describe('importType(name) with no package.json above the file', () => {
   const root = path.resolve('/no-package-json-here')
@@ -73,15 +83,21 @@ describe('importType(name)', () => {
     expect(importType('@cycle/core', context)).toBe('external')
     expect(importType('@cycle/dom', context)).toBe('external')
     expect(importType('@some-thing/something', context)).toBe('external')
-    expect(importType('@some-thing/something/some-module', context)).toBe('external')
-    expect(importType('@some-thing/something/some-directory/someModule.js', context)).toBe(
+    expect(importType('@some-thing/something/some-module', context)).toBe(
       'external',
     )
+    expect(
+      importType('@some-thing/something/some-directory/someModule.js', context),
+    ).toBe('external')
   })
 
   it("should return 'external' for external modules that redirect to its parent module using package.json", () => {
-    expect(importType('eslint-import-test-order-redirect/module', context)).toBe('external')
-    expect(importType('@eslint/import-test-order-redirect-scoped/module', context)).toBe('external')
+    expect(
+      importType('eslint-import-test-order-redirect/module', context),
+    ).toBe('external')
+    expect(
+      importType('@eslint/import-test-order-redirect-scoped/module', context),
+    ).toBe('external')
   })
 
   it("should return 'internal' for non-builtins resolved outside of node_modules", () => {
@@ -189,12 +205,16 @@ describe('importType(name)', () => {
     const electronContext = testContext({
       'import-x/core-modules': ['electron'],
     })
-    expect(importType('electron/some/path/to/resource.json', electronContext)).toBe('builtin')
+    expect(
+      importType('electron/some/path/to/resource.json', electronContext),
+    ).toBe('builtin')
 
     const scopedContext = testContext({
       'import-x/core-modules': ['@org/foobar'],
     })
-    expect(importType('@org/foobar/some/path/to/resource.json', scopedContext)).toBe('builtin')
+    expect(
+      importType('@org/foobar/some/path/to/resource.json', scopedContext),
+    ).toBe('builtin')
   })
 
   it("should return 'external' for module from 'node_modules' with default config", () => {
@@ -230,7 +250,9 @@ describe('importType(name)', () => {
       'import-x/resolver': 'node',
       'import-x/external-module-folders': ['node_modules'],
     })
-    expect(importType('@test-scope/some-module', foldersContext)).toBe('external')
+    expect(importType('@test-scope/some-module', foldersContext)).toBe(
+      'external',
+    )
   })
 
   // We're using Webpack resolver here since it resolves all symlinks, which means that
@@ -241,7 +263,9 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['symlinked-module'],
     })
-    expect(importType('@test-scope/some-module', foldersContext)).toBe('external')
+    expect(importType('@test-scope/some-module', foldersContext)).toBe(
+      'external',
+    )
   })
 
   it('returns "internal" for a scoped module from a symlinked directory which incomplete name is contained in "external-module-folders" (webpack resolver)', () => {
@@ -249,13 +273,17 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['symlinked-mod'],
     })
-    expect(importType('@test-scope/some-module', foldersContext_1)).toBe('internal')
+    expect(importType('@test-scope/some-module', foldersContext_1)).toBe(
+      'internal',
+    )
 
     const foldersContext_2 = testContext({
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['linked-module'],
     })
-    expect(importType('@test-scope/some-module', foldersContext_2)).toBe('internal')
+    expect(importType('@test-scope/some-module', foldersContext_2)).toBe(
+      'internal',
+    )
   })
 
   it('returns "external" for a scoped module from a symlinked directory which partial path is contained in "external-module-folders" (webpack resolver)', () => {
@@ -263,13 +291,17 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': [],
     })
-    expect(importType('@test-scope/some-module', originalFoldersContext)).toBe('internal')
+    expect(importType('@test-scope/some-module', originalFoldersContext)).toBe(
+      'internal',
+    )
 
     const foldersContext = testContext({
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['symlinked-module'],
     })
-    expect(importType('@test-scope/some-module', foldersContext)).toBe('external')
+    expect(importType('@test-scope/some-module', foldersContext)).toBe(
+      'external',
+    )
   })
 
   it('returns "internal" for a scoped module from a symlinked directory which partial path w/ incomplete segment is contained in "external-module-folders" (webpack resolver)', () => {
@@ -277,13 +309,17 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['fixtures/symlinked-mod'],
     })
-    expect(importType('@test-scope/some-module', foldersContext_1)).toBe('internal')
+    expect(importType('@test-scope/some-module', foldersContext_1)).toBe(
+      'internal',
+    )
 
     const foldersContext_2 = testContext({
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['ymlinked-module'],
     })
-    expect(importType('@test-scope/some-module', foldersContext_2)).toBe('internal')
+    expect(importType('@test-scope/some-module', foldersContext_2)).toBe(
+      'internal',
+    )
   })
 
   it('returns "external" for a scoped module from a symlinked directory which partial path ending w/ slash is contained in "external-module-folders" (webpack resolver)', () => {
@@ -291,7 +327,9 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['symlinked-module/'],
     })
-    expect(importType('@test-scope/some-module', foldersContext)).toBe('external')
+    expect(importType('@test-scope/some-module', foldersContext)).toBe(
+      'external',
+    )
   })
 
   it('returns "internal" for a scoped module from a symlinked directory when "external-module-folders" contains an absolute path resembling directory‘s relative path (webpack resolver)', () => {
@@ -299,7 +337,9 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': ['/symlinked-module'],
     })
-    expect(importType('@test-scope/some-module', foldersContext)).toBe('internal')
+    expect(importType('@test-scope/some-module', foldersContext)).toBe(
+      'internal',
+    )
   })
 
   it('returns "external" for a scoped module from a symlinked directory which absolute path is contained in "external-module-folders" (webpack resolver)', () => {
@@ -307,21 +347,31 @@ describe('importType(name)', () => {
       'import-x/resolver': 'webpack',
       'import-x/external-module-folders': [testFilePath('symlinked-module')],
     })
-    expect(importType('@test-scope/some-module', foldersContext)).toBe('external')
+    expect(importType('@test-scope/some-module', foldersContext)).toBe(
+      'external',
+    )
   })
 
   it('`isExternalModule` works with windows directory separator', () => {
     const context = testContext()
-    expect(isExternalModule('foo', String.raw`E:\path\to\node_modules\foo`, context)).toBe(true)
     expect(
-      isExternalModule('@foo/bar', String.raw`E:\path\to\node_modules\@foo\bar`, context),
+      isExternalModule('foo', String.raw`E:\path\to\node_modules\foo`, context),
+    ).toBe(true)
+    expect(
+      isExternalModule(
+        '@foo/bar',
+        String.raw`E:\path\to\node_modules\@foo\bar`,
+        context,
+      ),
     ).toBe(true)
     expect(
       isExternalModule(
         'foo',
         String.raw`E:\path\to\node_modules\foo`,
         testContext({
-          'import-x/external-module-folders': [String.raw`E:\path\to\node_modules`],
+          'import-x/external-module-folders': [
+            String.raw`E:\path\to\node_modules`,
+          ],
         }),
       ),
     ).toBe(true)
@@ -329,8 +379,12 @@ describe('importType(name)', () => {
 
   it('`isExternalModule` works with unix directory separator', () => {
     const context = testContext()
-    expect(isExternalModule('foo', '/path/to/node_modules/foo', context)).toBe(true)
-    expect(isExternalModule('@foo/bar', '/path/to/node_modules/@foo/bar', context)).toBe(true)
+    expect(isExternalModule('foo', '/path/to/node_modules/foo', context)).toBe(
+      true,
+    )
+    expect(
+      isExternalModule('@foo/bar', '/path/to/node_modules/@foo/bar', context),
+    ).toBe(true)
     expect(
       isExternalModule(
         'foo',
@@ -351,7 +405,9 @@ describe('importType(name)', () => {
 })
 
 describe('importType with the linted file behind a symlink', () => {
-  const tmpDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'import-type-'))
+  const tmpDir = fs.mkdtempSync(
+    path.join(fs.realpathSync(os.tmpdir()), 'import-type-'),
+  )
   const realDir = path.join(tmpDir, 'real')
   const linkDir = path.join(tmpDir, 'link')
   const shadowDir = path.join(tmpDir, 'shadow')
@@ -374,7 +430,11 @@ describe('importType with the linted file behind a symlink', () => {
     fs.writeFileSync(path.join(realDir, 'package.json'), '{}')
     fs.symlinkSync(realDir, linkDir, 'junction')
     fs.mkdirSync(path.join(shadowDir, 'src'), { recursive: true })
-    fs.symlinkSync(path.join(realDir, 'package.json'), path.join(shadowDir, 'package.json'), 'file')
+    fs.symlinkSync(
+      path.join(realDir, 'package.json'),
+      path.join(shadowDir, 'package.json'),
+      'file',
+    )
   })
 
   afterAll(() => {
@@ -392,7 +452,9 @@ describe('importType with the linted file behind a symlink', () => {
   })
 
   it("should return 'external' for a package in the real node_modules", () => {
-    const context = contextResolvingTo(path.join(realDir, 'node_modules/foo/index.js'))
+    const context = contextResolvingTo(
+      path.join(realDir, 'node_modules/foo/index.js'),
+    )
     expect(importType('foo', context)).toBe('external')
   })
 
@@ -402,7 +464,10 @@ describe('importType with the linted file behind a symlink', () => {
   })
 
   it("should return 'internal' when only package.json is a symlink", () => {
-    const context = contextResolvingTo(path.join(realDir, 'src/foo.js'), shadowDir)
+    const context = contextResolvingTo(
+      path.join(realDir, 'src/foo.js'),
+      shadowDir,
+    )
     expect(importType('@/foo', context)).toBe('internal')
   })
 })

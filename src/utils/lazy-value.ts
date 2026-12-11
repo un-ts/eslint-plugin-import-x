@@ -1,6 +1,7 @@
 /**
- * When a value is expensive to generate, w/ this utility you can delay the computation until the
- * value is needed. And once the value is computed, it will be cached for future calls.
+ * When a value is expensive to generate, w/ this utility you can delay the
+ * computation until the value is needed. And once the value is computed, it
+ * will be cached for future calls.
  */
 export const lazy = <T>(cb: () => T): LazyValue<T> => {
   let isCalled = false
@@ -18,7 +19,11 @@ export const lazy = <T>(cb: () => T): LazyValue<T> => {
 
 export type LazyValue<T> = () => Readonly<T>
 
-export function defineLazyProperty<ObjectType, PropertyNameType extends string, PropertyValueType>(
+export function defineLazyProperty<
+  ObjectType,
+  PropertyNameType extends string,
+  PropertyValueType,
+>(
   object: ObjectType,
   propertyName: PropertyNameType,
   valueGetter: () => PropertyValueType,

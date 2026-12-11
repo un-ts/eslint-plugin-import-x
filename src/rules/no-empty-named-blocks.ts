@@ -10,7 +10,11 @@ function getEmptyBlockRange(tokens: TSESTree.Token[], index: number) {
   const end = nextToken.range[1]
 
   // Remove block tokens and the previous comma
-  if (prevToken.value === ',' || prevToken.value === 'type' || prevToken.value === 'typeof') {
+  if (
+    prevToken.value === ',' ||
+    prevToken.value === 'type' ||
+    prevToken.value === 'typeof'
+  ) {
     start = prevToken.range[0]
   }
 
@@ -53,7 +57,9 @@ export default createRule({
               // only look before the source, an import attributes block
               // (`with {}`) after it is not a named import block
               program.tokens!.filter(
-                x => x.range[0] >= node.range[0] && x.range[1] <= node.source.range[0],
+                x =>
+                  x.range[0] >= node.range[0] &&
+                  x.range[1] <= node.source.range[0],
               ),
             ] as const,
         )
@@ -115,9 +121,15 @@ export default createRule({
 
                         const [start] = getEmptyBlockRange(pTokens, idx)
                         const [, end] = fromToken.range
-                        const range = [start, hasSpaceAfterFrom ? end + 1 : end] as const
+                        const range = [
+                          start,
+                          hasSpaceAfterFrom ? end + 1 : end,
+                        ] as const
 
-                        return fixer.replaceTextRange(range, hasSpaceAfterImport ? '' : ' ')
+                        return fixer.replaceTextRange(
+                          range,
+                          hasSpaceAfterImport ? '' : ' ',
+                        )
                       },
                     },
                   ],

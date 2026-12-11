@@ -26,7 +26,8 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description: 'Enforce a leading comment with the webpackChunkName for dynamic imports.',
+      description:
+        'Enforce a leading comment with the webpackChunkName for dynamic imports.',
     },
     hasSuggestions: true,
     schema: [
@@ -51,11 +52,16 @@ export default createRule<[Options?], MessageId>({
       },
     ],
     messages: {
-      leadingComment: 'dynamic imports require a leading comment with the webpack chunkname',
-      blockComment: 'dynamic imports require a /* foo */ style comment, not a // foo comment',
-      paddedSpaces: 'dynamic imports require a block comment padded with spaces - /* foo */',
-      webpackComment: 'dynamic imports require a "webpack" comment with valid syntax',
-      chunknameFormat: 'dynamic imports require a leading comment in the form /* {{format}} */',
+      leadingComment:
+        'dynamic imports require a leading comment with the webpack chunkname',
+      blockComment:
+        'dynamic imports require a /* foo */ style comment, not a // foo comment',
+      paddedSpaces:
+        'dynamic imports require a block comment padded with spaces - /* foo */',
+      webpackComment:
+        'dynamic imports require a "webpack" comment with valid syntax',
+      chunknameFormat:
+        'dynamic imports require a leading comment in the form /* {{format}} */',
       webpackEagerModeNoChunkName:
         'dynamic imports using eager mode do not need a webpackChunkName',
       webpackRemoveEagerMode: 'Remove webpackMode',
@@ -148,7 +154,10 @@ export default createRule<[Options?], MessageId>({
         if (leftToken) {
           if (leftComments.length > 0) {
             return fixer.removeRange([
-              Math.max(leftToken.range[1], leftComments[leftComments.length - 1].range[1]),
+              Math.max(
+                leftToken.range[1],
+                leftComments[leftComments.length - 1].range[1],
+              ),
               comment.range[1],
             ])
           }
@@ -223,7 +232,8 @@ export default createRule<[Options?], MessageId>({
         if (
           // @ts-expect-error - legacy parser type
           node.callee.type !== 'Import' &&
-          (!('name' in node.callee) || !importFunctions.includes(node.callee.name))
+          (!('name' in node.callee) ||
+            !importFunctions.includes(node.callee.name))
         ) {
           return
         }

@@ -189,14 +189,20 @@ ruleTester.run('group-exports', rule, {
         export const test = true
         export const another = true
       `,
-      errors: [{ messageId: 'ExportNamedDeclaration' }, { messageId: 'ExportNamedDeclaration' }],
+      errors: [
+        { messageId: 'ExportNamedDeclaration' },
+        { messageId: 'ExportNamedDeclaration' },
+      ],
     }),
     tInvalid({
       code: `
         export { method1 } from './module-1'
         export { method2 } from './module-1'
       `,
-      errors: [{ messageId: 'ExportNamedDeclaration' }, { messageId: 'ExportNamedDeclaration' }],
+      errors: [
+        { messageId: 'ExportNamedDeclaration' },
+        { messageId: 'ExportNamedDeclaration' },
+      ],
     }),
     tInvalid({
       code: `
@@ -215,42 +221,60 @@ ruleTester.run('group-exports', rule, {
         module.exports = {}
         module.exports.test = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
         module.exports = { test: true }
         module.exports.another = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
         module.exports.test = true
         module.exports.another = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
         exports.test = true
         module.exports.another = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
         module.exports = () => {}
         module.exports.attached = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
         module.exports = function tInvalid() {}
         module.exports.attached = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
@@ -269,7 +293,10 @@ ruleTester.run('group-exports', rule, {
         module.exports = "non-object"
         module.exports.attached = true
       `,
-      errors: [{ messageId: 'AssignmentExpression' }, { messageId: 'AssignmentExpression' }],
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
     }),
     tInvalid({
       code: `
@@ -297,7 +324,10 @@ ruleTester.run('group-exports', rule, {
         export type { secondType };
         export { first };
       `,
-      errors: [{ messageId: 'ExportNamedDeclaration' }, { messageId: 'ExportNamedDeclaration' }],
+      errors: [
+        { messageId: 'ExportNamedDeclaration' },
+        { messageId: 'ExportNamedDeclaration' },
+      ],
     }),
     tInvalid({
       skip: isESLint10,
@@ -305,7 +335,10 @@ ruleTester.run('group-exports', rule, {
         export type { type1 } from './module-1'
         export type { type2 } from './module-1'
       `,
-      errors: [{ messageId: 'ExportNamedDeclaration' }, { messageId: 'ExportNamedDeclaration' }],
+      errors: [
+        { messageId: 'ExportNamedDeclaration' },
+        { messageId: 'ExportNamedDeclaration' },
+      ],
     }),
   ],
 })

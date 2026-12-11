@@ -13,7 +13,8 @@ import {
 } from '../utils/index.js'
 
 /**
- * Convert a potentially relative path from node utils into a true relative path.
+ * Convert a potentially relative path from node utils into a true relative
+ * path.
  *
  * `../ -> ..`
  *
@@ -54,7 +55,8 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Static analysis',
-      description: 'Forbid unnecessary path segments in import and require statements.',
+      description:
+        'Forbid unnecessary path segments in import and require statements.',
     },
     fixable: 'code',
     schema: [
@@ -68,7 +70,8 @@ export default createRule<[Options?], MessageId>({
       },
     ],
     messages: {
-      useless: 'Useless path segments for "{{importPath}}", should be "{{proposedPath}}"',
+      useless:
+        'Useless path segments for "{{importPath}}", should be "{{proposedPath}}"',
     },
   },
   defaultOptions: [],
@@ -89,7 +92,9 @@ export default createRule<[Options?], MessageId>({
             proposedPath,
           },
           fix: fixer =>
-            proposedPath ? fixer.replaceText(source, JSON.stringify(proposedPath)) : null,
+            proposedPath
+              ? fixer.replaceText(source, JSON.stringify(proposedPath))
+              : null,
         })
       }
 
@@ -103,10 +108,11 @@ export default createRule<[Options?], MessageId>({
       const regexIndexWithOtherExtension = /^[^?#]*\/index\.[^/?#]+$/
 
       /**
-       * Whether `importDir` (e.g. `@/pages`, resolving to `<root>/pages/index.js`) is below its
-       * alias root rather than being the alias root itself. It is when a sibling file of the target
-       * directory resolves through the same prefix (`@/bar.js` -> `<root>/bar.js`), which an alias
-       * root of exactly `app/components` would not allow.
+       * Whether `importDir` (e.g. `@/pages`, resolving to
+       * `<root>/pages/index.js`) is below its alias root rather than being the
+       * alias root itself. It is when a sibling file of the target directory
+       * resolves through the same prefix (`@/bar.js` -> `<root>/bar.js`), which
+       * an alias root of exactly `app/components` would not allow.
        */
       function isBelowAliasRoot(importDir: string, resolvedPath: string) {
         const targetDir = path.dirname(resolvedPath)
@@ -124,7 +130,8 @@ export default createRule<[Options?], MessageId>({
         return entries.some(
           entry =>
             entry.isFile() &&
-            resolve(`${prefix}/${entry.name}`, context) === path.join(outerDir, entry.name),
+            resolve(`${prefix}/${entry.name}`, context) ===
+              path.join(outerDir, entry.name),
         )
       }
 
@@ -159,7 +166,10 @@ export default createRule<[Options?], MessageId>({
             !resolvedPath.includes(`${path.sep}node_modules${path.sep}`) &&
             isBelowAliasRoot(parentDirectory, resolvedPath)
           ) {
-            for (const proposedPath of [parentDirectory, `${parentDirectory}/`]) {
+            for (const proposedPath of [
+              parentDirectory,
+              `${parentDirectory}/`,
+            ]) {
               if (resolve(proposedPath, context) === resolvedPath) {
                 return reportWithProposedPath(proposedPath)
               }
@@ -193,7 +203,11 @@ export default createRule<[Options?], MessageId>({
         return reportWithProposedPath(parentDirectory)
       }
 
-      if (options.noUselessIndex && resolvedPath && regexIndexWithOtherExtension.test(importPath)) {
+      if (
+        options.noUselessIndex &&
+        resolvedPath &&
+        regexIndexWithOtherExtension.test(importPath)
+      ) {
         const parentDirectory = path.posix.dirname(importPath)
         for (const proposedPath of [parentDirectory, `${parentDirectory}/`]) {
           if (resolve(proposedPath, context) === resolvedPath) {
@@ -215,7 +229,8 @@ export default createRule<[Options?], MessageId>({
       const expected = path.relative(currentDir, resolvedPath) // Expected import path
       const expectedSplit = expected.split(path.sep) // Split by / or \ (depending on OS)
       const importPathSplit = importPath.replace(/^\.\//, '').split('/')
-      const countImportPathRelativeParents = countRelativeParents(importPathSplit)
+      const countImportPathRelativeParents =
+        countRelativeParents(importPathSplit)
       const countExpectedRelativeParents = countRelativeParents(expectedSplit)
       const diff = countImportPathRelativeParents - countExpectedRelativeParents
 

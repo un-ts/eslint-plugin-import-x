@@ -3,9 +3,10 @@ import type { TSESTree } from '@typescript-eslint/utils'
 /**
  * Exports and declarations counted over a module's top-level statements.
  *
- * A module that exports more names than it declares is passing through bindings it did not create —
- * the shape of a barrel file. Kept as a plain data pair so `avoid-barrel-files` (which counts the
- * file being linted) and `avoid-importing-barrel-files` (which counts resolved dependencies) cannot
+ * A module that exports more names than it declares is passing through bindings
+ * it did not create — the shape of a barrel file. Kept as a plain data pair so
+ * `avoid-barrel-files` (which counts the file being linted) and
+ * `avoid-importing-barrel-files` (which counts resolved dependencies) cannot
  * drift apart.
  */
 export interface ModuleSurface {
@@ -18,11 +19,12 @@ export interface ModuleSurface {
 /**
  * Whether a binding pattern introduces at least one name.
  *
- * `export const {} = obj`, `export const [,,] = arr` and nested empty patterns such as `export
- * const { a: {} } = obj` bind nothing at all, so they export nothing either — a declarator is only
- * an export once its pattern names something. Counting them as exports would also make the lexer
- * route's entry count a worse bound for the barrel pre-filter: es-module-lexer reports bound names,
- * so a zero-binding declarator is invisible to it.
+ * `export const {} = obj`, `export const [,,] = arr` and nested empty patterns
+ * such as `export const { a: {} } = obj` bind nothing at all, so they export
+ * nothing either — a declarator is only an export once its pattern names
+ * something. Counting them as exports would also make the lexer route's entry
+ * count a worse bound for the barrel pre-filter: es-module-lexer reports bound
+ * names, so a zero-binding declarator is invisible to it.
  */
 function bindsName(node: TSESTree.Node | null): boolean {
   if (node == null) {
@@ -34,7 +36,9 @@ function bindsName(node: TSESTree.Node | null): boolean {
     }
     case 'ObjectPattern': {
       return node.properties.some(property =>
-        property.type === 'RestElement' ? bindsName(property.argument) : bindsName(property.value),
+        property.type === 'RestElement'
+          ? bindsName(property.argument)
+          : bindsName(property.value),
       )
     }
     case 'ArrayPattern': {
@@ -50,16 +54,20 @@ function bindsName(node: TSESTree.Node | null): boolean {
 }
 
 /**
- * Counts a single declaration both as a declaration and as the exports it introduces (`export const
- * a = 1, b = 2` declares and exports two names).
+ * Counts a single declaration both as a declaration and as the exports it
+ * introduces (`export const a = 1, b = 2` declares and exports two names).
  *
- * Takes the closed union an `export` declaration can be. Everything that is not a variable
- * statement or an import-equals alias introduces exactly one exported declaration.
+ * Takes the closed union an `export` declaration can be. Everything that is not
+ * a variable statement or an import-equals alias introduces exactly one
+ * exported declaration.
  */
-function countDeclaration(declaration: TSESTree.NamedExportDeclarations): ModuleSurface {
+function countDeclaration(
+  declaration: TSESTree.NamedExportDeclarations,
+): ModuleSurface {
   if (declaration.type === 'VariableDeclaration') {
     return {
-      exports: declaration.declarations.filter(({ id }) => bindsName(id)).length,
+      exports: declaration.declarations.filter(({ id }) => bindsName(id))
+        .length,
       declarations: declaration.declarations.length,
     }
   }
@@ -96,12 +104,15 @@ function countOwnDeclaration(statement: Statement): number {
 }
 
 /**
- * `export { … }` / `export const …`: the inline declaration, if any, plus every value specifier.
- * `export type { … }` is erased wholesale and mixed `export { type A, B }` keeps only the value
- * specifiers — neither contributes to the runtime module graph. Type declarations still count as
- * declarations, so a module of type exports never looks like a barrel.
+ * `export { … }` / `export const …`: the inline declaration, if any, plus every
+ * value specifier. `export type { … }` is erased wholesale and mixed `export {
+ * type A, B }` keeps only the value specifiers — neither contributes to the
+ * runtime module graph. Type declarations still count as declarations, so a
+ * module of type exports never looks like a barrel.
  */
-function countNamedExport(statement: TSESTree.ExportNamedDeclaration): ModuleSurface {
+function countNamedExport(
+  statement: TSESTree.ExportNamedDeclaration,
+): ModuleSurface {
   const typeOnly = statement.exportKind === 'type'
   let exports = 0
   let declarations = 0
@@ -176,10 +187,13 @@ function countStatement(statement: Statement): ModuleSurface {
 }
 
 /**
- * Counts the exports and own top-level declarations of a parsed module. The AST is whatever the
- * configured parser produced, so TypeScript declarations count too.
+ * Counts the exports and own top-level declarations of a parsed module. The AST
+ * is whatever the configured parser produced, so TypeScript declarations count
+ * too.
  */
-export function countModuleSurface(body: TSESTree.Program['body']): ModuleSurface {
+export function countModuleSurface(
+  body: TSESTree.Program['body'],
+): ModuleSurface {
   let exports = 0
   let declarations = 0
 
@@ -193,6 +207,9 @@ export function countModuleSurface(body: TSESTree.Program['body']): ModuleSurfac
 }
 
 /** Whether a module's surface makes it a barrel file at `amount` exports. */
-export function isBarrelFileSurface(surface: ModuleSurface, amount: number): boolean {
+export function isBarrelFileSurface(
+  surface: ModuleSurface,
+  amount: number,
+): boolean {
   return surface.exports > surface.declarations && surface.exports > amount
 }

@@ -442,14 +442,18 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'blockComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'blockComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: "import('test')",
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'leadingComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'leadingComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -459,7 +463,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -469,7 +475,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -479,7 +487,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -489,7 +499,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -499,7 +511,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -509,7 +523,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'chunknameFormat', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'chunknameFormat', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -519,7 +535,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'chunknameFormat', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'chunknameFormat', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -529,7 +547,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'chunknameFormat', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'chunknameFormat', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -539,7 +559,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'paddedSpaces', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'paddedSpaces', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -549,7 +571,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -559,7 +583,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -569,7 +595,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -580,7 +608,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -590,7 +620,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -615,7 +647,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -625,7 +659,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -635,7 +671,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -645,7 +683,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -655,7 +695,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -665,7 +707,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -675,7 +719,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -685,7 +731,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -695,7 +743,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -705,7 +755,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `import(
@@ -715,7 +767,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       options,
       languageOptions: { parser: babelParser },
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
     },
     {
       code: `dynamicImport(
@@ -724,7 +778,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       )`,
       options: multipleImportFunctionOptions,
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: `definitelyNotStaticImport(
@@ -733,7 +789,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       )`,
       options: multipleImportFunctionOptions,
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: `dynamicImport(
@@ -742,13 +800,17 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       )`,
       options,
       output: null,
-      errors: [{ messageId: 'blockComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'blockComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: "dynamicImport('test')",
       options,
       output: null,
-      errors: [{ messageId: 'leadingComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'leadingComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: `dynamicImport(
@@ -757,7 +819,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       )`,
       options,
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: `dynamicImport(
@@ -766,7 +830,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       )`,
       options,
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: `dynamicImport(
@@ -775,7 +841,9 @@ ruleTester.run('dynamic-import-chunkname', rule, {
       )`,
       options,
       output: null,
-      errors: [{ messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression }],
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.CallExpression },
+      ],
     },
     {
       code: `dynamicImport(

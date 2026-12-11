@@ -1,4 +1,7 @@
-/** Ensures that modules contain exports and/or all modules are consumed within other modules. */
+/**
+ * Ensures that modules contain exports and/or all modules are consumed within
+ * other modules.
+ */
 
 import path from 'node:path'
 
@@ -8,7 +11,9 @@ import type { JSONSchema } from '@typescript-eslint/utils'
 import eslintUnsupportedApi from 'eslint/use-at-your-own-risk'
 import type * as ESLint9UnsupportedApi from 'eslint9/use-at-your-own-risk'
 
-function isESLint9UnsupportedApi(input: unknown): input is typeof ESLint9UnsupportedApi {
+function isESLint9UnsupportedApi(
+  input: unknown,
+): input is typeof ESLint9UnsupportedApi {
   return (
     typeof input === 'object' &&
     input !== null &&
@@ -17,7 +22,12 @@ function isESLint9UnsupportedApi(input: unknown): input is typeof ESLint9Unsuppo
   )
 }
 
-import { getOwnExportNames, getReexports, getStarExportPaths, ModuleInfo } from '../core/index.js'
+import {
+  getOwnExportNames,
+  getReexports,
+  getStarExportPaths,
+  ModuleInfo,
+} from '../core/index.js'
 import type { FileExtension, RuleContext } from '../types.js'
 import {
   recursivePatternCapture,
@@ -31,7 +41,10 @@ import {
 import { listFiles } from '../utils/list-files-with-node-fs.js'
 import type { FileEnumeratorApi } from '../utils/list-files-with-node-fs.js'
 
-function listFilesUsingFileEnumerator(src: string[], extensions: FileExtension[]): string[] {
+function listFilesUsingFileEnumerator(
+  src: string[],
+  extensions: FileExtension[],
+): string[] {
   // ESLint 10 removes `FileEnumerator`
   const unsupportedApi: unknown = eslintUnsupportedApi
   return listFiles(
@@ -56,7 +69,8 @@ const OWN_EXPORT_ALL_KEY = Symbol('own export all')
 
 type ExportKey = string | symbol
 
-const toKey = (name: string): ExportKey => (name === DEFAULT ? DEFAULT_KEY : name)
+const toKey = (name: string): ExportKey =>
+  name === DEFAULT ? DEFAULT_KEY : name
 
 const { AST_NODE_TYPES } = TSESTree
 
@@ -101,10 +115,11 @@ function forEachDeclarationIdentifier(
 /**
  * List of imports per file.
  *
- * Represented by a two-level Map to a Set of identifiers. The upper-level Map keys are the paths to
- * the modules containing the imports, while the lower-level Map keys are the paths to the files
- * which are being imported from. Lastly, the Set of identifiers contains either names being
- * imported or one of the symbol keys listed above (e.g DEFAULT_KEY).
+ * Represented by a two-level Map to a Set of identifiers. The upper-level Map
+ * keys are the paths to the modules containing the imports, while the
+ * lower-level Map keys are the paths to the files which are being imported
+ * from. Lastly, the Set of identifiers contains either names being imported or
+ * one of the symbol keys listed above (e.g DEFAULT_KEY).
  *
  * For example, if we have a file named foo.js containing:
  *
@@ -119,10 +134,12 @@ const importList = new Map<string, Map<string, Set<ExportKey>>>()
 /**
  * List of exports per file.
  *
- * Represented by a two-level Map to an object of metadata. The upper-level Map keys are the paths
- * to the modules containing the exports, while the lower-level Map keys are the specific
- * identifiers or symbol keys being exported. The leaf-level metadata object at the moment only
- * contains a `whereUsed` property, which contains a Set of paths to modules that import the name.
+ * Represented by a two-level Map to an object of metadata. The upper-level Map
+ * keys are the paths to the modules containing the exports, while the
+ * lower-level Map keys are the specific identifiers or symbol keys being
+ * exported. The leaf-level metadata object at the moment only contains a
+ * `whereUsed` property, which contains a Set of paths to modules that import
+ * the name.
  *
  * For example, if we have a file named bar.js containing the following exports:
  *
@@ -146,15 +163,23 @@ const isNodeModule = (path: string) => /([/\\])(node_modules)\1/.test(path)
 /**
  * Read all files matching the patterns in src and ignoreExports
  *
- * Return all files matching src pattern, which are not matching the ignoreExports pattern
+ * Return all files matching src pattern, which are not matching the
+ * ignoreExports pattern
  */
-const resolveFiles = (src: string[], ignoreExports: string[], context: RuleContext) => {
+const resolveFiles = (
+  src: string[],
+  ignoreExports: string[],
+  context: RuleContext,
+) => {
   const extensions = [...getFileExtensions(context.settings)]
 
   const srcFileList = listFilesUsingFileEnumerator(src, extensions)
 
   // prepare list of ignored files
-  for (const filename of listFilesUsingFileEnumerator(ignoreExports, extensions)) {
+  for (const filename of listFilesUsingFileEnumerator(
+    ignoreExports,
+    extensions,
+  )) {
     ignoredFiles.add(filename)
   }
 
@@ -163,8 +188,14 @@ const resolveFiles = (src: string[], ignoreExports: string[], context: RuleConte
   return new Set(srcFileList.filter(filename => !isNodeModule(filename)))
 }
 
-/** Parse all source files and build up 2 maps containing the existing imports and exports */
-const prepareImportsAndExports = (srcFiles: Set<string>, context: RuleContext) => {
+/**
+ * Parse all source files and build up 2 maps containing the existing imports
+ * and exports
+ */
+const prepareImportsAndExports = (
+  srcFiles: Set<string>,
+  context: RuleContext,
+) => {
   const exportAll = new Map<string, Set<string>>()
   for (const file of srcFiles) {
     const exports = new Map<ExportKey, { whereUsed: Set<string> }>()
@@ -191,7 +222,9 @@ const prepareImportsAndExports = (srcFiles: Set<string>, context: RuleContext) =
 
       // `export * as ns from` consumes its source like a namespace import
       for (const key of getOwnExportNames(currentExports)) {
-        const namespacePath = currentExports.getExport(key)?.getNamespace?.()?.path
+        const namespacePath = currentExports
+          .getExport(key)
+          ?.getNamespace?.()?.path
         if (namespacePath) {
           const localImport = imports.get(namespacePath) ?? new Set()
           localImport.add(NAMESPACE_KEY)
@@ -246,8 +279,8 @@ const prepareImportsAndExports = (srcFiles: Set<string>, context: RuleContext) =
 }
 
 /**
- * Traverse through all imports and add the respective path to the whereUsed-list of the
- * corresponding export
+ * Traverse through all imports and add the respective path to the
+ * whereUsed-list of the corresponding export
  */
 const determineUsage = () => {
   for (const [listKey, listValue] of importList.entries()) {
@@ -268,13 +301,17 @@ const determineUsage = () => {
 }
 
 /**
- * Prepare the lists of existing imports and exports - should only be executed once at the start of
- * a new eslint run
+ * Prepare the lists of existing imports and exports - should only be executed
+ * once at the start of a new eslint run
  */
 let srcFiles: Set<string>
 let lastPrepareKey: string
 
-const doPreparation = (src: string[], ignoreExports: string[], context: RuleContext) => {
+const doPreparation = (
+  src: string[],
+  ignoreExports: string[],
+  context: RuleContext,
+) => {
   const prepareKey = JSON.stringify({
     src: src.sort(),
     ignoreExports: (ignoreExports || []).sort(),
@@ -296,7 +333,9 @@ const doPreparation = (src: string[], ignoreExports: string[], context: RuleCont
 }
 
 const newNamespaceImportExists = (specifiers: TSESTree.Node[]) =>
-  specifiers.some(({ type }) => type === AST_NODE_TYPES.ImportNamespaceSpecifier)
+  specifiers.some(
+    ({ type }) => type === AST_NODE_TYPES.ImportNamespaceSpecifier,
+  )
 
 const newDefaultImportExists = (specifiers: TSESTree.Node[]) =>
   specifiers.some(({ type }) => type === AST_NODE_TYPES.ImportDefaultSpecifier)
@@ -316,7 +355,9 @@ const fileIsInPkg = (file: string) => {
     }
   }
 
-  const checkPkgFieldObject = (pkgField: string | Partial<Record<string, string | false>>) => {
+  const checkPkgFieldObject = (
+    pkgField: string | Partial<Record<string, string | false>>,
+  ) => {
     const pkgFieldFiles = Object.values(pkgField).flatMap(value =>
       typeof value === 'boolean' ? [] : path.join(basePath, value!),
     )
@@ -326,7 +367,9 @@ const fileIsInPkg = (file: string) => {
     }
   }
 
-  const checkPkgField = (pkgField: string | Partial<Record<string, string | false>>) => {
+  const checkPkgField = (
+    pkgField: string | Partial<Record<string, string | false>>,
+  ) => {
     if (typeof pkgField === 'string') {
       return checkPkgFieldString(pkgField)
     }
@@ -490,7 +533,11 @@ export default createRule<Options[], MessageId>({
       exportCount.set(NAMESPACE_KEY, namespaceImports)
     }
 
-    const checkUsage = (node: TSESTree.Node, exportedValue: string, isTypeExport: boolean) => {
+    const checkUsage = (
+      node: TSESTree.Node,
+      exportedValue: string,
+      isTypeExport: boolean,
+    ) => {
       if (!unusedExports) {
         return
       }
@@ -533,13 +580,20 @@ export default createRule<Options[], MessageId>({
 
       // special case: export * from
       const exportAll = exports.get(EXPORT_ALL_KEY)
-      if (exportAll !== undefined && exportsKey !== DEFAULT_KEY && exportAll.whereUsed.size > 0) {
+      if (
+        exportAll !== undefined &&
+        exportsKey !== DEFAULT_KEY &&
+        exportAll.whereUsed.size > 0
+      ) {
         return
       }
 
       // special case: namespace import
       const namespaceImports = exports.get(NAMESPACE_KEY)
-      if (namespaceImports !== undefined && namespaceImports.whereUsed.size > 0) {
+      if (
+        namespaceImports !== undefined &&
+        namespaceImports.whereUsed.size > 0
+      ) {
         return
       }
 
@@ -578,7 +632,9 @@ export default createRule<Options[], MessageId>({
 
       // new module has been created during runtime
       // include it in further processing
-      const exports = exportList.get(filename) ?? new Map<ExportKey, { whereUsed: Set<string> }>()
+      const exports =
+        exportList.get(filename) ??
+        new Map<ExportKey, { whereUsed: Set<string> }>()
 
       const newExports = new Map<ExportKey, { whereUsed: Set<string> }>()
       const newExportIdentifiers = new Set<ExportKey>()
@@ -643,7 +699,8 @@ export default createRule<Options[], MessageId>({
         return
       }
 
-      const oldImportPaths = importList.get(filename) ?? new Map<string, Set<ExportKey>>()
+      const oldImportPaths =
+        importList.get(filename) ?? new Map<string, Set<ExportKey>>()
 
       const oldNamespaceImports = new Set<string>()
       const newNamespaceImports = new Set<string>()
@@ -703,8 +760,14 @@ export default createRule<Options[], MessageId>({
         let resolvedPath: string | null | undefined
 
         // support for export { value } from 'module'
-        if (astNode.type === AST_NODE_TYPES.ExportNamedDeclaration && astNode.source) {
-          resolvedPath = resolve(astNode.source.raw.replaceAll(/('|")/g, ''), context)
+        if (
+          astNode.type === AST_NODE_TYPES.ExportNamedDeclaration &&
+          astNode.source
+        ) {
+          resolvedPath = resolve(
+            astNode.source.raw.replaceAll(/('|")/g, ''),
+            context,
+          )
           for (const specifier of astNode.specifiers) {
             const name = getValue(specifier.local)
             if (name === DEFAULT) {
@@ -716,7 +779,10 @@ export default createRule<Options[], MessageId>({
         }
 
         if (astNode.type === AST_NODE_TYPES.ExportAllDeclaration) {
-          resolvedPath = resolve(astNode.source.raw.replaceAll(/('|")/g, ''), context)
+          resolvedPath = resolve(
+            astNode.source.raw.replaceAll(/('|")/g, ''),
+            context,
+          )
           if (astNode.exported) {
             newNamespaceImports.add(resolvedPath!)
           } else {
@@ -725,7 +791,10 @@ export default createRule<Options[], MessageId>({
         }
 
         if (astNode.type === AST_NODE_TYPES.ImportDeclaration) {
-          resolvedPath = resolve(astNode.source.raw.replaceAll(/('|")/g, ''), context)
+          resolvedPath = resolve(
+            astNode.source.raw.replaceAll(/('|")/g, ''),
+            context,
+          )
           if (!resolvedPath) {
             continue
           }

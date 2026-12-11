@@ -90,7 +90,9 @@ ruleTester.run('order', rule, {
         var async = require('async');
         var fs = require('fs');
       `,
-      options: [{ groups: ['index', 'sibling', 'parent', 'external', 'builtin'] }],
+      options: [
+        { groups: ['index', 'sibling', 'parent', 'external', 'builtin'] },
+      ],
     }),
     // Ignore dynamic requires
     tValid({
@@ -302,7 +304,14 @@ ruleTester.run('order', rule, {
         import { add } from './helper';`,
       options: [
         {
-          groups: ['builtin', 'external', 'unknown', 'parent', 'sibling', 'index'],
+          groups: [
+            'builtin',
+            'external',
+            'unknown',
+            'parent',
+            'sibling',
+            'index',
+          ],
         },
       ],
     }),
@@ -316,7 +325,14 @@ ruleTester.run('order', rule, {
         import { add } from './helper';`,
       options: [
         {
-          groups: ['unknown', 'builtin', 'external', 'parent', 'sibling', 'index'],
+          groups: [
+            'unknown',
+            'builtin',
+            'external',
+            'parent',
+            'sibling',
+            'index',
+          ],
         },
       ],
     }),
@@ -339,7 +355,14 @@ ruleTester.run('order', rule, {
       options: [
         {
           'newlines-between': 'always',
-          groups: ['builtin', 'external', 'unknown', 'parent', 'sibling', 'index'],
+          groups: [
+            'builtin',
+            'external',
+            'unknown',
+            'parent',
+            'sibling',
+            'index',
+          ],
         },
       ],
     }),
@@ -465,7 +488,13 @@ ruleTester.run('order', rule, {
           'newlines-between': 'always',
           pathGroupsExcludedImportTypes: [],
           pathGroups: [{ pattern: './make-me-external', group: 'external' }],
-          groups: [['builtin', 'external'], 'internal', 'parent', 'sibling', 'index'],
+          groups: [
+            ['builtin', 'external'],
+            'internal',
+            'parent',
+            'sibling',
+            'index',
+          ],
         },
       ],
     }),
@@ -484,7 +513,10 @@ ruleTester.run('order', rule, {
       ],
       settings: {
         'import-x/resolver': 'webpack',
-        'import-x/external-module-folders': ['node_modules', 'symlinked-module'],
+        'import-x/external-module-folders': [
+          'node_modules',
+          'symlinked-module',
+        ],
       },
     }),
     // Monorepo setup, using Node resolver (doesn't resolve symlinks)
@@ -502,7 +534,10 @@ ruleTester.run('order', rule, {
       ],
       settings: {
         'import-x/resolver': 'node',
-        'import-x/external-module-folders': ['node_modules', 'symlinked-module'],
+        'import-x/external-module-folders': [
+          'node_modules',
+          'symlinked-module',
+        ],
       },
     }),
     // Option: newlines-between: 'always'
@@ -881,7 +916,14 @@ ruleTester.run('order', rule, {
             order: 'asc',
           },
           pathGroups: [{ pattern: '~/*', group: 'internal' }],
-          groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
+          groups: [
+            'builtin',
+            'external',
+            'internal',
+            'parent',
+            'sibling',
+            'index',
+          ],
           'newlines-between': 'always',
         },
       ],
@@ -903,7 +945,14 @@ ruleTester.run('order', rule, {
             order: 'asc',
           },
           pathGroups: [{ pattern: 'Internal/**/*', group: 'internal' }],
-          groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
+          groups: [
+            'builtin',
+            'external',
+            'internal',
+            'parent',
+            'sibling',
+            'index',
+          ],
           'newlines-between': 'always',
           pathGroupsExcludedImportTypes: [],
         },
@@ -998,7 +1047,15 @@ ruleTester.run('order', rule, {
       `,
       options: [
         {
-          groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index', 'unknown'],
+          groups: [
+            'builtin',
+            'external',
+            'internal',
+            'parent',
+            'sibling',
+            'index',
+            'unknown',
+          ],
           'newlines-between': 'always',
         },
       ],
@@ -1354,7 +1411,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -1372,7 +1431,9 @@ ruleTester.run('order', rule, {
         // @ts-ignore
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -1386,7 +1447,9 @@ ruleTester.run('order', rule, {
         // @ts-expect-error missing declarations
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -1399,7 +1462,9 @@ ruleTester.run('order', rule, {
         // oxlint-disable-next-line no-restricted-imports
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -1415,7 +1480,9 @@ ruleTester.run('order', rule, {
         // biome-ignore lint/style/noDefaultExport: reason
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // file-wide suppressions such as biome-ignore-all stay at the top of the file
     tInvalid({
@@ -1429,7 +1496,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // the comments that start the file stay above every import
     tInvalid({
@@ -1443,7 +1512,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -1456,7 +1527,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -1473,7 +1546,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // a file-top pragma stays when the import below it is moved
     tInvalid({
@@ -1487,7 +1562,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // pragma stays when preceded only by other comments (license header)
     tInvalid({
@@ -1503,7 +1580,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // uppercase pragma variant is also recognized as file-level
     tInvalid({
@@ -1517,7 +1596,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // pragma with explanatory text is still file-level (TypeScript allows it)
     tInvalid({
@@ -1531,7 +1612,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // triple-slash pragma is file-level too
     tInvalid({
@@ -1545,7 +1628,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // a pragma with a colon-separated explanation stays at the top
     tInvalid({
@@ -1559,7 +1644,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // a pragma after code is not moved to the top, where it would take effect
     tInvalid({
@@ -1573,7 +1660,9 @@ ruleTester.run('order', rule, {
         import async from 'async';
         // @ts-nocheck
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // any comment block directly above an import moves with it
     tInvalid({
@@ -1589,7 +1678,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // a comment separated by a blank line stays put
     tInvalid({
@@ -1605,7 +1696,9 @@ ruleTester.run('order', rule, {
         // section
 
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // a comment ending another line stays with that line
     tInvalid({
@@ -1623,7 +1716,9 @@ ruleTester.run('order', rule, {
         import async from 'async';
         import a from 'a';
       `,
-      errors: [createOrderError(['`async` import', 'after', 'import of `path`'])],
+      errors: [
+        createOrderError(['`async` import', 'after', 'import of `path`']),
+      ],
     }),
     // builtin before external module (require)
     tInvalid({
@@ -1635,7 +1730,9 @@ ruleTester.run('order', rule, {
         var fs = require('fs');
         var async = require('async');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // parent before sibling when they share a group, even with equal path depth
@@ -1654,7 +1751,9 @@ ruleTester.run('order', rule, {
           alphabetize: { order: 'asc' },
         },
       ],
-      errors: [createOrderError(['`../bar` import', 'before', 'import of `./foo`'])],
+      errors: [
+        createOrderError(['`../bar` import', 'before', 'import of `./foo`']),
+      ],
     }),
     // fix order with spaces on the end of line
     tInvalid({
@@ -1666,7 +1765,9 @@ ruleTester.run('order', rule, {
         var fs = require('fs');${' '}
         var async = require('async');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // fix order with comment on the end of line
@@ -1679,7 +1780,9 @@ ruleTester.run('order', rule, {
         var fs = require('fs'); /* comment */
         var async = require('async');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // fix order with comments at the end and start of line
@@ -1692,7 +1795,9 @@ ruleTester.run('order', rule, {
         /* comment3 */  var fs = require('fs'); /* comment4 */
         /* comment1 */  var async = require('async'); /* comment2 */
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // fix order with few comments at the end and start of line
     tInvalid({
@@ -1704,7 +1809,9 @@ ruleTester.run('order', rule, {
         /* comment3 */  var fs = require('fs'); /* comment4 */
         /* comment0 */  /* comment1 */  var async = require('async'); /* comment2 */
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // fix order with windows end of lines
     tInvalid({
@@ -1718,7 +1825,9 @@ ruleTester.run('order', rule, {
         `\r\n` +
         `/* comment0 */  /* comment1 */  var async = require('async'); /* comment2 */` +
         `\r\n`,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // fix order with multilines comments at the end and start of line
     tInvalid({
@@ -1737,7 +1846,9 @@ ruleTester.run('order', rule, {
           comment2 *//* multiline3
           comment3 */
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // fix destructured commonjs import
     tInvalid({
@@ -1749,7 +1860,9 @@ ruleTester.run('order', rule, {
         var {a} = require('fs');
         var {b} = require('async');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // fix order of multiline import
     tInvalid({
@@ -1763,7 +1876,9 @@ ruleTester.run('order', rule, {
           require('fs');
         var async = require('async');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // fix order at the end of file
     tInvalid({
@@ -1774,7 +1889,9 @@ ruleTester.run('order', rule, {
         `
         var fs = require('fs');
         var async = require('async');` + '\n',
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // builtin before external module (import)
@@ -1787,7 +1904,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         import async from 'async';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // builtin before external module (mixed import and require)
     tInvalid({
@@ -1799,7 +1918,9 @@ ruleTester.run('order', rule, {
         import fs from 'fs';
         var async = require('async');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // external before parent
     tInvalid({
@@ -1811,7 +1932,9 @@ ruleTester.run('order', rule, {
         var async = require('async');
         var parent = require('../parent');
       `,
-      errors: [createOrderError(['`async` import', 'before', 'import of `../parent`'])],
+      errors: [
+        createOrderError(['`async` import', 'before', 'import of `../parent`']),
+      ],
     }),
     // parent before sibling
     tInvalid({
@@ -1823,7 +1946,13 @@ ruleTester.run('order', rule, {
         var parent = require('../parent');
         var sibling = require('./sibling');
       `,
-      errors: [createOrderError(['`../parent` import', 'before', 'import of `./sibling`'])],
+      errors: [
+        createOrderError([
+          '`../parent` import',
+          'before',
+          'import of `./sibling`',
+        ]),
+      ],
     }),
     // sibling before index
     tInvalid({
@@ -1835,7 +1964,9 @@ ruleTester.run('order', rule, {
         var sibling = require('./sibling');
         var index = require('./');
       `,
-      errors: [createOrderError(['`./sibling` import', 'before', 'import of `./`'])],
+      errors: [
+        createOrderError(['`./sibling` import', 'before', 'import of `./`']),
+      ],
     }),
     // Multiple errors
     tInvalid({
@@ -1884,7 +2015,9 @@ ruleTester.run('order', rule, {
         var index = require('./');
         var fs = require('fs');
       `,
-      options: [{ groups: ['index', 'sibling', 'parent', 'external', 'builtin'] }],
+      options: [
+        { groups: ['index', 'sibling', 'parent', 'external', 'builtin'] },
+      ],
       errors: [createOrderError(['`./` import', 'before', 'import of `fs`'])],
     }),
     // member expression of require
@@ -1893,7 +2026,9 @@ ruleTester.run('order', rule, {
         var foo = require('./foo').bar;
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `./foo`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./foo`']),
+      ],
     }),
     // nested member expression of require
     tInvalid({
@@ -1901,7 +2036,9 @@ ruleTester.run('order', rule, {
         var foo = require('./foo').bar.bar.bar;
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `./foo`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./foo`']),
+      ],
     }),
     // fix near nested member expression of require with newlines
     tInvalid({
@@ -1911,7 +2048,9 @@ ruleTester.run('order', rule, {
           .bar;
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `./foo`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./foo`']),
+      ],
     }),
     // fix nested member expression of require with newlines
     tInvalid({
@@ -1921,7 +2060,9 @@ ruleTester.run('order', rule, {
           .bar
           .bar;
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `./foo`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./foo`']),
+      ],
     }),
     // Grouping import types
     tInvalid({
@@ -1945,7 +2086,9 @@ ruleTester.run('order', rule, {
           ],
         },
       ],
-      errors: [createOrderError(['`path` import', 'before', 'import of `./foo`'])],
+      errors: [
+        createOrderError(['`path` import', 'before', 'import of `./foo`']),
+      ],
     }),
     // Omitted types should implicitly be considered as the last type
     tInvalid({
@@ -1966,7 +2109,9 @@ ruleTester.run('order', rule, {
           ],
         },
       ],
-      errors: [createOrderError(['`async` import', 'before', 'import of `path`'])],
+      errors: [
+        createOrderError(['`async` import', 'before', 'import of `path`']),
+      ],
     }),
     // Setting the order for an unknown type
     // should make the rule trigger an error and do nothing else
@@ -1979,7 +2124,11 @@ ruleTester.run('order', rule, {
         // @ts-expect-error testing incorrect options
         { groups: ['index', ['sibling', 'parent', 'UNKNOWN', 'internal']] },
       ],
-      errors: [createGenericError('Incorrect configuration of the rule: Unknown type `"UNKNOWN"`')],
+      errors: [
+        createGenericError(
+          'Incorrect configuration of the rule: Unknown type `"UNKNOWN"`',
+        ),
+      ],
     }),
     // Type in an array can't be another array, too much nesting
     tInvalid({
@@ -1992,7 +2141,9 @@ ruleTester.run('order', rule, {
         { groups: ['index', ['sibling', 'parent', ['builtin'], 'internal']] },
       ],
       errors: [
-        createGenericError('Incorrect configuration of the rule: Unknown type `["builtin"]`'),
+        createGenericError(
+          'Incorrect configuration of the rule: Unknown type `["builtin"]`',
+        ),
       ],
     }),
     // No numbers
@@ -2003,7 +2154,11 @@ ruleTester.run('order', rule, {
       `,
       // @ts-expect-error testing incorrect options
       options: [{ groups: ['index', ['sibling', 'parent', 2, 'internal']] }],
-      errors: [createGenericError('Incorrect configuration of the rule: Unknown type `2`')],
+      errors: [
+        createGenericError(
+          'Incorrect configuration of the rule: Unknown type `2`',
+        ),
+      ],
     }),
     // Duplicate
     tInvalid({
@@ -2011,8 +2166,14 @@ ruleTester.run('order', rule, {
         var async = require('async');
         var index = require('./');
       `,
-      options: [{ groups: ['index', ['sibling', 'parent', 'parent', 'internal']] }],
-      errors: [createGenericError('Incorrect configuration of the rule: `parent` is duplicated')],
+      options: [
+        { groups: ['index', ['sibling', 'parent', 'parent', 'internal']] },
+      ],
+      errors: [
+        createGenericError(
+          'Incorrect configuration of the rule: `parent` is duplicated',
+        ),
+      ],
     }),
     // Mixing require and import should have import up top
     tInvalid({
@@ -2034,7 +2195,9 @@ ruleTester.run('order', rule, {
         var relParent3 = require('../');
         var index = require('./');
       `,
-      errors: [createOrderError(['`./foo` import', 'before', 'import of `fs`'])],
+      errors: [
+        createOrderError(['`./foo` import', 'before', 'import of `fs`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -2047,7 +2210,9 @@ ruleTester.run('order', rule, {
         import relParent2, {foo2} from '../foo/bar';
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'after', 'import of `../foo/bar`'])],
+      errors: [
+        createOrderError(['`fs` import', 'after', 'import of `../foo/bar`']),
+      ],
     }),
     // Order of the `import ... = require(...)` syntax
     tInvalid({
@@ -2061,7 +2226,9 @@ ruleTester.run('order', rule, {
         import bar = require("../foo/bar");
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'after', 'import of `../foo/bar`'])],
+      errors: [
+        createOrderError(['`fs` import', 'after', 'import of `../foo/bar`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -2073,7 +2240,9 @@ ruleTester.run('order', rule, {
         var async = require('async');
       `,
       languageOptions: { parser: require(parsers.ESPREE) },
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -2094,14 +2263,22 @@ ruleTester.run('order', rule, {
           alphabetize: { order: 'asc' },
         },
       ],
-      errors: [createOrderError(['`async` import', 'before', 'import of `sync`'])],
+      errors: [
+        createOrderError(['`async` import', 'before', 'import of `sync`']),
+      ],
     }),
     // Order of object-imports
     tInvalid({
       code: `
         import log = console.log;
         import blah = require('./blah');`,
-      errors: [createOrderError(['`./blah` import', 'before', 'import of `console.log`'])],
+      errors: [
+        createOrderError([
+          '`./blah` import',
+          'before',
+          'import of `console.log`',
+        ]),
+      ],
     }),
     // Default order using import with custom import alias
     tInvalid({
@@ -2117,12 +2294,23 @@ ruleTester.run('order', rule, {
       `,
       options: [
         {
-          groups: ['builtin', 'external', 'unknown', 'parent', 'sibling', 'index'],
+          groups: [
+            'builtin',
+            'external',
+            'unknown',
+            'parent',
+            'sibling',
+            'index',
+          ],
         },
       ],
       errors: [
         {
-          ...createOrderError(['`fs` import', 'before', 'import of `-/components/Button`']),
+          ...createOrderError([
+            '`fs` import',
+            'before',
+            'import of `-/components/Button`',
+          ]),
           line: 4,
         },
       ],
@@ -2145,7 +2333,14 @@ ruleTester.run('order', rule, {
       `,
       options: [
         {
-          groups: ['builtin', 'external', 'unknown', 'parent', 'sibling', 'index'],
+          groups: [
+            'builtin',
+            'external',
+            'unknown',
+            'parent',
+            'sibling',
+            'index',
+          ],
           'newlines-between': 'always',
         },
       ],
@@ -2320,7 +2515,9 @@ ruleTester.run('order', rule, {
         import 'something-else';
         import _ from 'lodash';
       `,
-      options: [{ 'newlines-between': 'never', warnOnUnassignedImports: false }],
+      options: [
+        { 'newlines-between': 'never', warnOnUnassignedImports: false },
+      ],
       errors: [{ messageId: 'noLineBetweenGroups', line: 2 }],
     }),
     // Option newlines-between: 'never' with unassigned imports and warnOnUnassignedImports enabled
@@ -2436,7 +2633,9 @@ ruleTester.run('order', rule, {
 
         fn_call();
       `,
-      errors: [createOrderError(['`./local` import', 'after', 'import of `global2`'])],
+      errors: [
+        createOrderError(['`./local` import', 'after', 'import of `global2`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // reorder fix cannot cross function call on moving below #2
@@ -2449,7 +2648,9 @@ ruleTester.run('order', rule, {
 
         fn_call();
       `,
-      errors: [createOrderError(['`./local` import', 'after', 'import of `global2`'])],
+      errors: [
+        createOrderError(['`./local` import', 'after', 'import of `global2`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // reorder fix cannot cross function call on moving below #3
@@ -2485,7 +2686,9 @@ ruleTester.run('order', rule, {
 
         fn_call();
       `,
-      errors: [createOrderError(['`./local` import', 'after', 'import of `global3`'])],
+      errors: [
+        createOrderError(['`./local` import', 'after', 'import of `global3`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // reorder fix cannot cross function call on moving below
@@ -2526,7 +2729,10 @@ ruleTester.run('order', rule, {
       ].join('\n')}\n`,
       output: `${[
         ...Array.from({ length: 12 }, (_, i) => `import p${i} from 'p${i}';`),
-        ...Array.from({ length: 11 }, (_, i) => `import s${10 - i} from './s${10 - i}';`),
+        ...Array.from(
+          { length: 11 },
+          (_, i) => `import s${10 - i} from './s${10 - i}';`,
+        ),
       ].join('\n')}\n`,
       errors: Array.from({ length: 11 }, () => ({
         messageId: 'order' as const,
@@ -2599,7 +2805,9 @@ ruleTester.run('order', rule, {
         import helmet from 'helmet';
         import { foo } from './foo';
       `,
-      errors: [createOrderError(['`./foo` import', 'after', 'import of `helmet`'])],
+      errors: [
+        createOrderError(['`./foo` import', 'after', 'import of `helmet`']),
+      ],
     }),
     tInvalid({
       code: `
@@ -2616,7 +2824,9 @@ ruleTester.run('order', rule, {
         import helmet from 'helmet';
         import { foo } from './foo';
       `,
-      errors: [createOrderError(['`./foo` import', 'after', 'import of `helmet`'])],
+      errors: [
+        createOrderError(['`./foo` import', 'after', 'import of `helmet`']),
+      ],
     }),
     // imports on one line share the whitespace and comments between them, so they move one at a time
     tInvalid({
@@ -2739,10 +2949,18 @@ ruleTester.run('order', rule, {
         `,
       options: [
         {
-          pathGroups: [{ pattern: '~/**', group: 'external', position: 'after' }],
+          pathGroups: [
+            { pattern: '~/**', group: 'external', position: 'after' },
+          ],
         },
       ],
-      errors: [createOrderError(['`~/components/Input` import', 'before', 'import of `./helper`'])],
+      errors: [
+        createOrderError([
+          '`~/components/Input` import',
+          'before',
+          'import of `./helper`',
+        ]),
+      ],
     }),
     // pathGroup without position
     tInvalid({
@@ -2765,7 +2983,9 @@ ruleTester.run('order', rule, {
           pathGroups: [{ pattern: '~/**', group: 'external' }],
         },
       ],
-      errors: [createOrderError(['`./helper` import', 'after', 'import of `async`'])],
+      errors: [
+        createOrderError(['`./helper` import', 'after', 'import of `async`']),
+      ],
     }),
     // pathGroup with position 'before'
     tInvalid({
@@ -2783,10 +3003,18 @@ ruleTester.run('order', rule, {
         `,
       options: [
         {
-          pathGroups: [{ pattern: '~/**', group: 'external', position: 'before' }],
+          pathGroups: [
+            { pattern: '~/**', group: 'external', position: 'before' },
+          ],
         },
       ],
-      errors: [createOrderError(['`~/components/Input` import', 'before', 'import of `lodash`'])],
+      errors: [
+        createOrderError([
+          '`~/components/Input` import',
+          'before',
+          'import of `lodash`',
+        ]),
+      ],
     }),
     // multiple pathGroup with different positions for same group, fix for 'after'
     tInvalid({
@@ -2992,7 +3220,9 @@ ruleTester.run('order', rule, {
         fn_call();
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // reorder fix cannot cross function call on moving below (from #1252)
     tInvalid({
@@ -3006,7 +3236,9 @@ ruleTester.run('order', rule, {
 
         http.createServer(express());
       `,
-      errors: [createOrderError(['`./config` import', 'after', 'import of `express`'])],
+      errors: [
+        createOrderError(['`./config` import', 'after', 'import of `express`']),
+      ],
     }),
     // reorder cannot cross non plain requires
     tInvalid({
@@ -3015,7 +3247,9 @@ ruleTester.run('order', rule, {
         var a = require('./value.js')(a);
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // reorder fixes cannot be applied to non plain requires #1
     tInvalid({
@@ -3023,7 +3257,9 @@ ruleTester.run('order', rule, {
         var async = require('async');
         var fs = require('fs')(a);
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // reorder fixes cannot be applied to non plain requires #2
     tInvalid({
@@ -3031,7 +3267,9 @@ ruleTester.run('order', rule, {
         var async = require('async')(a);
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // cannot require in case of not assignment require
     tInvalid({
@@ -3040,7 +3278,9 @@ ruleTester.run('order', rule, {
         require('./aa');
         var fs = require('fs');
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
       languageOptions: { parser: require(parsers.ESPREE) },
     }),
     // reorder cannot cross function call (import statement)
@@ -3050,7 +3290,9 @@ ruleTester.run('order', rule, {
         fn_call();
         import fs from 'fs';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // reorder cannot cross variable assignment (import statement)
     tInvalid({
@@ -3059,7 +3301,9 @@ ruleTester.run('order', rule, {
         var a = 1;
         import fs from 'fs';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // reorder cannot cross non plain requires (import statement)
     tInvalid({
@@ -3068,7 +3312,9 @@ ruleTester.run('order', rule, {
         var a = require('./value.js')(a);
         import fs from 'fs';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // cannot reorder in case of not assignment import
     tInvalid({
@@ -3077,7 +3323,9 @@ ruleTester.run('order', rule, {
         import './aa';
         import fs from 'fs';
       `,
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // Option forceFix: reorder crosses a function call
     tInvalid({
@@ -3092,7 +3340,9 @@ ruleTester.run('order', rule, {
         fn_call();
       `,
       options: [{ forceFix: true }],
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // Option forceFix: reorder crosses an unassigned import
     tInvalid({
@@ -3107,7 +3357,9 @@ ruleTester.run('order', rule, {
         import './aa';
       `,
       options: [{ forceFix: true }],
-      errors: [createOrderError(['`fs` import', 'before', 'import of `async`'])],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
     }),
     // Option forceFix: no fix when removing the import would join the statements around it
     tInvalid({
@@ -3178,7 +3430,9 @@ ruleTester.run('order', rule, {
         http.createServer(express());
       `,
       options: [{ forceFix: true }],
-      errors: [createOrderError(['`./config` import', 'after', 'import of `express`'])],
+      errors: [
+        createOrderError(['`./config` import', 'after', 'import of `express`']),
+      ],
     }),
     // Option forceFix: unassigned imports are moved too
     tInvalid({
@@ -3193,7 +3447,13 @@ ruleTester.run('order', rule, {
         import './styles.css';
       `,
       options: [{ forceFix: true, warnOnUnassignedImports: true }],
-      errors: [createOrderError(['`path` import', 'before', 'import of `./styles.css`'])],
+      errors: [
+        createOrderError([
+          '`path` import',
+          'before',
+          'import of `./styles.css`',
+        ]),
+      ],
     }),
     // Option alphabetize: {order: 'asc'}
     tInvalid({
@@ -3262,7 +3522,13 @@ ruleTester.run('order', rule, {
         import d from "foo/barfoo";
         import b from "foo-bar";
       `,
-      errors: [createOrderError(['`foo-bar` import', 'after', 'import of `foo/barfoo`'])],
+      errors: [
+        createOrderError([
+          '`foo-bar` import',
+          'after',
+          'import of `foo/barfoo`',
+        ]),
+      ],
     }),
     // Option alphabetize {order: 'asc': caseInsensitive: true}
     tInvalid({
@@ -3621,7 +3887,13 @@ ruleTester.run('order', rule, {
         import path from 'node:path';
       `,
       options: [{ warnOnUnassignedImports: 'top' }],
-      errors: [createOrderError(['`./side.js` import', 'before', 'import of `node:fs`'])],
+      errors: [
+        createOrderError([
+          '`./side.js` import',
+          'before',
+          'import of `node:fs`',
+        ]),
+      ],
       output: null,
     }),
     // Preserve comments and relative order when multiple unassigned imports are below an assigned import
@@ -3633,7 +3905,13 @@ ruleTester.run('order', rule, {
         import './a-side'; // second side effect
       `,
       options: [{ warnOnUnassignedImports: 'top' }],
-      errors: [createOrderError(['`external` import', 'after', 'import of `./a-side`'])],
+      errors: [
+        createOrderError([
+          '`external` import',
+          'after',
+          'import of `./a-side`',
+        ]),
+      ],
       output: null,
     }),
     // Report but do not fix newline separation involving top-mode unassigned imports
@@ -3915,7 +4193,16 @@ describe('TypeScript', () => {
           options: [
             {
               groups: [
-                ['builtin', 'external', 'internal', 'parent', 'sibling', 'index', 'object', 'type'],
+                [
+                  'builtin',
+                  'external',
+                  'internal',
+                  'parent',
+                  'sibling',
+                  'index',
+                  'object',
+                  'type',
+                ],
               ],
             },
           ],
@@ -5482,7 +5769,9 @@ describe('TypeScript', () => {
               alphabetize: { order: 'asc' },
             },
           ],
-          errors: [createOrderError(['`bar` import', 'after', 'type import of `Bar`'])],
+          errors: [
+            createOrderError(['`bar` import', 'after', 'type import of `Bar`']),
+          ],
         }),
         // Option alphabetize: {order: 'desc'}
         tInvalid({
@@ -5511,7 +5800,9 @@ describe('TypeScript', () => {
               alphabetize: { order: 'desc' },
             },
           ],
-          errors: [createOrderError(['`bar` import', 'before', 'import of `Bar`'])],
+          errors: [
+            createOrderError(['`bar` import', 'before', 'import of `Bar`']),
+          ],
         }),
         // Option alphabetize: {order: 'asc'} with type group
         tInvalid({
@@ -5544,7 +5835,11 @@ describe('TypeScript', () => {
           ],
           errors: [
             createOrderError(['`Bar` import', 'before', 'import of `bar`']),
-            createOrderError(['`Bar` type import', 'before', 'type import of `foo`']),
+            createOrderError([
+              '`Bar` type import',
+              'before',
+              'type import of `foo`',
+            ]),
           ],
         }),
         // Option alphabetize: {order: 'desc'} with type group
@@ -5578,7 +5873,11 @@ describe('TypeScript', () => {
           ],
           errors: [
             createOrderError(['`bar` import', 'before', 'import of `Bar`']),
-            createOrderError(['`foo` type import', 'before', 'type import of `Bar`']),
+            createOrderError([
+              '`foo` type import',
+              'before',
+              'type import of `Bar`',
+            ]),
           ],
         }),
         // warns for out of order unassigned imports (warnOnUnassignedImports enabled)
@@ -5590,8 +5889,16 @@ describe('TypeScript', () => {
               import 'global2';
             `,
           errors: [
-            createOrderError(['`global1` import', 'before', 'import of `./local1`']),
-            createOrderError(['`global2` import', 'before', 'import of `./local1`']),
+            createOrderError([
+              '`global1` import',
+              'before',
+              'import of `./local1`',
+            ]),
+            createOrderError([
+              '`global2` import',
+              'before',
+              'import of `./local1`',
+            ]),
           ],
           options: [{ warnOnUnassignedImports: true }],
         }),
@@ -5605,7 +5912,13 @@ describe('TypeScript', () => {
               import global2 from 'global2';
               import global3 from 'global3';
             `,
-          errors: [createOrderError(['`./local` import', 'after', 'import of `global3`'])],
+          errors: [
+            createOrderError([
+              '`./local` import',
+              'after',
+              'import of `global3`',
+            ]),
+          ],
           options: [{ warnOnUnassignedImports: true }],
         }),
         // Imports inside module declaration
@@ -5629,8 +5942,16 @@ describe('TypeScript', () => {
               }
             `,
           errors: [
-            createOrderError(['`fs` type import', 'before', 'type import of `path`']),
-            createOrderError(['`fs` type import', 'before', 'type import of `path`']),
+            createOrderError([
+              '`fs` type import',
+              'before',
+              'type import of `path`',
+            ]),
+            createOrderError([
+              '`fs` type import',
+              'before',
+              'type import of `path`',
+            ]),
           ],
           ...parserConfig,
           options: [
@@ -5711,7 +6032,13 @@ describe('TypeScript', () => {
                     alphabetize: { order: 'asc' },
                   },
                 ],
-                errors: [createOrderError(['`A` export', 'before', 'type export of `B`'])],
+                errors: [
+                  createOrderError([
+                    '`A` export',
+                    'before',
+                    'type export of `B`',
+                  ]),
+                ],
               }),
               tInvalid({
                 code: `
@@ -5730,7 +6057,13 @@ describe('TypeScript', () => {
                     alphabetize: { order: 'asc' },
                   },
                 ],
-                errors: [createOrderError(['`B` type import', 'after', 'import of `default`'])],
+                errors: [
+                  createOrderError([
+                    '`B` type import',
+                    'after',
+                    'import of `default`',
+                  ]),
+                ],
               }),
               tInvalid({
                 code: `
@@ -5748,7 +6081,13 @@ describe('TypeScript', () => {
                     },
                   },
                 ],
-                errors: [createOrderError(['`Z` type export', 'before', 'export of `A`'])],
+                errors: [
+                  createOrderError([
+                    '`Z` type export',
+                    'before',
+                    'export of `A`',
+                  ]),
+                ],
               }),
             ]
           : []),
@@ -5781,7 +6120,11 @@ describe('TypeScript', () => {
             },
           ],
           errors: [
-            createOrderError(['`node:child_process` import', 'before', 'import of `express`']),
+            createOrderError([
+              '`node:child_process` import',
+              'before',
+              'import of `express`',
+            ]),
             // { message: '`node:fs/promises` import should occur before import of `express`' },
           ],
         }),
@@ -5914,7 +6257,13 @@ describe('TypeScript', () => {
         import typeof {foo} from 'common';
         import {bar} from 'common';
       `,
-        errors: [createOrderError(['`common` typeof import', 'before', 'import of `common`'])],
+        errors: [
+          createOrderError([
+            '`common` typeof import',
+            'before',
+            'import of `common`',
+          ]),
+        ],
       }),
       tInvalid({
         options: [
@@ -5932,7 +6281,13 @@ describe('TypeScript', () => {
         import typeof {foo} from 'common';
         import type {Bar} from 'common';
       `,
-        errors: [createOrderError(['`common` type import', 'after', 'typeof import of `common`'])],
+        errors: [
+          createOrderError([
+            '`common` type import',
+            'after',
+            'typeof import of `common`',
+          ]),
+        ],
       }),
       tInvalid({
         options: [
@@ -5953,7 +6308,11 @@ describe('TypeScript', () => {
         import {baz} from './local-sub';
       `,
         errors: [
-          createOrderError(['`./local/sub` typeof import', 'before', 'import of `./local/sub`']),
+          createOrderError([
+            '`./local/sub` typeof import',
+            'before',
+            'import of `./local/sub`',
+          ]),
         ],
       }),
       tInvalid({
@@ -5978,7 +6337,13 @@ describe('TypeScript', () => {
         languageOptions: { parser: require(parsers.ESPREE) },
         options: [
           {
-            groups: [['builtin', 'external'], 'internal', ['sibling', 'parent'], 'object', 'type'],
+            groups: [
+              ['builtin', 'external'],
+              'internal',
+              ['sibling', 'parent'],
+              'object',
+              'type',
+            ],
             pathGroups: [
               {
                 pattern: 'react',
@@ -6016,7 +6381,11 @@ describe('TypeScript', () => {
             column: 9,
           },
           {
-            ...createOrderError(['`path/path/tip` import', 'before', 'import of `path/src/l10n`']),
+            ...createOrderError([
+              '`path/path/tip` import',
+              'before',
+              'import of `path/src/l10n`',
+            ]),
             line: 5,
             column: 9,
           },

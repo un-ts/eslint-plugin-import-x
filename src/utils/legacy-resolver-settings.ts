@@ -44,7 +44,10 @@ export function resolveWithLegacyResolver(
   }
 }
 
-export function normalizeConfigResolvers(resolvers: LegacyImportResolver, sourceFile: string) {
+export function normalizeConfigResolvers(
+  resolvers: LegacyImportResolver,
+  sourceFile: string,
+) {
   const resolverArray = Array.isArray(resolvers) ? resolvers : [resolvers]
   const map = new Map<string, Required<LegacyResolverObject>>()
 
@@ -93,7 +96,10 @@ export function normalizeConfigResolvers(resolvers: LegacyImportResolver, source
   return [...map.values()]
 }
 
-export const LEGACY_NODE_RESOLVERS = new Set(['node', 'eslint-import-resolver-node'])
+export const LEGACY_NODE_RESOLVERS = new Set([
+  'node',
+  'eslint-import-resolver-node',
+])
 
 try {
   LEGACY_NODE_RESOLVERS.add(cjsRequire.resolve('eslint-import-resolver-node'))
@@ -149,7 +155,11 @@ function loadResolver(name: string, sourceFile: string) {
 
 function isLegacyResolverValid(resolver: object): resolver is LegacyResolver {
   if ('interfaceVersion' in resolver && resolver.interfaceVersion === 2) {
-    return 'resolve' in resolver && !!resolver.resolve && typeof resolver.resolve === 'function'
+    return (
+      'resolve' in resolver &&
+      !!resolver.resolve &&
+      typeof resolver.resolve === 'function'
+    )
   }
   return (
     'resolveImport' in resolver &&
@@ -158,7 +168,10 @@ function isLegacyResolverValid(resolver: object): resolver is LegacyResolver {
   )
 }
 
-function tryRequire<T>(target: string, sourceFile?: string | null): undefined | T {
+function tryRequire<T>(
+  target: string,
+  sourceFile?: string | null,
+): undefined | T {
   let resolved
   try {
     // Check if the target exists

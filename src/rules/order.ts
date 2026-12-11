@@ -28,7 +28,10 @@ import {
 const log = debug('eslint-plugin-import-x:rules:order')
 
 // This is a **non-spec compliant** but works in practice replacement of `object.groupby` package.
-const groupBy = <T>(array: T[], grouper: (curr: T, index: number) => string | number) =>
+const groupBy = <T>(
+  array: T[],
+  grouper: (curr: T, index: number) => string | number,
+) =>
   array.reduce<Record<string, T[]>>((acc, curr, index) => {
     const key = grouper(curr, index)
     ;(acc[key] ||= []).push(curr)
@@ -43,7 +46,13 @@ const categories = {
 
 type Category = keyof typeof categories
 
-const defaultGroups = ['builtin', 'external', 'parent', 'sibling', 'index'] as const
+const defaultGroups = [
+  'builtin',
+  'external',
+  'parent',
+  'sibling',
+  'index',
+] as const
 const unassignedImportsTopRank = Number.NEGATIVE_INFINITY
 
 // REPORTING AND FIXING
@@ -140,14 +149,24 @@ function findOutOfOrder(imported: ImportEntryWithRank[]) {
 
 function findRootNode(node: TSESTree.Node) {
   let parent = node
-  while (parent.parent != null && (!('body' in parent.parent) || parent.parent.body == null)) {
+  while (
+    parent.parent != null &&
+    (!('body' in parent.parent) || parent.parent.body == null)
+  ) {
     parent = parent.parent
   }
   return parent
 }
 
-function findEndOfLineWithComments(sourceCode: TSESLint.SourceCode, node: TSESTree.Node) {
-  const tokensToEndOfLine = takeTokensAfterWhile(sourceCode, node, commentOnSameLineAs(node))
+function findEndOfLineWithComments(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.Node,
+) {
+  const tokensToEndOfLine = takeTokensAfterWhile(
+    sourceCode,
+    node,
+    commentOnSameLineAs(node),
+  )
   const endOfTokens =
     tokensToEndOfLine.length > 0
       ? tokensToEndOfLine[tokensToEndOfLine.length - 1].range[1]
@@ -158,7 +177,11 @@ function findEndOfLineWithComments(sourceCode: TSESLint.SourceCode, node: TSESTr
       result = i + 1
       break
     }
-    if (sourceCode.text[i] !== ' ' && sourceCode.text[i] !== '\t' && sourceCode.text[i] !== '\r') {
+    if (
+      sourceCode.text[i] !== ' ' &&
+      sourceCode.text[i] !== '\t' &&
+      sourceCode.text[i] !== '\r'
+    ) {
       break
     }
     result = i + 1
@@ -173,10 +196,19 @@ function commentOnSameLineAs(node: TSESTree.Node) {
     token.loc.end.line === node.loc.end.line
 }
 
-function findStartOfLineWithComments(sourceCode: TSESLint.SourceCode, node: TSESTree.Node) {
-  const tokensToEndOfLine = takeTokensBeforeWhile(sourceCode, node, commentOnSameLineAs(node))
+function findStartOfLineWithComments(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.Node,
+) {
+  const tokensToEndOfLine = takeTokensBeforeWhile(
+    sourceCode,
+    node,
+    commentOnSameLineAs(node),
+  )
   const firstOnLine = tokensToEndOfLine[0] ?? node
-  const startOfTokens = (getLeadingComments(sourceCode, firstOnLine)[0] ?? firstOnLine).range[0]
+  const startOfTokens = (
+    getLeadingComments(sourceCode, firstOnLine)[0] ?? firstOnLine
+  ).range[0]
   let result = startOfTokens
   for (let i = startOfTokens - 1; i >= 0; i--) {
     if (sourceCode.text[i] !== ' ' && sourceCode.text[i] !== '\t') {
@@ -187,7 +219,10 @@ function findStartOfLineWithComments(sourceCode: TSESLint.SourceCode, node: TSES
   return result
 }
 
-function findSpecifierStart(sourceCode: TSESLint.SourceCode, node: TSESTree.Node) {
+function findSpecifierStart(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.Node,
+) {
   let token: TSESTree.Token
 
   do {
@@ -197,7 +232,10 @@ function findSpecifierStart(sourceCode: TSESLint.SourceCode, node: TSESTree.Node
   return token.range[1]
 }
 
-function findSpecifierEnd(sourceCode: TSESLint.SourceCode, node: TSESTree.Node) {
+function findSpecifierEnd(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.Node,
+) {
   let token: TSESTree.Token
 
   do {
@@ -207,7 +245,9 @@ function findSpecifierEnd(sourceCode: TSESLint.SourceCode, node: TSESTree.Node) 
   return token.range[0]
 }
 
-function isRequireExpression(expr?: TSESTree.Expression | null): expr is TSESTree.CallExpression {
+function isRequireExpression(
+  expr?: TSESTree.Expression | null,
+): expr is TSESTree.CallExpression {
   return (
     expr != null &&
     expr.type === 'CallExpression' &&
@@ -243,15 +283,25 @@ function isSupportedRequireModule(node: TSESTree.Node) {
   return isPlainRequire || isRequireWithMemberExpression
 }
 
-function isPlainImportModule(node: TSESTree.Node): node is TSESTree.ImportDeclaration {
-  return node.type === 'ImportDeclaration' && node.specifiers != null && node.specifiers.length > 0
+function isPlainImportModule(
+  node: TSESTree.Node,
+): node is TSESTree.ImportDeclaration {
+  return (
+    node.type === 'ImportDeclaration' &&
+    node.specifiers != null &&
+    node.specifiers.length > 0
+  )
 }
 
 function isUnassignedImport(node: ImportEntry) {
-  return node.node.type === 'ImportDeclaration' && node.node.specifiers.length === 0
+  return (
+    node.node.type === 'ImportDeclaration' && node.node.specifiers.length === 0
+  )
 }
 
-function isPlainImportEquals(node: TSESTree.Node): node is TSESTree.TSImportEqualsDeclaration & {
+function isPlainImportEquals(
+  node: TSESTree.Node,
+): node is TSESTree.TSImportEqualsDeclaration & {
   moduleReference: TSESTree.TSExternalModuleReference
 } {
   return (
@@ -269,7 +319,9 @@ function isCJSExports(context: RuleContext, node: TSESTree.Expression) {
     node.object.name === 'module' &&
     node.property.name === 'exports'
   ) {
-    return !context.sourceCode.getScope(node).variables.some(variable => variable.name === 'module')
+    return !context.sourceCode
+      .getScope(node)
+      .variables.some(variable => variable.name === 'module')
   }
   if (node.type === 'Identifier' && node.name === 'exports') {
     return !context.sourceCode
@@ -304,7 +356,11 @@ function getNamedCJSExports(context: RuleContext, node: TSESTree.Node) {
 }
 
 function canCrossNodeWhileReorder(node: TSESTree.Node) {
-  return isSupportedRequireModule(node) || isPlainImportModule(node) || isPlainImportEquals(node)
+  return (
+    isSupportedRequireModule(node) ||
+    isPlainImportModule(node) ||
+    isPlainImportEquals(node)
+  )
 }
 
 // Removing `b` from `a\nimport b from 'b'\n(c)()` would turn the rest into
@@ -325,7 +381,12 @@ function joinsStatementsWhenRemoved(
   }
   const before = sourceCode.getTokenBefore(body[first])
   const after = sourceCode.getTokenAfter(body[last])
-  return !!before && !!after && before.value !== ';' && /^[(+\-/<[`]/.test(after.value)
+  return (
+    !!before &&
+    !!after &&
+    before.value !== ';' &&
+    /^[(+\-/<[`]/.test(after.value)
+  )
 }
 
 // Imports are hoisted, so the code between them runs after both anyway
@@ -355,9 +416,10 @@ function canReorderItems(
     return false
   }
   const body: TSESTree.Node[] = parent.body
-  const [firstIndex, secondIndex] = [body.indexOf(firstNode), body.indexOf(secondNode)].sort(
-    (a, b) => a - b,
-  )
+  const [firstIndex, secondIndex] = [
+    body.indexOf(firstNode),
+    body.indexOf(secondNode),
+  ].sort((a, b) => a - b)
   const nodesBetween = parent.body.slice(firstIndex, secondIndex + 1)
   for (const nodeBetween of nodesBetween) {
     if (!canCrossNodeWhileReorder(nodeBetween)) {
@@ -418,26 +480,35 @@ function lineIndentation(text: string, index: number) {
 }
 
 /**
- * Where imports moved in front of `root` go: the start of its line, or, when other code comes
- * before it on that line, `root` itself.
+ * Where imports moved in front of `root` go: the start of its line, or, when
+ * other code comes before it on that line, `root` itself.
  */
-function findInsertionStart(sourceCode: TSESLint.SourceCode, root: TSESTree.Node) {
+function findInsertionStart(
+  sourceCode: TSESLint.SourceCode,
+  root: TSESTree.Node,
+) {
   const start = findStartOfLineWithComments(sourceCode, root)
   if (onlyIndentationBefore(sourceCode.text, start)) {
     return start
   }
   // Skip the line's indentation. A same-line comment before the import is
   // already at `start`, so it stays behind the imports moved in.
-  return start + /^[\t ]*/.exec(sourceCode.text.slice(start, root.range[0]))![0].length
+  return (
+    start +
+    /^[\t ]*/.exec(sourceCode.text.slice(start, root.range[0]))![0].length
+  )
 }
 
 /**
  * The text an import takes along when it moves, and the range it leaves.
  *
- * An import that follows other code on its line leaves the line break to that code, and moves with
- * the line's indentation instead of the space before it.
+ * An import that follows other code on its line leaves the line break to that
+ * code, and moves with the line's indentation instead of the space before it.
  */
-function findMovedImportRange(sourceCode: TSESLint.SourceCode, root: TSESTree.Node) {
+function findMovedImportRange(
+  sourceCode: TSESLint.SourceCode,
+  root: TSESTree.Node,
+) {
   const { text } = sourceCode
   const start = findStartOfLineWithComments(sourceCode, root)
   let end = findEndOfLineWithComments(sourceCode, root)
@@ -460,7 +531,8 @@ function findMovedImportRange(sourceCode: TSESLint.SourceCode, root: TSESTree.No
   return {
     start,
     end,
-    code: lineIndentation(text, start) + text.slice(start, end).trim() + lineBreak,
+    code:
+      lineIndentation(text, start) + text.slice(start, end).trim() + lineBreak,
     removal: '',
   }
 }
@@ -481,7 +553,10 @@ function makeMoveAllFix(
   const insertions = new Map<number, ImportEntryWithRank[]>()
   const removals: Array<{ start: number; end: number; code: string }> = []
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
-  const movedRanges = new Map<TSESTree.Node, ReturnType<typeof findMovedImportRange>>()
+  const movedRanges = new Map<
+    TSESTree.Node,
+    ReturnType<typeof findMovedImportRange>
+  >()
   const movedImportRange = (root: TSESTree.Node) => {
     let range = movedRanges.get(root)
     if (!range) {
@@ -521,7 +596,9 @@ function makeMoveAllFix(
         (at > 0 && text[at - 1] !== '\n' && order === 'after' ? eol : '') +
         imps
           // Ranks are negated when moving down, see `makeOutOfOrderReport`
-          .sort((a, b) => (order === 'before' ? a.rank - b.rank : b.rank - a.rank))
+          .sort((a, b) =>
+            order === 'before' ? a.rank - b.rank : b.rank - a.rank,
+          )
           .map((imp, index) => {
             const { code } = movedImportRange(findRootNode(imp.node))
             const line = code.endsWith('\n') ? code : code + eol
@@ -531,12 +608,16 @@ function makeMoveAllFix(
             // In front of an import that follows other code on its line, the
             // first moved import ends that line, so it takes no indentation
             // along, and the others start lines at that line's indentation
-            return (index === 0 ? '' : lineIndentation(text, at)) + line.trimStart()
+            return (
+              (index === 0 ? '' : lineIndentation(text, at)) + line.trimStart()
+            )
           })
           .join('') +
         // ...and the import it moved in front of goes on at the next line's
         // indentation
-        (order === 'before' && !onlyIndentationBefore(text, at) ? lineIndentation(text, at) : ''),
+        (order === 'before' && !onlyIndentationBefore(text, at)
+          ? lineIndentation(text, at)
+          : ''),
     })),
     ...removals,
   ].sort((a, b) => a.start - b.start || a.end - b.end)
@@ -579,19 +660,20 @@ function fixOutOfOrder(
         secondRoot: findRootNode(secondNode.node),
       }
 
-  const { firstRootStart, firstRootEnd, secondRootStart, secondRootEnd } = isNamed
-    ? {
-        firstRootStart: findSpecifierStart(sourceCode, firstRoot),
-        firstRootEnd: findSpecifierEnd(sourceCode, firstRoot),
-        secondRootStart: findSpecifierStart(sourceCode, secondRoot),
-        secondRootEnd: findSpecifierEnd(sourceCode, secondRoot),
-      }
-    : {
-        firstRootStart: findStartOfLineWithComments(sourceCode, firstRoot),
-        firstRootEnd: findEndOfLineWithComments(sourceCode, firstRoot),
-        secondRootStart: findStartOfLineWithComments(sourceCode, secondRoot),
-        secondRootEnd: findEndOfLineWithComments(sourceCode, secondRoot),
-      }
+  const { firstRootStart, firstRootEnd, secondRootStart, secondRootEnd } =
+    isNamed
+      ? {
+          firstRootStart: findSpecifierStart(sourceCode, firstRoot),
+          firstRootEnd: findSpecifierEnd(sourceCode, firstRoot),
+          secondRootStart: findSpecifierStart(sourceCode, secondRoot),
+          secondRootEnd: findSpecifierEnd(sourceCode, secondRoot),
+        }
+      : {
+          firstRootStart: findStartOfLineWithComments(sourceCode, firstRoot),
+          firstRootEnd: findEndOfLineWithComments(sourceCode, firstRoot),
+          secondRootStart: findStartOfLineWithComments(sourceCode, secondRoot),
+          secondRootEnd: findEndOfLineWithComments(sourceCode, secondRoot),
+        }
 
   if (firstNode.displayName === secondNode.displayName) {
     if (firstNode.alias) {
@@ -607,7 +689,12 @@ function fixOutOfOrder(
 
   // FIXME: find out why this happens, upstream doesn't have this check
   if (isSameImport(firstNode, secondNode)) {
-    log(firstNode.displayName, firstNode.node.loc, secondNode.displayName, secondNode.node.loc)
+    log(
+      firstNode.displayName,
+      firstNode.node.loc,
+      secondNode.displayName,
+      secondNode.node.loc,
+    )
     return
   }
 
@@ -622,8 +709,14 @@ function fixOutOfOrder(
   if (isNamed) {
     const firstCode = sourceCode.text.slice(firstRootStart, firstRoot.range[1])
     const firstTrivia = sourceCode.text.slice(firstRoot.range[1], firstRootEnd)
-    const secondCode = sourceCode.text.slice(secondRootStart, secondRoot.range[1])
-    const secondTrivia = sourceCode.text.slice(secondRoot.range[1], secondRootEnd)
+    const secondCode = sourceCode.text.slice(
+      secondRootStart,
+      secondRoot.range[1],
+    )
+    const secondTrivia = sourceCode.text.slice(
+      secondRoot.range[1],
+      secondRootEnd,
+    )
 
     if (order === 'before') {
       const trimmedTrivia = secondTrivia.trimEnd()
@@ -653,7 +746,8 @@ function fixOutOfOrder(
       })
     }
   } else {
-    const canFix = isExports || canReorderItems(sourceCode, firstRoot, secondRoot, forceFix)
+    const canFix =
+      isExports || canReorderItems(sourceCode, firstRoot, secondRoot, forceFix)
     context.report({
       node: secondNode.node,
       ...messageOptions,
@@ -687,7 +781,9 @@ function reportOutOfOrder(
       order,
       category,
       forceFix,
-      () => moveAllFix ?? makeMoveAllFix(context, [move], order, isExports, forceFix),
+      () =>
+        moveAllFix ??
+        makeMoveAllFix(context, [move], order, isExports, forceFix),
     )
   }
 }
@@ -707,7 +803,14 @@ function makeOutOfOrderReport(
   const reversedImported = reverse(imported)
   const reversedOrder = findOutOfOrder(reversedImported)
   if (reversedOrder.length < outOfOrder.length) {
-    reportOutOfOrder(context, reversedImported, reversedOrder, 'after', category, forceFix)
+    reportOutOfOrder(
+      context,
+      reversedImported,
+      reversedOrder,
+      'after',
+      category,
+      forceFix,
+    )
     return
   }
   reportOutOfOrder(context, imported, outOfOrder, 'before', category, forceFix)
@@ -737,11 +840,18 @@ function getSorter(alphabetizeOptions: AlphabetizeOptions) {
   const multiplier = alphabetizeOptions.order === 'asc' ? 1 : -1
   const orderImportKind = alphabetizeOptions.orderImportKind
   const multiplierImportKind =
-    orderImportKind !== 'ignore' && (alphabetizeOptions.orderImportKind === 'asc' ? 1 : -1)
+    orderImportKind !== 'ignore' &&
+    (alphabetizeOptions.orderImportKind === 'asc' ? 1 : -1)
 
   return function importsSorter(nodeA: ImportEntry, nodeB: ImportEntry) {
-    const importA = getNormalizedValue(nodeA, alphabetizeOptions.caseInsensitive)
-    const importB = getNormalizedValue(nodeB, alphabetizeOptions.caseInsensitive)
+    const importA = getNormalizedValue(
+      nodeA,
+      alphabetizeOptions.caseInsensitive,
+    )
+    const importB = getNormalizedValue(
+      nodeB,
+      alphabetizeOptions.caseInsensitive,
+    )
     let result = 0
 
     if (!importA.includes('/') && !importB.includes('/')) {
@@ -809,18 +919,22 @@ function mutateRanksToAlphabetize(
 
   // assign globally unique rank to each import
   let newRank = 0
-  const alphabetizedRanks = groupRanks.reduce<Record<string, number>>((acc, groupRank) => {
-    for (const importedItem of groupedByRanks[groupRank]) {
-      acc[`${importedItem.value}|${importedItem.node.importKind}`] =
-        Number.parseInt(groupRank, 10) + newRank
-      newRank += 1
-    }
-    return acc
-  }, {})
+  const alphabetizedRanks = groupRanks.reduce<Record<string, number>>(
+    (acc, groupRank) => {
+      for (const importedItem of groupedByRanks[groupRank]) {
+        acc[`${importedItem.value}|${importedItem.node.importKind}`] =
+          Number.parseInt(groupRank, 10) + newRank
+        newRank += 1
+      }
+      return acc
+    },
+    {},
+  )
 
   // mutate the original group-rank with alphabetized-rank
   for (const importedItem of imported) {
-    importedItem.rank = alphabetizedRanks[`${importedItem.value}|${importedItem.node.importKind}`]
+    importedItem.rank =
+      alphabetizedRanks[`${importedItem.value}|${importedItem.node.importKind}`]
   }
 }
 
@@ -865,7 +979,12 @@ function computeRank(
   if (!excludedImportTypes.has(impType) && !isExcludedFromPathRank) {
     rank =
       typeof importEntry.value === 'string'
-        ? computePathRank(ranks.groups, ranks.pathGroups, importEntry.value, ranks.maxPosition)
+        ? computePathRank(
+            ranks.groups,
+            ranks.pathGroups,
+            importEntry.value,
+            ranks.maxPosition,
+          )
         : undefined
   }
 
@@ -881,7 +1000,10 @@ function computeRank(
     rank = ranks.groups.type + rank / 10
   }
 
-  if (importEntry.type !== 'import' && !importEntry.type.startsWith('import:')) {
+  if (
+    importEntry.type !== 'import' &&
+    !importEntry.type.startsWith('import:')
+  ) {
     rank += 100
   }
 
@@ -899,7 +1021,13 @@ function registerNode(
 ) {
   const rank =
     rankOverride ??
-    computeRank(context, ranks, importEntry, excludedImportTypes, isSortingTypesGroup)
+    computeRank(
+      context,
+      ranks,
+      importEntry,
+      excludedImportTypes,
+      isSortingTypesGroup,
+    )
   if (rank !== -1) {
     let importNode = importEntry.node
 
@@ -962,7 +1090,9 @@ function convertGroupsToRanks(groups: ReadonlyArray<Arrayable<ImportType>>) {
           )
         }
         if (res[groupItem] !== undefined) {
-          throw new Error(`Incorrect configuration of the rule: \`${groupItem}\` is duplicated`)
+          throw new Error(
+            `Incorrect configuration of the rule: \`${groupItem}\` is duplicated`,
+          )
         }
         res[groupItem] = index * 2
       }
@@ -1020,11 +1150,15 @@ function convertPathGroupsForRanks(pathGroups: PathGroup[]) {
 
   return {
     pathGroups: transformed,
-    maxPosition: maxPosition > 10 ? Math.pow(10, Math.ceil(Math.log10(maxPosition))) : 10,
+    maxPosition:
+      maxPosition > 10 ? Math.pow(10, Math.ceil(Math.log10(maxPosition))) : 10,
   }
 }
 
-function fixNewLineAfterImport(context: RuleContext, previousImport: ImportEntry) {
+function fixNewLineAfterImport(
+  context: RuleContext,
+  previousImport: ImportEntry,
+) {
   const prevRoot = findRootNode(previousImport.node)
   const tokensToEndOfLine = takeTokensAfterWhile(
     context.sourceCode,
@@ -1073,25 +1207,37 @@ function makeNewlinesBetweenReport(
     previousImport: ImportEntry,
   ) => {
     return context.sourceCode.lines
-      .slice(previousImport.node.loc.end.line, currentImport.node.loc.start.line - 1)
+      .slice(
+        previousImport.node.loc.end.line,
+        currentImport.node.loc.start.line - 1,
+      )
       .filter(line => line.trim().length === 0).length
   }
   const getIsStartOfDistinctGroup = (
     currentImport: ImportEntryWithRank,
     previousImport: ImportEntryWithRank,
-  ) => currentImport.rank !== previousImport.rank && currentImport.rank - 1 >= previousImport.rank
+  ) =>
+    currentImport.rank !== previousImport.rank &&
+    currentImport.rank - 1 >= previousImport.rank
   let previousImport = imported[0]
 
   for (const currentImport of imported.slice(1)) {
     const shouldDisableFix =
       disableUnassignedImportFixes &&
       (isUnassignedImport(previousImport) || isUnassignedImport(currentImport))
-    const emptyLinesBetween = getNumberOfEmptyLinesBetween(currentImport, previousImport)
+    const emptyLinesBetween = getNumberOfEmptyLinesBetween(
+      currentImport,
+      previousImport,
+    )
 
-    const isStartOfDistinctGroup = getIsStartOfDistinctGroup(currentImport, previousImport)
+    const isStartOfDistinctGroup = getIsStartOfDistinctGroup(
+      currentImport,
+      previousImport,
+    )
 
     const isTypeOnlyImport = currentImport.node.importKind === 'type'
-    const isPreviousImportTypeOnlyImport = previousImport.node.importKind === 'type'
+    const isPreviousImportTypeOnlyImport =
+      previousImport.node.importKind === 'type'
 
     const isNormalImportNextToTypeOnlyImportAndRelevant =
       isTypeOnlyImport !== isPreviousImportTypeOnlyImport && isSortingTypesGroup
@@ -1124,12 +1270,14 @@ function makeNewlinesBetweenReport(
     // is newlines-between-types regardless of which side the type import is on.
     const isNotIgnored = isNormalImportNextToTypeOnlyImportAndRelevant
       ? newlinesBetweenTypeOnlyImports !== 'ignore'
-      : (isTypeOnlyImportAndRelevant && newlinesBetweenTypeOnlyImports !== 'ignore') ||
+      : (isTypeOnlyImportAndRelevant &&
+          newlinesBetweenTypeOnlyImports !== 'ignore') ||
         (!isTypeOnlyImportAndRelevant && newlinesBetweenImports !== 'ignore')
 
     if (isNotIgnored) {
       const shouldAssertNewlineBetweenGroups =
-        ((isTypeOnlyImportAndRelevant || isNormalImportNextToTypeOnlyImportAndRelevant) &&
+        ((isTypeOnlyImportAndRelevant ||
+          isNormalImportNextToTypeOnlyImportAndRelevant) &&
           (newlinesBetweenTypeOnlyImports === 'always' ||
             newlinesBetweenTypeOnlyImports === 'always-and-inside-groups')) ||
         (!isTypeOnlyImportAndRelevant &&
@@ -1147,7 +1295,8 @@ function makeNewlinesBetweenReport(
             newlinesBetweenImports === 'always-and-inside-groups'))
 
       const shouldAssertNoNewlineWithinGroup =
-        ((isTypeOnlyImportAndRelevant || isNormalImportNextToTypeOnlyImportAndRelevant) &&
+        ((isTypeOnlyImportAndRelevant ||
+          isNormalImportNextToTypeOnlyImportAndRelevant) &&
           newlinesBetweenTypeOnlyImports !== 'always-and-inside-groups') ||
         (!isTypeOnlyImportAndRelevant &&
           !isNormalImportNextToTypeOnlyImportAndRelevant &&
@@ -1168,13 +1317,18 @@ function makeNewlinesBetweenReport(
       let alreadyReported = false
 
       if (shouldAssertNewlineBetweenGroups) {
-        if (currentImport.rank !== previousImport.rank && emptyLinesBetween === 0) {
+        if (
+          currentImport.rank !== previousImport.rank &&
+          emptyLinesBetween === 0
+        ) {
           if (distinctGroup || isStartOfDistinctGroup) {
             alreadyReported = true
             context.report({
               node: previousImport.node,
               messageId: 'oneLineBetweenGroups',
-              fix: shouldDisableFix ? null : fixNewLineAfterImport(context, previousImport),
+              fix: shouldDisableFix
+                ? null
+                : fixNewLineAfterImport(context, previousImport),
             })
           }
         } else if (
@@ -1188,7 +1342,11 @@ function makeNewlinesBetweenReport(
             messageId: 'noLineWithinGroup',
             fix: shouldDisableFix
               ? null
-              : removeNewLineAfterImport(context, currentImport, previousImport),
+              : removeNewLineAfterImport(
+                  context,
+                  currentImport,
+                  previousImport,
+                ),
           })
         }
       } else if (emptyLinesBetween > 0 && shouldAssertNoNewlineBetweenGroup) {
@@ -1207,13 +1365,17 @@ function makeNewlinesBetweenReport(
           context.report({
             node: previousImport.node,
             messageId: 'oneLineBetweenTheMultiLineImport',
-            fix: shouldDisableFix ? null : fixNewLineAfterImport(context, previousImport),
+            fix: shouldDisableFix
+              ? null
+              : fixNewLineAfterImport(context, previousImport),
           })
         } else if (emptyLinesBetween === 0 && previousImport.isMultiline) {
           context.report({
             node: previousImport.node,
             messageId: 'oneLineBetweenThisMultiLineImport',
-            fix: shouldDisableFix ? null : fixNewLineAfterImport(context, previousImport),
+            fix: shouldDisableFix
+              ? null
+              : fixNewLineAfterImport(context, previousImport),
           })
         } else if (
           emptyLinesBetween > 0 &&
@@ -1226,7 +1388,11 @@ function makeNewlinesBetweenReport(
             messageId: 'noLineBetweenSingleLineImport',
             fix: shouldDisableFix
               ? null
-              : removeNewLineAfterImport(context, currentImport, previousImport),
+              : removeNewLineAfterImport(
+                  context,
+                  currentImport,
+                  previousImport,
+                ),
           })
         }
       }
@@ -1429,8 +1595,10 @@ export default createRule<[Options?], MessageId>({
     messages: {
       error: '{{error}}',
       noLineWithinGroup: 'There should be no empty line within import group',
-      noLineBetweenGroups: 'There should be no empty line between import groups',
-      oneLineBetweenGroups: 'There should be at least one empty line between import groups',
+      noLineBetweenGroups:
+        'There should be no empty line between import groups',
+      oneLineBetweenGroups:
+        'There should be at least one empty line between import groups',
       order: '{{secondImport}} should occur {{order}} {{firstImport}}',
       oneLineBetweenTheMultiLineImport:
         'There should be at least one empty line between this import and the multi-line import that follows it',
@@ -1447,7 +1615,8 @@ export default createRule<[Options?], MessageId>({
     const newlinesBetweenTypeOnlyImports =
       options['newlines-between-types'] || newlinesBetweenImports
     const pathGroupsExcludedImportTypes = new Set(
-      options.pathGroupsExcludedImportTypes || (['builtin', 'external', 'object'] as const),
+      options.pathGroupsExcludedImportTypes ||
+        (['builtin', 'external', 'object'] as const),
     )
     const sortTypesGroup = options.sortTypesGroup
     const consolidateIslands = options.consolidateIslands || 'never'
@@ -1457,11 +1626,22 @@ export default createRule<[Options?], MessageId>({
       ...(typeof options.named === 'object'
         ? {
             ...options.named,
-            import: 'import' in options.named ? options.named.import : options.named.enabled,
-            export: 'export' in options.named ? options.named.export : options.named.enabled,
-            require: 'require' in options.named ? options.named.require : options.named.enabled,
+            import:
+              'import' in options.named
+                ? options.named.import
+                : options.named.enabled,
+            export:
+              'export' in options.named
+                ? options.named.export
+                : options.named.enabled,
+            require:
+              'require' in options.named
+                ? options.named.require
+                : options.named.enabled,
             cjsExports:
-              'cjsExports' in options.named ? options.named.cjsExports : options.named.enabled,
+              'cjsExports' in options.named
+                ? options.named.cjsExports
+                : options.named.enabled,
           }
         : {
             import: options.named,
@@ -1472,16 +1652,26 @@ export default createRule<[Options?], MessageId>({
     }
 
     const namedGroups =
-      named.types === 'mixed' ? [] : named.types === 'types-last' ? ['value'] : ['type']
+      named.types === 'mixed'
+        ? []
+        : named.types === 'types-last'
+          ? ['value']
+          : ['type']
     const alphabetize = getAlphabetizeConfig(options)
     const distinctGroup =
-      options.distinctGroup == null ? defaultDistinctGroup : !!options.distinctGroup
+      options.distinctGroup == null
+        ? defaultDistinctGroup
+        : !!options.distinctGroup
 
     let ranks: Ranks
 
     try {
-      const { pathGroups, maxPosition } = convertPathGroupsForRanks(options.pathGroups || [])
-      const { groups, omittedTypes } = convertGroupsToRanks(options.groups || defaultGroups)
+      const { pathGroups, maxPosition } = convertPathGroupsForRanks(
+        options.pathGroups || [],
+      )
+      const { groups, omittedTypes } = convertGroupsToRanks(
+        options.groups || defaultGroups,
+      )
       ranks = {
         groups,
         omittedTypes,
@@ -1525,7 +1715,10 @@ export default createRule<[Options?], MessageId>({
       return blockExports
     }
 
-    function makeNamedOrderReport(context: RuleContext, namedImports: ImportEntry[]) {
+    function makeNamedOrderReport(
+      context: RuleContext,
+      namedImports: ImportEntry[],
+    ) {
       if (namedImports.length > 1) {
         const imports = namedImports.map(namedImport => {
           const kind = namedImport.kind || 'value'
@@ -1563,7 +1756,8 @@ export default createRule<[Options?], MessageId>({
             getBlockImports(node.parent),
             pathGroupsExcludedImportTypes,
             isSortingTypesGroup,
-            node.specifiers.length === 0 && options.warnOnUnassignedImports === 'top'
+            node.specifiers.length === 0 &&
+              options.warnOnUnassignedImports === 'top'
               ? unassignedImportsTopRank
               : undefined,
           )
@@ -1578,7 +1772,8 @@ export default createRule<[Options?], MessageId>({
                   value: getValue(specifier.imported),
                   type: 'import',
                   kind: specifier.importKind,
-                  ...(specifier.local.range[0] !== specifier.imported.range[0] && {
+                  ...(specifier.local.range[0] !==
+                    specifier.imported.range[0] && {
                     alias: specifier.local.name,
                   }),
                 })),
@@ -1647,10 +1842,17 @@ export default createRule<[Options?], MessageId>({
       },
       ...(named.require && {
         VariableDeclarator(node) {
-          if (node.id.type === 'ObjectPattern' && isRequireExpression(node.init)) {
+          if (
+            node.id.type === 'ObjectPattern' &&
+            isRequireExpression(node.init)
+          ) {
             const { properties } = node.id
             for (const p of properties) {
-              if (!('key' in p) || p.key.type !== 'Identifier' || p.value.type !== 'Identifier') {
+              if (
+                !('key' in p) ||
+                p.key.type !== 'Identifier' ||
+                p.value.type !== 'Identifier'
+              ) {
                 return
               }
             }
@@ -1740,7 +1942,10 @@ export default createRule<[Options?], MessageId>({
       }),
       'Program:exit'() {
         for (const imported of importMap.values()) {
-          if (newlinesBetweenImports !== 'ignore' || newlinesBetweenTypeOnlyImports !== 'ignore') {
+          if (
+            newlinesBetweenImports !== 'ignore' ||
+            newlinesBetweenTypeOnlyImports !== 'ignore'
+          ) {
             makeNewlinesBetweenReport(
               context,
               imported,
@@ -1750,7 +1955,8 @@ export default createRule<[Options?], MessageId>({
               isSortingTypesGroup,
               consolidateIslands === 'inside-groups' &&
                 (newlinesBetweenImports === 'always-and-inside-groups' ||
-                  newlinesBetweenTypeOnlyImports === 'always-and-inside-groups'),
+                  newlinesBetweenTypeOnlyImports ===
+                    'always-and-inside-groups'),
               options.warnOnUnassignedImports === 'top',
             )
           }
@@ -1764,7 +1970,12 @@ export default createRule<[Options?], MessageId>({
             )
           }
 
-          makeOutOfOrderReport(context, imported, categories.import, options.forceFix)
+          makeOutOfOrderReport(
+            context,
+            imported,
+            categories.import,
+            options.forceFix,
+          )
         }
 
         for (const exported of exportMap.values()) {

@@ -137,7 +137,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'arrowAsync',
             requiresOrImports: 'imports',
             importName: 'myArrowAsync',
-            suggestion: "import arrowAsync from './no-rename-default/assign-arrow-async'",
+            suggestion:
+              "import arrowAsync from './no-rename-default/assign-arrow-async'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -167,7 +168,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'User',
             requiresOrImports: 'imports',
             importName: 'MyUser',
-            suggestion: "import User from './no-rename-default/assign-class-named'",
+            suggestion:
+              "import User from './no-rename-default/assign-class-named'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -213,7 +215,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'fn',
             requiresOrImports: 'imports',
             importName: 'myFn',
-            suggestion: "import fn from './no-rename-default/assign-string-url'",
+            suggestion:
+              "import fn from './no-rename-default/assign-string-url'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -228,7 +231,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'generator',
             requiresOrImports: 'imports',
             importName: 'myGenerator',
-            suggestion: "import generator from './no-rename-default/assign-generator'",
+            suggestion:
+              "import generator from './no-rename-default/assign-generator'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -243,7 +247,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'generator',
             requiresOrImports: 'imports',
             importName: 'myGenerator',
-            suggestion: "import generator from './no-rename-default/assign-generator-named'",
+            suggestion:
+              "import generator from './no-rename-default/assign-generator-named'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -370,7 +375,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'arrow',
             requiresOrImports: 'requires',
             importName: 'myArrow',
-            suggestion: "const arrow = require('./no-rename-default/assign-arrow')",
+            suggestion:
+              "const arrow = require('./no-rename-default/assign-arrow')",
           },
           'VariableDeclarator',
         ),
@@ -386,7 +392,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'arrowAsync',
             requiresOrImports: 'requires',
             importName: 'myArrowAsync',
-            suggestion: "const arrowAsync = require('./no-rename-default/assign-arrow-async')",
+            suggestion:
+              "const arrowAsync = require('./no-rename-default/assign-arrow-async')",
           },
           'VariableDeclarator',
         ),
@@ -402,7 +409,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'User',
             requiresOrImports: 'requires',
             importName: 'MyUser',
-            suggestion: "const User = require('./no-rename-default/assign-class')",
+            suggestion:
+              "const User = require('./no-rename-default/assign-class')",
           },
           'VariableDeclarator',
         ),
@@ -418,7 +426,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'User',
             requiresOrImports: 'requires',
             importName: 'MyUser',
-            suggestion: "const User = require('./no-rename-default/assign-class-named')",
+            suggestion:
+              "const User = require('./no-rename-default/assign-class-named')",
           },
           'VariableDeclarator',
         ),
@@ -450,7 +459,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'fn',
             requiresOrImports: 'requires',
             importName: 'myFn',
-            suggestion: "const fn = require('./no-rename-default/assign-fn-named')",
+            suggestion:
+              "const fn = require('./no-rename-default/assign-fn-named')",
           },
           'VariableDeclarator',
         ),
@@ -466,7 +476,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'generator',
             requiresOrImports: 'requires',
             importName: 'myGenerator',
-            suggestion: "const generator = require('./no-rename-default/assign-generator')",
+            suggestion:
+              "const generator = require('./no-rename-default/assign-generator')",
           },
           'VariableDeclarator',
         ),
@@ -482,7 +493,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'generator',
             requiresOrImports: 'requires',
             importName: 'myGenerator',
-            suggestion: "const generator = require('./no-rename-default/assign-generator-named')",
+            suggestion:
+              "const generator = require('./no-rename-default/assign-generator-named')",
           },
           'VariableDeclarator',
         ),
@@ -581,7 +593,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'User',
             requiresOrImports: 'requires',
             importName: 'MyUser',
-            suggestion: "const User = require('./no-rename-default/class-user')",
+            suggestion:
+              "const User = require('./no-rename-default/class-user')",
           },
           'VariableDeclarator',
         ),
@@ -635,7 +648,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'foo',
             requiresOrImports: 'imports',
             importName: 'bar',
-            suggestion: "import { default as foo } from './no-rename-default/const-foo'",
+            suggestion:
+              "import { default as foo } from './no-rename-default/const-foo'",
           },
           'ImportSpecifier',
         ),
@@ -650,7 +664,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'foo',
             requiresOrImports: 'imports',
             importName: 'bar',
-            suggestion: "import { default as foo } from './no-rename-default/const-foo'",
+            suggestion:
+              "import { default as foo } from './no-rename-default/const-foo'",
           },
           'ImportSpecifier',
         ),
@@ -706,7 +721,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'getUsers',
             requiresOrImports: 'imports',
             importName: 'findUsers',
-            suggestion: "import getUsers from './no-rename-default/fn-get-users'",
+            suggestion:
+              "import getUsers from './no-rename-default/fn-get-users'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -721,7 +737,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'getUsersSync',
             requiresOrImports: 'imports',
             importName: 'findUsersSync',
-            suggestion: "import getUsersSync from './no-rename-default/fn-get-users-sync'",
+            suggestion:
+              "import getUsersSync from './no-rename-default/fn-get-users-sync'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -848,7 +865,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'foo',
             requiresOrImports: 'requires',
             importName: 'bar',
-            suggestion: "const { default: foo } = require('./no-rename-default/const-foo')",
+            suggestion:
+              "const { default: foo } = require('./no-rename-default/const-foo')",
           },
           'VariableDeclarator',
         ),
@@ -864,7 +882,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'foo',
             requiresOrImports: 'requires',
             importName: 'bar',
-            suggestion: "const { default: foo } = require('./no-rename-default/const-foo')",
+            suggestion:
+              "const { default: foo } = require('./no-rename-default/const-foo')",
           },
           'VariableDeclarator',
         ),
@@ -951,7 +970,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'getUsers',
             requiresOrImports: 'imports',
             importName: 'findUsers',
-            suggestion: "import getUsers from './no-rename-default/fn-get-users'",
+            suggestion:
+              "import getUsers from './no-rename-default/fn-get-users'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -966,7 +986,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'getUsersSync',
             requiresOrImports: 'imports',
             importName: 'findUsersSync',
-            suggestion: "import getUsersSync from './no-rename-default/fn-get-users-sync'",
+            suggestion:
+              "import getUsersSync from './no-rename-default/fn-get-users-sync'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -1000,7 +1021,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'getUsers',
             requiresOrImports: 'requires',
             importName: 'findUsers',
-            suggestion: "const getUsers = require('./no-rename-default/fn-get-users')",
+            suggestion:
+              "const getUsers = require('./no-rename-default/fn-get-users')",
           },
           'VariableDeclarator',
         ),
@@ -1016,7 +1038,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'getUsersSync',
             requiresOrImports: 'requires',
             importName: 'findUsersSync',
-            suggestion: "const getUsersSync = require('./no-rename-default/fn-get-users-sync')",
+            suggestion:
+              "const getUsersSync = require('./no-rename-default/fn-get-users-sync')",
           },
           'VariableDeclarator',
         ),
@@ -1039,7 +1062,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'reader',
             requiresOrImports: 'imports',
             importName: 'myReader',
-            suggestion: "import reader from './no-rename-default/generator-reader'",
+            suggestion:
+              "import reader from './no-rename-default/generator-reader'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -1068,7 +1092,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'reader',
             requiresOrImports: 'requires',
             importName: 'myReader',
-            suggestion: "const reader = require('./no-rename-default/generator-reader')",
+            suggestion:
+              "const reader = require('./no-rename-default/generator-reader')",
           },
           'VariableDeclarator',
         ),
@@ -1084,7 +1109,9 @@ ruleTester.run('no-rename-default', rule, {
 // IMPORT
 // binding-const-rename-fn.js
 ruleTester.run('no-rename-default', rule, {
-  valid: [`import foo from './no-rename-default/pr-3006-feedback/binding-const-rename-fn'`],
+  valid: [
+    `import foo from './no-rename-default/pr-3006-feedback/binding-const-rename-fn'`,
+  ],
   invalid: [],
 })
 
@@ -1358,7 +1385,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: '_default',
             requiresOrImports: 'imports',
             importName: 'anchor',
-            suggestion: "import _default from './no-rename-default/default-declaration'",
+            suggestion:
+              "import _default from './no-rename-default/default-declaration'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -1374,7 +1402,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: '_default',
             requiresOrImports: 'imports',
             importName: 'anchor',
-            suggestion: "import _default from './no-rename-default/default-declaration'",
+            suggestion:
+              "import _default from './no-rename-default/default-declaration'",
           },
           'ImportDefaultSpecifier',
         ),
@@ -1389,7 +1418,8 @@ ruleTester.run('no-rename-default', rule, {
             defaultExportName: 'index',
             requiresOrImports: 'imports',
             importName: 'anchor',
-            suggestion: "import index from './no-rename-default/index-declaration'",
+            suggestion:
+              "import index from './no-rename-default/index-declaration'",
           },
           'ImportDefaultSpecifier',
         ),

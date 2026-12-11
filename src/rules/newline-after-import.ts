@@ -3,12 +3,22 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import debug from 'debug'
 
-import { isStaticRequire, createRule, getTrailingComments } from '../utils/index.js'
+import {
+  isStaticRequire,
+  createRule,
+  getTrailingComments,
+} from '../utils/index.js'
 
 const log = debug('eslint-plugin-import-x:rules:newline-after-import')
 
-function containsNodeOrEqual(outerNode: TSESTree.Node, innerNode: TSESTree.Node) {
-  return outerNode.range[0] <= innerNode.range[0] && outerNode.range[1] >= innerNode.range[1]
+function containsNodeOrEqual(
+  outerNode: TSESTree.Node,
+  innerNode: TSESTree.Node,
+) {
+  return (
+    outerNode.range[0] <= innerNode.range[0] &&
+    outerNode.range[1] >= innerNode.range[1]
+  )
 }
 
 function getScopeBody(scope: TSESLint.Scope.Scope) {
@@ -26,7 +36,10 @@ function getScopeBody(scope: TSESLint.Scope.Scope) {
   return Array.isArray(body) ? body : []
 }
 
-function findNodeIndexInScopeBody(body: TSESTree.ProgramStatement[], nodeToFind: TSESTree.Node) {
+function findNodeIndexInScopeBody(
+  body: TSESTree.ProgramStatement[],
+  nodeToFind: TSESTree.Node,
+) {
   return body.findIndex(node => containsNodeOrEqual(node, nodeToFind))
 }
 
@@ -36,14 +49,24 @@ function isClassWithDecorator(
   return node.type === 'ClassDeclaration' && !!node.decorators?.length
 }
 
-function isExportDefaultClass(node: TSESTree.Node): node is TSESTree.ExportDefaultDeclaration {
-  return node.type === 'ExportDefaultDeclaration' && node.declaration.type === 'ClassDeclaration'
+function isExportDefaultClass(
+  node: TSESTree.Node,
+): node is TSESTree.ExportDefaultDeclaration {
+  return (
+    node.type === 'ExportDefaultDeclaration' &&
+    node.declaration.type === 'ClassDeclaration'
+  )
 }
 
-function isExportNameClass(node: TSESTree.Node): node is TSESTree.ExportNamedDeclaration & {
+function isExportNameClass(
+  node: TSESTree.Node,
+): node is TSESTree.ExportNamedDeclaration & {
   declaration: TSESTree.ClassDeclaration
 } {
-  return node.type === 'ExportNamedDeclaration' && node.declaration?.type === 'ClassDeclaration'
+  return (
+    node.type === 'ExportNamedDeclaration' &&
+    node.declaration?.type === 'ClassDeclaration'
+  )
 }
 
 export interface Options {
@@ -179,8 +202,8 @@ export default createRule<[Options?], MessageId>({
     }
 
     /**
-     * Without semicolons a statement may start with `;`, which the parser attaches to the previous
-     * statement, so that one ends before the `;`.
+     * Without semicolons a statement may start with `;`, which the parser
+     * attaches to the previous statement, so that one ends before the `;`.
      */
     function getStatementEnd(node: TSESTree.Node, nextNode: TSESTree.Node) {
       const lastToken = context.sourceCode.getLastToken(node)!
@@ -199,7 +222,10 @@ export default createRule<[Options?], MessageId>({
       return comments.at(-1)?.loc.end.line ?? node.loc.end.line
     }
 
-    /** Adds the missing blank lines right after the statement, unless it has a trailing comment. */
+    /**
+     * Adds the missing blank lines right after the statement, unless it has a
+     * trailing comment.
+     */
     function getFixer(node: TSESTree.Node | TSESTree.Token, count: number) {
       return (fixer: TSESLint.RuleFixer) => {
         // A trailing comment may belong to this line (eslint-disable-line),
@@ -220,7 +246,9 @@ export default createRule<[Options?], MessageId>({
       level--
     }
 
-    function checkImport(node: TSESTree.ImportDeclaration | TSESTree.TSImportEqualsDeclaration) {
+    function checkImport(
+      node: TSESTree.ImportDeclaration | TSESTree.TSImportEqualsDeclaration,
+    ) {
       const { parent } = node
 
       if (!parent || !('body' in parent) || !parent.body) {
@@ -295,13 +323,17 @@ export default createRule<[Options?], MessageId>({
           const nextStatement = scopeBody[nodePosition + 1]
           const nextRequireCall = requireCalls[index + 1]
 
-          if (nextRequireCall && containsNodeOrEqual(statementWithRequireCall, nextRequireCall)) {
+          if (
+            nextRequireCall &&
+            containsNodeOrEqual(statementWithRequireCall, nextRequireCall)
+          ) {
             continue
           }
 
           if (
             nextStatement &&
-            (!nextRequireCall || !containsNodeOrEqual(nextStatement, nextRequireCall))
+            (!nextRequireCall ||
+              !containsNodeOrEqual(nextStatement, nextRequireCall))
           ) {
             const end = getStatementEnd(statementWithRequireCall, nextStatement)
             let nextComment
@@ -320,9 +352,19 @@ export default createRule<[Options?], MessageId>({
             }
 
             if (nextComment && nextComment !== undefined) {
-              commentAfterImport(statementWithRequireCall, end, nextComment, 'require')
+              commentAfterImport(
+                statementWithRequireCall,
+                end,
+                nextComment,
+                'require',
+              )
             } else {
-              checkForNewLine(statementWithRequireCall, end, nextStatement, 'require')
+              checkForNewLine(
+                statementWithRequireCall,
+                end,
+                nextStatement,
+                'require',
+              )
             }
           }
         }

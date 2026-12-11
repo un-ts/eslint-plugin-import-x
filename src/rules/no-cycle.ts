@@ -37,7 +37,8 @@ export default createRule<[Options?], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Static analysis',
-      description: 'Forbid a module from importing a module with a dependency path back to itself.',
+      description:
+        'Forbid a module from importing a module with a dependency path back to itself.',
     },
     schema: [
       makeOptionsSchema({
@@ -66,7 +67,8 @@ export default createRule<[Options?], MessageId>({
           default: false,
         },
         includeTypes: {
-          description: 'also report cycles through type-only imports and exports',
+          description:
+            'also report cycles through type-only imports and exports',
           type: 'boolean',
           default: false,
         },
@@ -88,10 +90,13 @@ export default createRule<[Options?], MessageId>({
     const options = context.options[0] || {}
 
     const maxDepth =
-      typeof options.maxDepth === 'number' ? options.maxDepth : Number.POSITIVE_INFINITY
+      typeof options.maxDepth === 'number'
+        ? options.maxDepth
+        : Number.POSITIVE_INFINITY
 
     const ignoreModule = options.ignoreExternal
-      ? (name: string) => isExternalModule(name, resolve(name, context)!, context)
+      ? (name: string) =>
+          isExternalModule(name, resolve(name, context)!, context)
       : () => false
 
     return {
@@ -114,7 +119,8 @@ export default createRule<[Options?], MessageId>({
         if (
           !options.includeTypes &&
           // import type x = require('./foo')
-          ((importer.type === 'TSImportEqualsDeclaration' && importer.importKind === 'type') ||
+          ((importer.type === 'TSImportEqualsDeclaration' &&
+            importer.importKind === 'type') ||
             (importer.type === 'ImportDeclaration' &&
               // import type { Foo } (TS and Flow)
               (importer.importKind === 'type' ||
@@ -122,7 +128,9 @@ export default createRule<[Options?], MessageId>({
                 // `import './foo'` and `import {} from './foo'` have no
                 // specifiers: they are side-effect imports, not type imports
                 (importer.specifiers.length > 0 &&
-                  importer.specifiers.every(s => 'importKind' in s && s.importKind === 'type')))) ||
+                  importer.specifiers.every(
+                    s => 'importKind' in s && s.importKind === 'type',
+                  )))) ||
             // export type { Foo } from './foo', export type * from './foo'
             ((importer.type === 'ExportNamedDeclaration' ||
               importer.type === 'ExportAllDeclaration') &&
@@ -162,7 +170,10 @@ export default createRule<[Options?], MessageId>({
             return
           }
 
-          for (const [path, { resolve: mget, declarations }] of m.getImports()) {
+          for (const [
+            path,
+            { resolve: mget, declarations },
+          ] of m.getImports()) {
             if (traversed.has(path)) {
               continue
             }
@@ -172,13 +183,15 @@ export default createRule<[Options?], MessageId>({
                 // Ignore only type imports
                 (options.includeTypes || !isOnlyImportingTypes) &&
                 /**
-                 * If cyclic dependency is allowed via dynamic import, drop only the dynamic
-                 * declarations for this path rather than the whole path: a path can be imported
-                 * both statically and dynamically, and the static import alone can still close a
-                 * real, static-only cycle back to `filename`. Bailing out of the entire module here
-                 * (as this used to) also skipped every _other_, unrelated path still left to check
-                 * on `m`, hiding static cycles declared after some unrelated dynamic import earlier
-                 * in the same file.
+                 * If cyclic dependency is allowed via dynamic import, drop only
+                 * the dynamic declarations for this path rather than the whole
+                 * path: a path can be imported both statically and dynamically,
+                 * and the static import alone can still close a real,
+                 * static-only cycle back to `filename`. Bailing out of the
+                 * entire module here (as this used to) also skipped every
+                 * _other_, unrelated path still left to check on `m`, hiding
+                 * static cycles declared after some unrelated dynamic import
+                 * earlier in the same file.
                  */
                 !(options.allowUnsafeDynamicCyclicDependency && dynamic),
             )
@@ -188,8 +201,8 @@ export default createRule<[Options?], MessageId>({
             }
 
             /**
-             * Only report as a cycle if there are any import declarations that are considered by
-             * the rule. For example:
+             * Only report as a cycle if there are any import declarations that
+             * are considered by the rule. For example:
              *
              * A.ts:
              *

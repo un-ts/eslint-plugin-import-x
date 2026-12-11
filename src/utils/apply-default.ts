@@ -1,14 +1,17 @@
 import { deepMerge, isObjectNotArray } from './deep-merge.js'
 
 /**
- * Pure function - doesn't mutate either parameter! Uses the default options and overrides with the
- * options provided by the user
+ * Pure function - doesn't mutate either parameter! Uses the default options and
+ * overrides with the options provided by the user
  *
  * @param defaultOptions The defaults
  * @param userOptions The user opts
  * @returns The options with defaults
  */
-export function applyDefault<User extends readonly unknown[], Default extends User>(
+export function applyDefault<
+  User extends readonly unknown[],
+  Default extends User,
+>(
   defaultOptions: Readonly<Default> | undefined,
   userOptions: Readonly<User> | null,
 ): Default {
@@ -25,7 +28,9 @@ export function applyDefault<User extends readonly unknown[], Default extends Us
     if (userOptions[i] !== undefined) {
       const userOpt = userOptions[i]
       options[i] =
-        isObjectNotArray(userOpt) && isObjectNotArray(opt) ? deepMerge(opt, userOpt) : userOpt
+        isObjectNotArray(userOpt) && isObjectNotArray(opt)
+          ? deepMerge(opt, userOpt)
+          : userOpt
     }
   }
 
