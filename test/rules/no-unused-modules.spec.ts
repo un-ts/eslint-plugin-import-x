@@ -14,7 +14,6 @@ import {
   hidePackageJsonFiles,
   testFilePath,
   parsers,
-  isESLint10,
 } from '../utils.js'
 import type { GetRuleModuleOptions, GetRuleModuleMessageIds } from '../utils.js'
 
@@ -79,7 +78,7 @@ function createUnusedError(
   }
 }
 
-;(isESLint10 ? describe.skip : describe)('no-unused-modules', () => {
+describe('no-unused-modules', () => {
   // tests for missing exports
   ruleTester.run('no-unused-modules', rule, {
     valid: [
@@ -1912,7 +1911,7 @@ function createUnusedError(
     ],
     ['eslint 9 flat', ESLint9_FlatRuleTester],
   ] as const) {
-    ;(isESLint10 ? describe.skip : describe)('supports ' + name, () => {
+    describe('supports ' + name, () => {
       const flatRuleTester = new FlatRuleTester() as TSESLint.RuleTester
       flatRuleTester.run('no-unused-modules', rule, {
         valid: [
