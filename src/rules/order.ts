@@ -363,7 +363,54 @@ function canCrossNodeWhileReorder(node: TSESTree.Node) {
   )
 }
 
-function canReorderItems(firstNode: TSESTree.Node, secondNode: TSESTree.Node) {
+// Removing `b` from `a\nimport b from 'b'\n(c)()` would turn the rest into
+// `a(c)()`. The imports next to it may be moved away by the same fix, so the
+// whole run of them counts
+function joinsStatementsWhenRemoved(
+  sourceCode: TSESLint.SourceCode,
+  node: TSESTree.ImportDeclaration,
+) {
+  const { body } = node.parent as TSESTree.Program | TSESTree.TSModuleBlock
+  let first = body.indexOf(node)
+  let last = first
+  while (body[first - 1]?.type === 'ImportDeclaration') {
+    first--
+  }
+  while (body[last + 1]?.type === 'ImportDeclaration') {
+    last++
+  }
+  const before = sourceCode.getTokenBefore(body[first])
+  const after = sourceCode.getTokenAfter(body[last])
+  return (
+    !!before &&
+    !!after &&
+    before.value !== ';' &&
+    /^[(+\-/<[`]/.test(after.value)
+  )
+}
+
+// Imports are hoisted, so the code between them runs after both anyway
+function canMoveImportPastCode(
+  sourceCode: TSESLint.SourceCode,
+  target: TSESTree.Node,
+  moved: TSESTree.Node,
+) {
+  return (
+    target.type === 'ImportDeclaration' &&
+    moved.type === 'ImportDeclaration' &&
+    !joinsStatementsWhenRemoved(sourceCode, moved)
+  )
+}
+
+function canReorderItems(
+  sourceCode: TSESLint.SourceCode,
+  firstNode: TSESTree.Node,
+  secondNode: TSESTree.Node,
+  forceFix: boolean,
+) {
+  if (forceFix && canMoveImportPastCode(sourceCode, firstNode, secondNode)) {
+    return true
+  }
   const parent = firstNode.parent
   if (!parent || !('body' in parent) || !Array.isArray(parent.body)) {
     return false
@@ -499,6 +546,7 @@ function makeMoveAllFix(
   moves: Array<{ target: ImportEntryWithRank; imp: ImportEntryWithRank }>,
   order: 'before' | 'after',
   isExports: boolean,
+  forceFix: boolean,
 ): TSESLint.RuleFix | null {
   const { sourceCode } = context
   const { text } = sourceCode
@@ -523,7 +571,7 @@ function makeMoveAllFix(
     const impRoot = findRootNode(imp.node)
     if (
       !isSameImport(target, imp) &&
-      (isExports || canReorderItems(targetRoot, impRoot))
+      (isExports || canReorderItems(sourceCode, targetRoot, impRoot, forceFix))
     ) {
       const at =
         order === 'before'
@@ -598,6 +646,7 @@ function fixOutOfOrder(
   secondNode: ImportEntry,
   order: 'before' | 'after',
   category: Category,
+  forceFix: boolean,
   makeFix: () => TSESLint.RuleFix | null,
 ) {
   const isNamed = category === categories.named
@@ -697,7 +746,8 @@ function fixOutOfOrder(
       })
     }
   } else {
-    const canFix = isExports || canReorderItems(firstRoot, secondRoot)
+    const canFix =
+      isExports || canReorderItems(sourceCode, firstRoot, secondRoot, forceFix)
     context.report({
       node: secondNode.node,
       ...messageOptions,
@@ -712,6 +762,7 @@ function reportOutOfOrder(
   outOfOrder: ImportEntryWithRank[],
   order: 'before' | 'after',
   category: Category,
+  forceFix: boolean,
 ) {
   const moves = outOfOrder.map(imp => ({
     target: imported.find(importedItem => importedItem.rank > imp.rank)!,
@@ -721,7 +772,7 @@ function reportOutOfOrder(
   const moveAllFix =
     category === categories.named || mayDisableRule(context)
       ? null
-      : makeMoveAllFix(context, moves, order, isExports)
+      : makeMoveAllFix(context, moves, order, isExports, forceFix)
   for (const move of moves) {
     fixOutOfOrder(
       context,
@@ -729,7 +780,10 @@ function reportOutOfOrder(
       move.imp,
       order,
       category,
-      () => moveAllFix ?? makeMoveAllFix(context, [move], order, isExports),
+      forceFix,
+      () =>
+        moveAllFix ??
+        makeMoveAllFix(context, [move], order, isExports, forceFix),
     )
   }
 }
@@ -738,6 +792,7 @@ function makeOutOfOrderReport(
   context: RuleContext,
   imported: ImportEntryWithRank[],
   category: Category,
+  forceFix = false,
 ) {
   const outOfOrder = findOutOfOrder(imported)
   if (outOfOrder.length === 0) {
@@ -754,10 +809,11 @@ function makeOutOfOrderReport(
       reversedOrder,
       'after',
       category,
+      forceFix,
     )
     return
   }
-  reportOutOfOrder(context, imported, outOfOrder, 'before', category)
+  reportOutOfOrder(context, imported, outOfOrder, 'before', category, forceFix)
 }
 
 const compareString = (a: string, b: string) => {
@@ -1364,6 +1420,7 @@ export interface Options {
   alphabetize?: Partial<AlphabetizeOptions>
   consolidateIslands?: 'inside-groups' | 'never'
   distinctGroup?: boolean
+  forceFix?: boolean
   groups?: ReadonlyArray<Arrayable<ImportType>>
   pathGroupsExcludedImportTypes?: ImportType[]
   pathGroups?: PathGroup[]
@@ -1441,6 +1498,10 @@ export default createRule<[Options?], MessageId>({
             enum: ['inside-groups', 'never'],
           },
           sortTypesGroup: {
+            type: 'boolean',
+            default: false,
+          },
+          forceFix: {
             type: 'boolean',
             default: false,
           },
@@ -1909,7 +1970,12 @@ export default createRule<[Options?], MessageId>({
             )
           }
 
-          makeOutOfOrderReport(context, imported, categories.import)
+          makeOutOfOrderReport(
+            context,
+            imported,
+            categories.import,
+            options.forceFix,
+          )
         }
 
         for (const exported of exportMap.values()) {

@@ -3327,6 +3327,134 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    // Option forceFix: reorder crosses a function call
+    tInvalid({
+      code: `
+        import async from 'async';
+        fn_call();
+        import fs from 'fs';
+      `,
+      output: `
+        import fs from 'fs';
+        import async from 'async';
+        fn_call();
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    // Option forceFix: reorder crosses an unassigned import
+    tInvalid({
+      code: `
+        import async from 'async';
+        import './aa';
+        import fs from 'fs';
+      `,
+      output: `
+        import fs from 'fs';
+        import async from 'async';
+        import './aa';
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `async`']),
+      ],
+    }),
+    // Option forceFix: no fix when removing the import would join the statements around it
+    tInvalid({
+      code: `
+        import z from 'z';
+        const value = fn
+        import fs from 'fs'
+        (arg)()
+      `,
+      options: [{ forceFix: true }],
+      errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
+    }),
+    // Option forceFix: no fix when removing the import would turn a type assertion into type arguments
+    tInvalid({
+      code: `
+        import z from 'z';
+        const value = fn
+        import fs from 'fs'
+        <T>(arg)
+      `,
+      filename: testFilePath('foo.ts'),
+      options: [{ forceFix: true }],
+      errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
+    }),
+    // Option forceFix: no fix when removing several imports would join the statements around them
+    tInvalid({
+      code: `
+        import z from 'z';
+        import y from 'y';
+        const value = fn
+        import fs from 'fs'
+        import path from 'path'
+        (arg)()
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `z`']),
+        createOrderError(['`path` import', 'before', 'import of `z`']),
+      ],
+    }),
+    // Option forceFix: statements around the import are terminated
+    tInvalid({
+      code: `
+        import z from 'z';
+        const value = fn;
+        import fs from 'fs'
+        (arg)()
+      `,
+      output: `
+        import fs from 'fs'
+        import z from 'z';
+        const value = fn;
+        (arg)()
+      `,
+      options: [{ forceFix: true }],
+      errors: [createOrderError(['`fs` import', 'before', 'import of `z`'])],
+    }),
+    // Option forceFix: requires still cannot cross a function call
+    tInvalid({
+      code: `
+        const env = require('./config');
+
+        Object.keys(env);
+
+        const http = require('http');
+        const express = require('express');
+
+        http.createServer(express());
+      `,
+      options: [{ forceFix: true }],
+      errors: [
+        createOrderError(['`./config` import', 'after', 'import of `express`']),
+      ],
+    }),
+    // Option forceFix: unassigned imports are moved too
+    tInvalid({
+      code: `
+        import fs from 'fs';
+        import './styles.css';
+        import path from 'path';
+      `,
+      output: `
+        import fs from 'fs';
+        import path from 'path';
+        import './styles.css';
+      `,
+      options: [{ forceFix: true, warnOnUnassignedImports: true }],
+      errors: [
+        createOrderError([
+          '`path` import',
+          'before',
+          'import of `./styles.css`',
+        ]),
+      ],
+    }),
     // Option alphabetize: {order: 'asc'}
     tInvalid({
       code: `

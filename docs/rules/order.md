@@ -85,7 +85,7 @@ import 'format.css' // This will prevent --fix from working.
 import a from 'a'
 ```
 
-As a workaround, move unbound imports to be entirely above or below bound ones.
+As a workaround, move unbound imports to be entirely above or below bound ones, or set [`forceFix`][34].
 
 ```javascript
 import 'format1.css' // OK
@@ -109,6 +109,7 @@ This rule supports the following options (none of which are required):
 - [`sortTypesGroup`][7]
 - [`newlines-between-types`][27]
 - [`consolidateIslands`][25]
+- [`forceFix`][34]
 
 ---
 
@@ -527,7 +528,7 @@ Their relative order is preserved, they are not alphabetized, and bare `require(
 > [!NOTE]
 >
 > These warnings are not fixable with `--fix` since unassigned imports might be used for their [side-effects][31],
-> and changing the order of such imports cannot be done safely.
+> and changing the order of such imports cannot be done safely, unless [`forceFix`][34] is set.
 
 #### Example
 
@@ -990,6 +991,46 @@ import type { G } from './aaa.js'
 import type { H } from './bbb'
 ```
 
+### `forceFix`
+
+Valid values: `boolean` \
+Default: `false`
+
+By default `--fix` doesn't move an import past other code or past an unassigned import, and doesn't move unassigned imports.
+
+When set to `true`, `import` declarations are moved anyway, which can change the order the [side-effects][31] of imported modules run in. `require()` calls are still not moved past other code, since that could move a binding below code that uses it.
+
+#### Example
+
+Given the following settings:
+
+```jsonc
+{
+  "import-x/order": [
+    "error",
+    {
+      "forceFix": true,
+    },
+  ],
+}
+```
+
+This will be reported and fixed:
+
+```ts
+import express from 'express'
+import './styles.css'
+import fs from 'fs'
+```
+
+To:
+
+```ts
+import fs from 'fs'
+import express from 'express'
+import './styles.css'
+```
+
 ## Related
 
 - [`import-x/external-module-folders`][29]
@@ -1023,3 +1064,4 @@ import type { H } from './bbb'
 [31]: https://webpack.js.org/guides/tree-shaking#mark-the-file-as-side-effect-free
 [32]: #distinctgroup
 [33]: #named
+[34]: #forcefix
