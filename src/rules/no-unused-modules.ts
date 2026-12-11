@@ -18,7 +18,7 @@ function isESLint9UnsupportedApi(
     typeof input === 'object' &&
     input !== null &&
     'shouldUseFlatConfig' in input &&
-    'FileEnumerator' in eslintUnsupportedApi
+    'FileEnumerator' in input
   )
 }
 
@@ -38,7 +38,10 @@ import {
   visit,
   getValue,
 } from '../utils/index.js'
-import { listFiles } from '../utils/list-files-with-node-fs.js'
+import {
+  type FileEnumeratorApi,
+  listFiles,
+} from '../utils/list-files-with-node-fs.js'
 
 function listFilesUsingFileEnumerator(
   src: string[],
@@ -49,7 +52,9 @@ function listFilesUsingFileEnumerator(
   return listFiles(
     src,
     extensions,
-    isESLint9UnsupportedApi(unsupportedApi) ? unsupportedApi : undefined,
+    isESLint9UnsupportedApi(unsupportedApi)
+      ? (unsupportedApi as unknown as FileEnumeratorApi)
+      : undefined,
   )
 }
 
