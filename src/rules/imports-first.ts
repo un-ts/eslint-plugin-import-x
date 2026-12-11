@@ -8,12 +8,12 @@ export default createRule({
   meta: {
     ...first.meta,
     deprecated: {
-      message: 'Replaced by `import-x/first`.',
+      message: 'Deprecated: use `import-x/first` instead.',
       url: 'https://github.com/import-js/eslint-plugin-import/blob/v2.0.0/CHANGELOG.md#changed',
       deprecatedSince: '2.0.0',
       replacedBy: [
         {
-          message: 'Replaced by `import-x/first`.',
+          message: 'Use `import-x/first` instead.',
           rule: { name: 'first', url: docsUrl('first', 'main') },
         },
       ],
