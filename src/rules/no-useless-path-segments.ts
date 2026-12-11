@@ -100,7 +100,7 @@ export default createRule<[Options?], MessageId>({
 
       const fileExtensions = getFileExtensions(context.settings)
       const regexUnnecessaryIndex = new RegExp(
-        `.*\\/index(\\${[...fileExtensions].join('|\\')})?$`,
+        `^[^?#]*\\/index(\\${[...fileExtensions].join('|\\')})?$`,
       )
       // `index` with an extension that is not configured (e.g. `index.vue`):
       // reported only when the resolver maps the directory to the same file.

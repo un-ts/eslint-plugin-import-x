@@ -177,6 +177,24 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         },
       }),
       tValid({
+        // `/index.js` (a configured extension) is part of the query; dropping it would only change the query value
+        code: 'import "./vue-index/index.vue?raw=/index.js"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'strip-query',
+              resolve: (source: string, file: string) =>
+                createNodeResolver({ extensions: ['.js', '.vue'] }).resolve(
+                  source.replace(/[?#].*$/, ''),
+                  file,
+                ),
+            },
+          ],
+        },
+      }),
+      tValid({
         code: 'import(".")',
         languageOptions: { parser: require(parsers.BABEL) },
       }),
