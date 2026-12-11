@@ -1,5 +1,7 @@
 # import-x/no-mutable-exports
 
+📝 Forbid the use of mutable exports with `var` or `let`.
+
 <!-- end auto-generated rule header -->
 
 Forbids the use of mutable exports with `var` or `let`.

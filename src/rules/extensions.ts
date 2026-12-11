@@ -210,8 +210,8 @@ function computeOverrideAction(
 }
 
 /**
- * Appends an extension to an import path, using the directory index form
- * when the path ends with a slash or dot (e.g. `./dir/` → `./dir/index.js`).
+ * Appends an extension to an import path, using the directory index form when
+ * the path ends with a slash or dot (e.g. `./dir/` → `./dir/index.js`).
  *
  * @param importPath - The import path to append the extension to.
  * @param extension - The extension without a leading dot.
@@ -219,18 +219,16 @@ function computeOverrideAction(
  */
 function appendExtension(importPath: string, extension: string) {
   return /([\\/]|[\\/]?\.?\.)$/.test(importPath)
-    ? `${
-        importPath.endsWith('/') ? importPath.slice(0, -1) : importPath
-      }/index.${extension}`
+    ? `${importPath.endsWith('/') ? importPath.slice(0, -1) : importPath}/index.${extension}`
     : `${importPath}.${extension}`
 }
 
 /**
  * Computes the import path a fix should use for a missing extension.
  *
- * `foo` resolving to `foo/index.js` is a directory import, while `foo.js`
- * wins over `foo/index.js` when both exist. For a resolved import, a rewrite
- * is only offered when it resolves back to the original file.
+ * `foo` resolving to `foo/index.js` is a directory import, while `foo.js` wins
+ * over `foo/index.js` when both exist. For a resolved import, a rewrite is only
+ * offered when it resolves back to the original file.
  *
  * @param importPath - The import path as written.
  * @param extension - The missing extension without a leading dot.
@@ -253,9 +251,7 @@ function computeFixedPathname(
 
   const indexPathname =
     path.basename(resolvedPath, `.${extension}`) === 'index'
-      ? `${
-          importPath.endsWith('/') ? importPath.slice(0, -1) : importPath
-        }/index.${extension}`
+      ? `${importPath.endsWith('/') ? importPath.slice(0, -1) : importPath}/index.${extension}`
       : ''
   if (indexPathname && resolve(indexPathname, context) === resolvedPath) {
     return indexPathname
@@ -300,7 +296,8 @@ function isExtensionAlias(
  * Infers the extension of an unresolved import by probing the extensions the
  * rule explicitly requires.
  *
- * @param extension - The extension already derived from the resolved path, used as a fallback.
+ * @param extension - The extension already derived from the resolved path, used
+ *   as a fallback.
  * @param resolvedPath - The result of resolving the import path as-is.
  * @param candidates - The extensions the rule requires, without leading dots.
  * @param importPath - The import path as written, for extension aliases.

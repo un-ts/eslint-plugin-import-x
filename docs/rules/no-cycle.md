@@ -1,5 +1,7 @@
 # import-x/no-cycle
 
+📝 Forbid a module from importing a module with a dependency path back to itself.
+
 <!-- end auto-generated rule header -->
 
 Ensures that there is no resolvable path back to this module via its dependencies.

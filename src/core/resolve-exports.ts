@@ -37,8 +37,8 @@ export function hasAnyExports(
 
 /**
  * True if `name` is exported, expanding `export * from` — but a `default`
- * export must be explicitly re-exported, `export *` never forwards it.
- * Note that re-exported names count by key alone; whether the chain actually
+ * export must be explicitly re-exported, `export *` never forwards it. Note
+ * that re-exported names count by key alone; whether the chain actually
  * resolves is {@link deepResolveExport}'s job.
  */
 export function hasExport(
@@ -75,8 +75,8 @@ export interface DeclaredExport {
  * Tri-state lookup of an exported name, following re-export chains.
  *
  * @returns The declaring module's entry when found; `null` when the export
- *   exists but resolves into an unanalyzable module; `undefined` when `name`
- *   is not exported.
+ *   exists but resolves into an unanalyzable module; `undefined` when `name` is
+ *   not exported.
  */
 export function lookupExport(
   moduleInfo: ModuleInfo,
@@ -121,8 +121,7 @@ export function lookupExport(
 
 /**
  * Ensure that an exported name fully resolves through re-export chains,
- * collecting the chain of module paths followed (starting with
- * `moduleInfo`).
+ * collecting the chain of module paths followed (starting with `moduleInfo`).
  *
  * A chain ending in an unanalyzable module counts as found — the core cannot
  * verify further, and rules must not report what they cannot disprove.
@@ -175,8 +174,8 @@ export function deepResolveExport(
 }
 
 /**
- * Collect all exported names, expanding `export * from '...'` (whose
- * `default` exports are excluded, as `export *` never forwards them).
+ * Collect all exported names, expanding `export * from '...'` (whose `default`
+ * exports are excluded, as `export *` never forwards them).
  */
 export function collectExportNames(
   moduleInfo: ModuleInfo,
@@ -210,8 +209,8 @@ export function collectExportNames(
 }
 
 /**
- * The declaration spaces `name` occupies, following re-export chains and
- * import aliases, and merging every `export *` path that provides it.
+ * The declaration spaces `name` occupies, following re-export chains and import
+ * aliases, and merging every `export *` path that provides it.
  *
  * A type-only link (`export type`, `import type`, `export type *`) lets only
  * the type side through: a value exported that way occupies no space, and a
@@ -219,8 +218,8 @@ export function collectExportNames(
  *
  * @param typeOnly Whether `name` is reached through a type-only link.
  * @returns `null` when no path resolves the name — a link's module is
- *   unanalyzable or does not export the linked name; `undefined` when the
- *   name occupies no space — not exported, or a value exported type-only.
+ *   unanalyzable or does not export the linked name; `undefined` when the name
+ *   occupies no space — not exported, or a value exported type-only.
  */
 export function resolveExportKind(
   moduleInfo: ModuleInfo,

@@ -1,5 +1,7 @@
 # import-x/no-self-package-import
 
+📝 Forbid a package from importing itself through its own `exports` map.
+
 <!-- end auto-generated rule header -->
 
 Forbid a package from importing itself through its own `exports` map.

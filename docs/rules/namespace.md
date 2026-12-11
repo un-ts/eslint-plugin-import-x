@@ -1,5 +1,7 @@
 # import-x/namespace
 
+📝 Ensure imported namespaces contain dereferenced properties as they are dereferenced.
+
 💼 This rule is enabled in the following configs: ❗ `errors`, ❗ `flat/errors`, ☑️ `flat/recommended`, ☑️ `recommended`.
 
 <!-- end auto-generated rule header -->

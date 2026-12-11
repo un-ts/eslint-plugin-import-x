@@ -25,13 +25,13 @@ import type { ExportMeta, ModuleImportDeclaration } from './module-info.js'
 import type { DefaultExportSourceName } from './module-lexer.js'
 
 /**
- * @file The AST-based module analysis — the fallback for what the lexers
- *   can't parse (TS/TSX/Flow, custom parsers, rejected files). The file is
- *   parsed with the configured ESLint parser and its AST walked once by
+ * @file The AST-based module analysis — the fallback for what the lexers can't
+ *   parse (TS/TSX/Flow, custom parsers, rejected files). The file is parsed
+ *   with the configured ESLint parser and its AST walked once by
  *   {@link analyzeAstModule}, which dispatches each top-level statement to a
- *   named handler below. The output is plain {@link AstModuleFacts} — the
- *   same shape the lexer route produces — plus lazy doc-comment closures,
- *   the one thing only this route can provide.
+ *   named handler below. The output is plain {@link AstModuleFacts} — the same
+ *   shape the lexer route produces — plus lazy doc-comment closures, the one
+ *   thing only this route can provide.
  */
 
 export type { DefaultExportSourceName } from './module-lexer.js'
@@ -41,8 +41,8 @@ export interface AstOwnExport {
   /**
    * Resolved path of the module this export refers to, when the export is a
    * namespace object (`export * as ns from`, or a re-exported namespace
-   * import). `null` when the target specifier does not resolve; absent when
-   * the export is not a namespace object.
+   * import). `null` when the target specifier does not resolve; absent when the
+   * export is not a namespace object.
    */
   namespaceTargetPath?: string | null
   /** Lazily parse the doc comment block attached to the declaration. */
@@ -96,8 +96,8 @@ export interface AstModuleFacts {
    * es-module-lexer cannot read (`LEXABLE_EXPORT_HEAD_PATTERN`) and because
    * `countModuleSurface` counts a declarator only when its pattern names
    * something (`bindsName`). The one undercount left, `export default { … }`
-   * properties, is why the guard never rules out a source default.
-   * Pinned by the invariant test in `test/utils/barrel-file.spec.ts`.
+   * properties, is why the guard never rules out a source default. Pinned by
+   * the invariant test in `test/utils/barrel-file.spec.ts`.
    */
   exportCount?: number
   /** Import declarations, keyed by resolved path. */
@@ -127,18 +127,17 @@ export interface AstModuleFacts {
 interface Walk {
   facts: AstModuleFacts
   /**
-   * Lazily capture the doc comment block attached to the first of `nodes`
-   * that has leading comments — or `undefined` when the module cannot carry
-   * a deprecation doc at all (see `needDocs` on {@link analyzeAstModule}), in
+   * Lazily capture the doc comment block attached to the first of `nodes` that
+   * has leading comments — or `undefined` when the module cannot carry a
+   * deprecation doc at all (see `needDocs` on {@link analyzeAstModule}), in
    * which case no closure is created and the AST stays collectable.
    */
   captureDoc(
     ...nodes: Array<TSESTree.Node | undefined>
   ): (() => DocCommentBlock | undefined) | undefined
   /**
-   * `import * as ns from 'x'` / `export * as ns from 'x'` identifiers →
-   * source specifier, for when a later statement exports the namespace
-   * object.
+   * `import * as ns from 'x'` / `export * as ns from 'x'` identifiers → source
+   * specifier, for when a later statement exports the namespace object.
    */
   namespaces: Map<string, string>
   /** See {@link collectBindings}. */
@@ -149,8 +148,8 @@ interface Walk {
 }
 
 /**
- * Produce no doc getter — deliberately not a closure over the AST, which is
- * the entire point of `needDocs === false`.
+ * Produce no doc getter — deliberately not a closure over the AST, which is the
+ * entire point of `needDocs === false`.
  */
 function noDocCapture(): undefined {}
 
@@ -159,7 +158,7 @@ function noDocCapture(): undefined {}
  * `import` keyword followed by `(`, with only trivia between.
  *
  * {@link scanDynamicImports} is the one part of extraction that walks the
- * *whole* AST rather than just `Program.body`, and it costs about half of all
+ * _whole_ AST rather than just `Program.body`, and it costs about half of all
  * extraction work (~9% of this route) while almost always finding nothing —
  * only `no-cycle` and `no-unused-modules` ever read import edges at all. This
  * decides whether the traversal is worth running.
@@ -169,10 +168,10 @@ function noDocCapture(): undefined {}
  * nothing but whitespace and comments may sit between the keyword and its
  * parenthesis. (`import.meta` has a `.`, and is not a dynamic import.)
  *
- * The block-comment branch must end at the *first* `*\/`. A lazy
- * `[\s\S]*?\*\/` can stretch over later comments too, and on a failed match
- * every way of splitting a run of adjacent comments is retried: exponential,
- * about 0.3 s for one `import /* c *\/ './x'` plus 24 comment blocks below.
+ * The block-comment branch must end at the _first_ `*\/`. A lazy `[\s\S]*?\*\/`
+ * can stretch over later comments too, and on a failed match every way of
+ * splitting a run of adjacent comments is retried: exponential, about 0.3 s for
+ * one `import /* c *\/ './x'` plus 24 comment blocks below.
  */
 const DYNAMIC_IMPORT_HINT_PATTERN =
   /\bimport\s*(?:\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*|\/\/[^\n]*\n\s*)*\(/
@@ -181,11 +180,11 @@ const DYNAMIC_IMPORT_HINT_PATTERN =
  * Parse `content` with the configured ESLint parser and extract the module's
  * facts from its AST.
  *
- * @param needDocs Whether doc-comment getters are worth producing. They are
- *   the only facts that must hold on to the AST, and `module-doc.ts` answers
- *   `undefined` for any module whose raw content carries no deprecation
- *   marker — so for those modules the getters can never be read, and building
- *   them would pin the whole AST (plus its tokens and source text) in
+ * @param needDocs Whether doc-comment getters are worth producing. They are the
+ *   only facts that must hold on to the AST, and `module-doc.ts` answers
+ *   `undefined` for any module whose raw content carries no deprecation marker
+ *   — so for those modules the getters can never be read, and building them
+ *   would pin the whole AST (plus its tokens and source text) in
  *   `moduleInfoCache` for the life of the process. Pass `false` and the
  *   analysis retains nothing but its own extracted facts.
  * @returns `null` when the file is not unambiguously a module (and has no
@@ -439,10 +438,10 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
 }
 
 /**
- * TS `export = X` — doesn't declare anything itself, but changes what's
- * being exported: the referenced declarations become the exports, and every
- * member of a referenced `namespace`/`module` block is exported whether or
- * not it is individually marked.
+ * TS `export = X` — doesn't declare anything itself, but changes what's being
+ * exported: the referenced declarations become the exports, and every member of
+ * a referenced `namespace`/`module` block is exported whether or not it is
+ * individually marked.
  */
 function handleTsExportAssignment(
   walk: Walk,
@@ -717,9 +716,9 @@ function processExportSpecifier(
 }
 
 /**
- * Record an import edge for a statement with specifiers, deriving the
- * imported names and type-only-ness (`import type { Foo }`,
- * `import { type Foo }`, Flow's `typeof`).
+ * Record an import edge for a statement with specifiers, deriving the imported
+ * names and type-only-ness (`import type { Foo }`, `import { type Foo }`,
+ * Flow's `typeof`).
  */
 function captureEdge(
   walk: Walk,

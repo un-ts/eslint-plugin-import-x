@@ -183,13 +183,13 @@ export default createRule<[Options?], MessageId>({
                 // Ignore only type imports
                 (options.includeTypes || !isOnlyImportingTypes) &&
                 /**
-                 * If cyclic dependency is allowed via dynamic import, drop
-                 * only the dynamic declarations for this path rather than the
-                 * whole path: a path can be imported both statically and
-                 * dynamically, and the static import alone can still close a
-                 * real, static-only cycle back to `filename`. Bailing out of
-                 * the entire module here (as this used to) also skipped every
-                 * *other*, unrelated path still left to check on `m`, hiding
+                 * If cyclic dependency is allowed via dynamic import, drop only
+                 * the dynamic declarations for this path rather than the whole
+                 * path: a path can be imported both statically and dynamically,
+                 * and the static import alone can still close a real,
+                 * static-only cycle back to `filename`. Bailing out of the
+                 * entire module here (as this used to) also skipped every
+                 * _other_, unrelated path still left to check on `m`, hiding
                  * static cycles declared after some unrelated dynamic import
                  * earlier in the same file.
                  */

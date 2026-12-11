@@ -20,9 +20,9 @@ import {
 export type { DefaultExportSourceName } from './ast-module.js'
 
 /**
- * Extended module queries, each needed by a single rule — kept off the
- * minimal `ModuleInfo` surface as standalone functions. A rule declares what
- * it depends on by importing it.
+ * Extended module queries, each needed by a single rule — kept off the minimal
+ * `ModuleInfo` surface as standalone functions. A rule declares what it depends
+ * on by importing it.
  */
 
 const exportNamesCache = new WeakMap<ModuleInfo, ReadonlySet<string>>()
@@ -83,10 +83,9 @@ export function hasDefaultExport(moduleInfo: ModuleInfo): boolean {
 }
 
 /**
- * True if `name` is exported by this module's own code (including
- * `export * as ns` and names inferred from TS `export =` namespace
- * analysis), i.e. not counting re-export statements or `export * from`
- * expansion.
+ * True if `name` is exported by this module's own code (including `export * as
+ * ns` and names inferred from TS `export =` namespace analysis), i.e. not
+ * counting re-export statements or `export * from` expansion.
  */
 export function hasOwnExport(moduleInfo: ModuleInfo, name: string): boolean {
   return moduleInfo.ownExports.has(name)
@@ -94,11 +93,11 @@ export function hasOwnExport(moduleInfo: ModuleInfo, name: string): boolean {
 
 /**
  * True if `name` is written in an explicit export statement of this module.
- * Unlike {@link hasOwnExport}, names only inferred from TS `export =`
- * namespace analysis do not count — they cannot be consumed via named import
- * at runtime (unless the consumer is transpiled to CommonJS), so importing
- * such a package's default under one of these names, or accessing them as
- * members of the default import, is the documented usage, not a mistake.
+ * Unlike {@link hasOwnExport}, names only inferred from TS `export =` namespace
+ * analysis do not count — they cannot be consumed via named import at runtime
+ * (unless the consumer is transpiled to CommonJS), so importing such a
+ * package's default under one of these names, or accessing them as members of
+ * the default import, is the documented usage, not a mistake.
  */
 export function hasExplicitExport(
   moduleInfo: ModuleInfo,
@@ -137,8 +136,8 @@ export function resolveDeepExport(
 }
 
 /**
- * All exported names, expanding `export * from '...'` (whose `default`
- * exports are excluded, as they are not re-exported by `export *`).
+ * All exported names, expanding `export * from '...'` (whose `default` exports
+ * are excluded, as they are not re-exported by `export *`).
  */
 export function getExportNames(moduleInfo: ModuleInfo): ReadonlySet<string> {
   let names = exportNamesCache.get(moduleInfo)
@@ -155,20 +154,20 @@ const exportKindCache = new WeakMap<
 >()
 
 /**
- * The declaration spaces an exported name occupies — TypeScript lets a type
- * and a value share one name.
+ * The declaration spaces an exported name occupies — TypeScript lets a type and
+ * a value share one name.
  *
  * Memoized per `(moduleInfo, name, typeOnly)`: rules ask once per imported
  * specifier and once per namespace member access, and a miss walks every
- * `export *` path, re-resolving each target. Answers (including negatives)
- * live for the instance's lifetime, like `hasExport`/`getExport`'s caches; a
+ * `export *` path, re-resolving each target. Answers (including negatives) live
+ * for the instance's lifetime, like `hasExport`/`getExport`'s caches; a
  * re-analysis of this module creates a new instance and a fresh cache.
  *
  * @param typeOnly Whether the name is reached through a type-only export
  *   (`export type * from`), which lets only its type side through.
  * @returns `null` when no re-export or import leading to the name can be
- *   resolved; `undefined` when the name occupies no space — not exported, or
- *   a value exported type-only.
+ *   resolved; `undefined` when the name occupies no space — not exported, or a
+ *   value exported type-only.
  */
 export function getExportKind(
   moduleInfo: ModuleInfo,
@@ -191,9 +190,9 @@ export function getExportKind(
 
 /**
  * Whether an exported name may exist at runtime: its kind has a value side or
- * cannot be determined, or an `export *` that cannot be analyzed may provide
- * a value of that name. Fails open where {@link getExportKind} answers only
- * for the paths it can resolve.
+ * cannot be determined, or an `export *` that cannot be analyzed may provide a
+ * value of that name. Fails open where {@link getExportKind} answers only for
+ * the paths it can resolve.
  */
 export function mayExposeValue(moduleInfo: ModuleInfo, name: string): boolean {
   const kind = getExportKind(moduleInfo, name)
@@ -221,8 +220,8 @@ export function getReexports(
  * The name the module's default export is declared under inside the module
  * (e.g. `Foo` for `export default class Foo {}`) — needed only by
  * `no-rename-default`. Both routes derive it during analysis; the lexer's
- * verdict is deliberately final (no AST escalation — see the fail-open
- * corners documented on `LexedEsModule#defaultExportSourceName`).
+ * verdict is deliberately final (no AST escalation — see the fail-open corners
+ * documented on `LexedEsModule#defaultExportSourceName`).
  *
  * @returns `undefined` when there is no default export or no name can be
  *   determined (anonymous declarations, unhandled expressions, ...).

@@ -8,8 +8,8 @@ import type { ParseError, RuleContext } from '../types.js'
  *
  * Rules own reporting — `ModuleInfo` only exposes the error as data. Each rule
  * calls this itself, and deliberately without cross-rule dedupe: diagnostics
- * are attributed per rule ID and users disable rules individually, so one
- * rule must never swallow another rule's report.
+ * are attributed per rule ID and users disable rules individually, so one rule
+ * must never swallow another rule's report.
  */
 export function reportModuleParseErrors(
   context: RuleContext,

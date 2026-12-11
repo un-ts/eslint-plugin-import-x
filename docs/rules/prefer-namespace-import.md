@@ -1,5 +1,7 @@
 # import-x/prefer-namespace-import
 
+📝 Enforce using namespace imports for specific modules, like `react`/`react-dom`, etc.
+
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
 
 <!-- end auto-generated rule header -->

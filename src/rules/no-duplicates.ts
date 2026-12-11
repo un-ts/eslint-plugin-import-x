@@ -83,8 +83,8 @@ const getSpecifier = (node: ImportOrReexport) => node.source.value.split('?')[0]
 /**
  * Splits imports that resolve to one declaration file into the entry points it
  * declares with `declare module`: `svelte` and `svelte/transition` share
- * `svelte/types/index.d.ts`, but they are different modules. A file isn't
- * read when the whitelist already keeps all of its specifiers apart.
+ * `svelte/types/index.d.ts`, but they are different modules. A file isn't read
+ * when the whitelist already keeps all of its specifiers apart.
  */
 function splitDeclaredModules<T extends ImportOrReexport>(
   imported: Map<string, T[]>,

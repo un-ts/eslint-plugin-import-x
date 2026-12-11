@@ -15,8 +15,8 @@ import * as esModuleLexer from 'es-module-lexer'
  * that need detecting; anything the lexer outright rejects (JSX) falls back on
  * its own.
  *
- * Callers must pass BOM-free content — `ModuleInfo.for` strips it, matching what
- * `parse` and ESLint itself do, so that offsets from both routes agree.
+ * Callers must pass BOM-free content — `ModuleInfo.for` strips it, matching
+ * what `parse` and ESLint itself do, so that offsets from both routes agree.
  *
  * ESLint rules are synchronous, so both lexers are initialized with their
  * Node.js-specific `initSync()` (synchronous WebAssembly compilation).
@@ -61,8 +61,8 @@ export interface DefaultExportSourceName {
 
 export interface LexedEsModule {
   /**
-   * `'module'` — has import/export declarations; `'ambiguous'` — only
-   * dynamic `import()` was found (same distinction the AST path draws).
+   * `'module'` — has import/export declarations; `'ambiguous'` — only dynamic
+   * `import()` was found (same distinction the AST path draws).
    */
   format: 'module' | 'ambiguous'
   /** Names exported by the module's own code (including `default`). */
@@ -71,15 +71,15 @@ export interface LexedEsModule {
   namespaceExports: LexedNamespaceExport[]
   imports: LexedImport[]
   /**
-   * Derived without a parser and definitive for lexable JavaScript:
-   * `undefined` means the module has no (nameable) default export, matching
-   * what the AST route would answer — do not escalate. Known fail-open
-   * corners (all yield `undefined` where the AST finds a name):
-   * assignments as call arguments (`withHoc(Foo = 1)`), ASI-continued
-   * default expressions, a curried call whose inner call does not start with
-   * a name (`connect(() => x)(Comp)`), parenthesized names followed by more
-   * arguments (`withHoc((Foo), b)`), expressions containing templates or `/`,
-   * and names written with escape sequences.
+   * Derived without a parser and definitive for lexable JavaScript: `undefined`
+   * means the module has no (nameable) default export, matching what the AST
+   * route would answer — do not escalate. Known fail-open corners (all yield
+   * `undefined` where the AST finds a name): assignments as call arguments
+   * (`withHoc(Foo = 1)`), ASI-continued default expressions, a curried call
+   * whose inner call does not start with a name (`connect(() => x)(Comp)`),
+   * parenthesized names followed by more arguments (`withHoc((Foo), b)`),
+   * expressions containing templates or `/`, and names written with escape
+   * sequences.
    */
   defaultExportSourceName?: DefaultExportSourceName
 }
@@ -120,7 +120,8 @@ function ensureLexersInitialized(): boolean {
 
 /**
  * An ECMAScript identifier, non-ASCII letters included (`Café`). Escape
- * sequences (`Foo\u0041`) are not matched; see `EXPRESSION_CONTINUATION_PATTERN`.
+ * sequences (`Foo\u0041`) are not matched; see
+ * `EXPRESSION_CONTINUATION_PATTERN`.
  */
 const IDENTIFIER = String.raw`[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*`
 
@@ -152,14 +153,13 @@ function readClause(content: string, imp: esModuleLexer.StaticImport) {
  * A `type`/`typeof` modifier in an import or export clause. es-module-lexer
  * happily accepts Flow's `import type { T } from '...'`, `import typeof T from
  * '...'` and TS's inline `import { type T, v }` / `export { type T }` — but
- * those bind nothing at runtime,
- * so treating them as value imports would report edges that do not exist. A
- * file using them is not the plain JavaScript this route assumes and belongs
- * to the AST parser.
+ * those bind nothing at runtime, so treating them as value imports would report
+ * edges that do not exist. A file using them is not the plain JavaScript this
+ * route assumes and belongs to the AST parser.
  *
- * Deliberately broad: a binding merely *named* `type` (`import { type as t }`)
- * also falls back, which costs a parse but is never wrong. Under-matching
- * here would produce false reports, so the bias is intentional.
+ * Deliberately broad: a binding merely _named_ `type` (`import { type as t }`)
+ * also falls back, which costs a parse but is never wrong. Under-matching here
+ * would produce false reports, so the bias is intentional.
  */
 const TYPE_MODIFIER_PATTERN = /\b(?:type|typeof)\b/
 
@@ -191,10 +191,10 @@ const NON_STANDARD_EXPORT_FROM_PATTERN = new RegExp(
 
 /**
  * U+2028 LINE SEPARATOR / U+2029 PARAGRAPH SEPARATOR. ECMAScript counts both as
- * line terminators; es-module-lexer does not, and silently **drops every
- * import edge after one** (verified: the second of two imports disappears from
- * its output entirely). Nothing in the result betrays the loss, so the only
- * safe move is to hand the file to the AST parser.
+ * line terminators; es-module-lexer does not, and silently **drops every import
+ * edge after one** (verified: the second of two imports disappears from its
+ * output entirely). Nothing in the result betrays the loss, so the only safe
+ * move is to hand the file to the AST parser.
  *
  * Deliberately checked against the whole file rather than just code: these
  * characters are legal inside string literals, so a data-heavy module can fall
@@ -204,11 +204,11 @@ const NON_STANDARD_EXPORT_FROM_PATTERN = new RegExp(
 const LINE_SEPARATOR_PATTERN = /[\u2028\u2029]/
 
 /**
- * `export type …` in any form: `export type { T } from '...'`,
- * `export type * from '...'`, Flow's `export type T = …`. es-module-lexer
- * reports **nothing** for these (no import edge, no export, not even module
- * syntax), so the edge or the exported name disappears without a trace and no
- * per-statement check can catch it. Belongs to the AST parser.
+ * `export type …` in any form: `export type { T } from '...'`, `export type *
+ * from '...'`, Flow's `export type T = …`. es-module-lexer reports **nothing**
+ * for these (no import edge, no export, not even module syntax), so the edge or
+ * the exported name disappears without a trace and no per-statement check can
+ * catch it. Belongs to the AST parser.
  */
 const TYPE_EXPORT_PATTERN = /\bexport\s+(?:type|typeof)\b/
 
@@ -221,11 +221,11 @@ const TYPE_EXPORT_PATTERN = /\bexport\s+(?:type|typeof)\b/
  * or an empty name).
  *
  * Standalone, such a file bails on its own — the lexer reports no module syntax
- * at all, the CommonJS attempt throws and `lexModule` returns `null`. Mixed with
- * one export the lexer *does* read, the file looks like a module, nothing bails
- * and the name simply vanishes from `ownExports`, so `hasExport` is wrong for
- * it. A whitelist is the only shape that survives new syntax: an unknown head
- * falls back instead of being dropped.
+ * at all, the CommonJS attempt throws and `lexModule` returns `null`. Mixed
+ * with one export the lexer _does_ read, the file looks like a module, nothing
+ * bails and the name simply vanishes from `ownExports`, so `hasExport` is wrong
+ * for it. A whitelist is the only shape that survives new syntax: an unknown
+ * head falls back instead of being dropped.
  *
  * The whitelist below is deliberately narrower than what v3 reads: `enum`,
  * `const enum`, `namespace`, and `interface` are read by v3 but are not yet
@@ -248,10 +248,10 @@ const CONST_ENUM_HEAD_PATTERN = /enum\b/y
  * start of the file, a line terminator, `;`, `}` (the end of the declaration
  * before it) or `/` (the slash that closes a block comment).
  *
- * This is about skipping prose: `\bexport\b` alone matches "re-export",
- * "they export it" and every other mention in a comment or string, and each one
- * would cost a needless parse. The prefix leaves `// export …` matching — a
- * comment whose first word is `export` — which is the accepted residue; it is
+ * This is about skipping prose: `\bexport\b` alone matches "re-export", "they
+ * export it" and every other mention in a comment or string, and each one would
+ * cost a needless parse. The prefix leaves `// export …` matching — a comment
+ * whose first word is `export` — which is the accepted residue; it is
  * deliberately never the other way round, since missing a real declaration
  * would make the lexer's facts wrong rather than merely slower.
  */
@@ -297,7 +297,7 @@ const EXPORT_DEFAULT_PATTERN = /^export\s+default\s+/
 /**
  * Quoted string literals and comments, matched in a single pass so that neither
  * can be mistaken for the other: an apostrophe inside a comment must not open a
- * string (it would pair with a quote in a *later* statement and swallow the
+ * string (it would pair with a quote in a _later_ statement and swallow the
  * name), and `//` or `/*` inside a string must not open a comment. Strings are
  * blanked with `0`, comments with a single space — that keeps the two tokens
  * apart without keeping their contents. A string never spans lines, hence the
@@ -313,14 +313,14 @@ const CALL_HEAD_PATTERN = new RegExp(
 const PAREN_HEAD_PATTERN = /^\(\s*/
 const IDENTIFIER_HEAD_PATTERN = new RegExp(`^${IDENTIFIER}`, 'u')
 /**
- * Tokens that continue an expression after an identifier — not a bare name.
- * `=` is included: plain assignment is recognized explicitly beforehand, so
- * a remaining `=` is an arrow (`=>`) or comparison (`==`). `\` is included
+ * Tokens that continue an expression after an identifier — not a bare name. `=`
+ * is included: plain assignment is recognized explicitly beforehand, so a
+ * remaining `=` is an arrow (`=>`) or comparison (`==`). `\` is included
  * because outside a string it can only be an escape continuing the identifier.
  */
 const EXPRESSION_CONTINUATION_PATTERN = /^[.([`+\-*/%<>&|^?,:!~=\\]/
 /**
- * The same thing, for the two binary operators that are *words* rather than
+ * The same thing, for the two binary operators that are _words_ rather than
  * punctuation. Without this, `export default Foo instanceof Bar` read as the
  * bare identifier `Foo` and reported it as the default's declared name, while
  * the AST route sees a `BinaryExpression` and correctly finds no name — a
@@ -422,7 +422,7 @@ function maskStringsAndStripComments(text: string) {
  *
  * Expects string literals and comments already blanked by
  * `maskStringsAndStripComments`. Templates, `/` and literals the masking pass
- * could not balance are rejected *during* the scan — never up front, since
+ * could not balance are rejected _during_ the scan — never up front, since
  * `text` runs on into the rest of the source slice and a later statement must
  * not affect this verdict.
  */
@@ -474,7 +474,7 @@ function skipToWrapperClose(text: string, count: number): string | undefined {
   }
 }
 
-/** A derived default name, plus whether the expression *is* that name. */
+/** A derived default name, plus whether the expression _is_ that name. */
 interface DerivedDefaultName extends DefaultExportSourceName {
   /**
    * The whole default expression is the identifier, parentheses aside — what
@@ -485,17 +485,17 @@ interface DerivedDefaultName extends DefaultExportSourceName {
 }
 
 /**
- * Derive the default export's declared name from the statement text —
- * mirroring the AST route's `resolveDefaultName` for the `ln`-less shapes:
- * a bare identifier, an assignment, or an identifier threaded through call
- * wrappers (`withHoc(Foo)`). Anything else (objects, literals, anonymous
+ * Derive the default export's declared name from the statement text — mirroring
+ * the AST route's `resolveDefaultName` for the `ln`-less shapes: a bare
+ * identifier, an assignment, or an identifier threaded through call wrappers
+ * (`withHoc(Foo)`). Anything else (objects, literals, anonymous
  * functions/classes, arrows) has no name on the AST route either.
  *
- * Every wrapper opened before the name must be closed by exactly one `)`
- * right after it (plus any further call arguments), and nothing may continue
- * the expression past them: `(foo) => {}` and `withHoc(Foo).bar` have no
- * name. A call applied to the result — the curried `connect(mapState)(Comp)`
- * — names its own first argument, as the AST reads the outermost call.
+ * Every wrapper opened before the name must be closed by exactly one `)` right
+ * after it (plus any further call arguments), and nothing may continue the
+ * expression past them: `(foo) => {}` and `withHoc(Foo).bar` have no name. A
+ * call applied to the result — the curried `connect(mapState)(Comp)` — names
+ * its own first argument, as the AST reads the outermost call.
  */
 function deriveDefaultExportSourceName(
   head: string,
@@ -587,10 +587,10 @@ function deriveDefaultExportSourceName(
 }
 
 /**
- * Offsets → `{ line, column }`, resolved eagerly by the caller so that
- * nothing downstream keeps `content` alive: a cached `ModuleInfo` must not
- * retain the source text of a bundled dependency (see `needDocs` on
- * `analyzeAstModule` for the same concern on the AST route).
+ * Offsets → `{ line, column }`, resolved eagerly by the caller so that nothing
+ * downstream keeps `content` alive: a cached `ModuleInfo` must not retain the
+ * source text of a bundled dependency (see `needDocs` on `analyzeAstModule` for
+ * the same concern on the AST route).
  */
 function createOffsetToLoc(content: string) {
   let lineStarts: number[] | undefined
@@ -656,8 +656,8 @@ function createOffsetToLoc(content: string) {
  * syntax, stage-1 export-from) is detected and sent back to the AST route.
  *
  * @returns The lexed shape, or `null` when the lexers cannot handle the file
- *   (initialization failure or a lexer parse error, e.g. JSX) — the caller
- *   must fall back to the full AST-parse route.
+ *   (initialization failure or a lexer parse error, e.g. JSX) — the caller must
+ *   fall back to the full AST-parse route.
  */
 export function lexModule(
   content: string,

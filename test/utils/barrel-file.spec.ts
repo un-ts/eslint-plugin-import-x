@@ -41,7 +41,7 @@ function surfaceOf(code: string, context = jsContext) {
 /**
  * Declarations the guard's bound has to survive, each also tried after a plain
  * `export const x = 1` — a construct the lexer mis-reads only shows up as an
- * undercount once the file has an export it *does* report.
+ * undercount once the file has an export it _does_ report.
  */
 const trickyDeclarations: Array<[string, string]> = [
   // heads the lexer reads, which must stay on the fast path

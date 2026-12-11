@@ -1,5 +1,7 @@
 # import-x/no-restricted-paths
 
+📝 Enforce which files can be imported in a given folder.
+
 <!-- end auto-generated rule header -->
 
 Some projects contain files which are not always meant to be executed in the same environment.

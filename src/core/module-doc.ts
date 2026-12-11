@@ -9,13 +9,13 @@ import type { ModuleInfo } from './module-info.js'
 import { lookupExport } from './resolve-exports.js'
 
 /**
- * Doc-comment queries of an analyzed module — needed only by
- * `no-deprecated`. These queries are deprecation-scoped and fast-pathed: a
- * module whose source never mentions a deprecation marker cannot have a
- * deprecated export, so both queries return `undefined` without any parsing
- * (the marker is checked against the raw content at analysis time). Only a
- * module that carries a marker AND declares the queried name escalates to
- * the AST route — re-export chains are walked on already-extracted data.
+ * Doc-comment queries of an analyzed module — needed only by `no-deprecated`.
+ * These queries are deprecation-scoped and fast-pathed: a module whose source
+ * never mentions a deprecation marker cannot have a deprecated export, so both
+ * queries return `undefined` without any parsing (the marker is checked against
+ * the raw content at analysis time). Only a module that carries a marker AND
+ * declares the queried name escalates to the AST route — re-export chains are
+ * walked on already-extracted data.
  */
 
 /**
@@ -64,8 +64,8 @@ export function hasDeprecationMarker(
 
 /**
  * The module-level doc comment block (a block comment carrying an `@module`
- * tag). Deprecation-scoped: `undefined` when the module carries no
- * deprecation marker, even if an `@module` block exists.
+ * tag). Deprecation-scoped: `undefined` when the module carries no deprecation
+ * marker, even if an `@module` block exists.
  */
 export function getModuleDoc(
   moduleInfo: ModuleInfo,
@@ -77,10 +77,10 @@ export function getModuleDoc(
 }
 
 /**
- * The doc comment block attached to the declaration of exported `name`.
- * Follows re-export chains exactly like `ModuleInfo#getExport` — the doc of
- * a re-exported name is the doc at its declaration site. Deprecation-scoped,
- * like {@link getModuleDoc}.
+ * The doc comment block attached to the declaration of exported `name`. Follows
+ * re-export chains exactly like `ModuleInfo#getExport` — the doc of a
+ * re-exported name is the doc at its declaration site. Deprecation-scoped, like
+ * {@link getModuleDoc}.
  */
 export function getExportDoc(
   moduleInfo: ModuleInfo,

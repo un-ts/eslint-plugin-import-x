@@ -1,5 +1,7 @@
 # import-x/unambiguous
 
+📝 Forbid potentially ambiguous parse goal (`script` vs. `module`).
+
 <!-- end auto-generated rule header -->
 
 Warn if a `module` could be mistakenly parsed as a `script` by a consumer leveraging

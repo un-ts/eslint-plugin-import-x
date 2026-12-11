@@ -36,8 +36,8 @@ ambient namespaces:
 const rootProgram = 'root'
 
 /**
- * The exports of one name in one scope, by the declaration space each
- * occupies: TypeScript lets a type and a value share one name.
+ * The exports of one name in one scope, by the declaration space each occupies:
+ * TypeScript lets a type and a value share one name.
  */
 interface NamedExports {
   value: Set<TSESTree.Node>
@@ -67,8 +67,8 @@ function declarationType(node: TSESTree.Node) {
  * }
  * ```
  *
- * Without an implementation (ambient declarations), the first signature
- * stands for the function.
+ * Without an implementation (ambient declarations), the first signature stands
+ * for the function.
  */
 function removeTypescriptFunctionOverloads(nodes: Set<TSESTree.Node>) {
   const overloads = [...nodes].filter(
@@ -86,8 +86,12 @@ function removeTypescriptFunctionOverloads(nodes: Set<TSESTree.Node>) {
  * Keep one of the interfaces of a name, as their declarations merge:
  *
  * ```ts
- * export interface Foo { a: string }
- * export interface Foo { b: string }
+ * export interface Foo {
+ *   a: string
+ * }
+ * export interface Foo {
+ *   b: string
+ * }
  * ```
  */
 function removeMergedInterfaces(nodes: Set<TSESTree.Node>) {
@@ -292,7 +296,7 @@ export default createRule<[], MessageId>({
     docs: {
       category: 'Helpful warnings',
       description:
-        'Forbid any invalid exports, i.e. re-export of the same name.',
+        'Forbid any invalid exports, i.e. re-export of the same name or duplicate local exports.',
     },
     schema: [],
     messages: {

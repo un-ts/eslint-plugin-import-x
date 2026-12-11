@@ -1,9 +1,9 @@
 /**
  * @file `ModuleInfo` — the module analysis core: rules talk to it and to
  *   nothing else for module analysis. It is lexer-based (plain-JS modules,
- *   third-party or project-internal, need no parser; see `module-lexer.ts`)
- *   and falls back to parsing with the configured ESLint parser and walking
- *   the AST itself (see `ast-module.ts`). Queries needed by a single rule are
+ *   third-party or project-internal, need no parser; see `module-lexer.ts`) and
+ *   falls back to parsing with the configured ESLint parser and walking the AST
+ *   itself (see `ast-module.ts`). Queries needed by a single rule are
  *   standalone functions in `module-exports.ts`/`module-doc.ts` instead of
  *   members here.
  */
@@ -34,10 +34,10 @@ const log = debug('eslint-plugin-import-x:core:module-info')
 
 /**
  * Whether the lexers should be tried on the file: plain JavaScript, whether
- * third-party or project-internal. Everything the lexers cannot faithfully
- * read still reaches the AST route — TS and JSX by extension, Flow and
- * TS-in-JS type imports by detection inside {@link lexModule}, and any lexer
- * error by its `null` return.
+ * third-party or project-internal. Everything the lexers cannot faithfully read
+ * still reaches the AST route — TS and JSX by extension, Flow and TS-in-JS type
+ * imports by detection inside {@link lexModule}, and any lexer error by its
+ * `null` return.
  *
  * An alternate parser configured for the extension also opts the file out: the
  * user is declaring that these files are not plain JavaScript (Flow,
@@ -61,10 +61,10 @@ function isLexableModule(filepath: string, context: ChildContext) {
  * without that rule never pays for the parse.
  *
  * The twin's declarations are joined on specifier location, which is exact by
- * construction: the lexer builds `loc` from the specifier offsets *including
- * the quotes*, precisely a string-literal node's own `loc`. Joining on
- * position within the list would not work — `scanDynamicImports` is a pre-pass,
- * so the AST route lists a path's dynamic edges ahead of its static ones.
+ * construction: the lexer builds `loc` from the specifier offsets _including
+ * the quotes_, precisely a string-literal node's own `loc`. Joining on position
+ * within the list would not work — `scanDynamicImports` is a pre-pass, so the
+ * AST route lists a path's dynamic edges ahead of its static ones.
  */
 function withLazyImported(
   info: ModuleInfo,
@@ -88,16 +88,16 @@ function withLazyImported(
 }
 
 /**
- * Per-declaration metadata of an import found in a module. AST-free: only
- * the source literal value/loc and a few flags survive analysis.
+ * Per-declaration metadata of an import found in a module. AST-free: only the
+ * source literal value/loc and a few flags survive analysis.
  */
 export interface ModuleImportDeclaration {
   source: Pick<TSESTree.Literal, 'value' | 'loc'>
   /**
-   * What the declaration imports from the target. Absent when the analysis
-   * did not determine bindings — the lexer route reports module links but
-   * not what each statement binds, so consumers must treat `undefined` as
-   * "unknown", never as "imports nothing".
+   * What the declaration imports from the target. Absent when the analysis did
+   * not determine bindings — the lexer route reports module links but not what
+   * each statement binds, so consumers must treat `undefined` as "unknown",
+   * never as "imports nothing".
    */
   imported?: {
     names: ReadonlySet<string>
@@ -111,9 +111,9 @@ export interface ModuleImportDeclaration {
 /** One name exported by a module's own code. */
 export interface ExportMeta {
   /**
-   * Present when the export is a namespace object (`export * as ns from`,
-   * or a re-exported namespace import): lazily resolves the module the
-   * namespace refers to. `null` when the target is unanalyzable.
+   * Present when the export is a namespace object (`export * as ns from`, or a
+   * re-exported namespace import): lazily resolves the module the namespace
+   * refers to. `null` when the target is unanalyzable.
    */
   getNamespace?: () => ModuleInfo | null
   /**
@@ -133,14 +133,13 @@ export interface ExportMeta {
    */
   kind?: Exclude<ExportKind, 'value'>
   /**
-   * Exported through a type-only form (`export type { a }`,
-   * `export { type a }`), or names a namespace imported through one
-   * (`import type * as ns`).
+   * Exported through a type-only form (`export type { a }`, `export { type a
+   * }`), or names a namespace imported through one (`import type * as ns`).
    */
   typeOnly?: true
   /**
-   * Present when the export names an imported binding
-   * (`import { a } from './x'; export { a }`): where that binding comes from.
+   * Present when the export names an imported binding (`import { a } from
+   * './x'; export { a }`): where that binding comes from.
    */
   alias?: ModuleReexportRecord
 }
@@ -167,8 +166,8 @@ export interface ModuleReexportRecord {
 /**
  * One imported module (keyed by resolved path) and how it is imported. The
  * declarations are plain edge data; `resolve()` is kept separable so graph
- * algorithms can work on paths alone (a future core `ModuleGraph` will build
- * on this without another rule rewrite).
+ * algorithms can work on paths alone (a future core `ModuleGraph` will build on
+ * this without another rule rewrite).
  */
 export interface ModuleInfoImport {
   resolve(): ModuleInfo | null
@@ -177,9 +176,9 @@ export interface ModuleInfoImport {
 
 interface CacheEntry {
   /**
-   * The file mtime the result was derived from, or `null` when the result
-   * does not depend on file content at all (it follows from settings, which
-   * are part of the cache key) and therefore never needs revalidating.
+   * The file mtime the result was derived from, or `null` when the result does
+   * not depend on file content at all (it follows from settings, which are part
+   * of the cache key) and therefore never needs revalidating.
    */
   mtime: number | null
   value: ModuleInfo | null
@@ -188,28 +187,27 @@ interface CacheEntry {
 const moduleInfoCache = new Map<string, CacheEntry>()
 
 /**
- * The module analysis core — what a rule may ask about another module, and
- * the only thing rules talk to.
+ * The module analysis core — what a rule may ask about another module, and the
+ * only thing rules talk to.
  *
  * A `ModuleInfo` is lexer-based: for plain-JS modules (`.js`/`.mjs`/`.cjs`,
  * third-party or project-internal) it extracts its data with
- * `es-module-lexer`/`cjs-module-lexer` and no parser ever runs. Everything
- * else (TS, JSX, Flow, extensions with an alternate parser configured, files
- * the lexers reject or detect as non-plain JS) falls back to the AST
- * route: the file is parsed with the configured ESLint parser and its AST
- * walked once (`ast-module.ts`), producing the same fields. All
- * cross-module links resolve `ModuleInfo → ModuleInfo` by re-entering
- * {@link ModuleInfo.for}.
+ * `es-module-lexer`/`cjs-module-lexer` and no parser ever runs. Everything else
+ * (TS, JSX, Flow, extensions with an alternate parser configured, files the
+ * lexers reject or detect as non-plain JS) falls back to the AST route: the
+ * file is parsed with the configured ESLint parser and its AST walked once
+ * (`ast-module.ts`), producing the same fields. All cross-module links resolve
+ * `ModuleInfo → ModuleInfo` by re-entering {@link ModuleInfo.for}.
  *
- * Contract: accessing a member may trigger computation; results are cached
- * for the lifetime of the instance, and instances are cached per
- * settings-context and invalidated by file mtime — including negative
- * results, so a file that becomes analyzable is picked up.
+ * Contract: accessing a member may trigger computation; results are cached for
+ * the lifetime of the instance, and instances are cached per settings-context
+ * and invalidated by file mtime — including negative results, so a file that
+ * becomes analyzable is picked up.
  *
  * This class carries only the queries shared by several rules. Everything
  * needed by a single rule is a standalone function instead (see
- * `module-exports.ts` and `module-doc.ts`) — each rule declares what it
- * depends on by importing it.
+ * `module-exports.ts` and `module-doc.ts`) — each rule declares what it depends
+ * on by importing it.
  */
 export class ModuleInfo {
   /**
@@ -250,11 +248,11 @@ export class ModuleInfo {
     }
 
     /**
-     * Cache a content-derived result — including a negative one, so a file
-     * that becomes analyzable (CommonJS rewritten as ESM, a syntax error
-     * fixed) is picked up on its next mtime change instead of staying
-     * unanalyzable for the life of the process. Skipped when the file
-     * cannot be stat'd, since there is nothing to revalidate against.
+     * Cache a content-derived result — including a negative one, so a file that
+     * becomes analyzable (CommonJS rewritten as ESM, a syntax error fixed) is
+     * picked up on its next mtime change instead of staying unanalyzable for
+     * the life of the process. Skipped when the file cannot be stat'd, since
+     * there is nothing to revalidate against.
      */
     const remember = (value: ModuleInfo | null) => {
       const stamp = statMtime()
@@ -564,9 +562,9 @@ export class ModuleInfo {
 
   private constructor(
     /**
-     * Absolute path of the analyzed module, with native path separators —
-     * the same convention as `context.physicalFilename` and the resolvers,
-     * so rules can compare and combine paths without normalization.
+     * Absolute path of the analyzed module, with native path separators — the
+     * same convention as `context.physicalFilename` and the resolvers, so rules
+     * can compare and combine paths without normalization.
      */
     readonly path: string,
     /** @internal The context this analysis was built under. */
@@ -579,9 +577,8 @@ export class ModuleInfo {
      */
     readonly format: 'ambiguous' | 'Module',
     /**
-     * The parse error the analysis died on, as data. The core never
-     * reports: rules own `context.report` (see
-     * `utils/report-module-parse-errors.ts`).
+     * The parse error the analysis died on, as data. The core never reports:
+     * rules own `context.report` (see `utils/report-module-parse-errors.ts`).
      */
     readonly parseError: ParseError | undefined,
   ) {}
@@ -593,8 +590,8 @@ export class ModuleInfo {
   }
 
   /**
-   * True if `name` is exported by this module, expanding `export * from`
-   * (but default exports must be explicitly re-exported).
+   * True if `name` is exported by this module, expanding `export * from` (but
+   * default exports must be explicitly re-exported).
    *
    * Memoized per name: `namespace` asks once per member access and
    * `no-named-as-default` once per specifier, and each miss walks the whole
@@ -613,9 +610,9 @@ export class ModuleInfo {
   /**
    * Look up an exported name, following re-export chains.
    *
-   * @returns Tri-state: the export's {@link ExportMeta} when found, `null`
-   *   when the export exists but resolves into an unanalyzable module,
-   *   `undefined` when the module does not export `name`.
+   * @returns Tri-state: the export's {@link ExportMeta} when found, `null` when
+   *   the export exists but resolves into an unanalyzable module, `undefined`
+   *   when the module does not export `name`.
    */
   getExport(name: string): ExportMeta | null | undefined {
     this.exportInfoCache ??= new Map()
@@ -629,7 +626,7 @@ export class ModuleInfo {
   }
 
   /**
-   * The module's dependencies, keyed by resolved path: direct imports *and*
+   * The module's dependencies, keyed by resolved path: direct imports _and_
    * re-exports (`export * from`, `export { … } from`, `export * as ns from`).
    * Each entry is plain edge data — the target module is analyzed only when
    * {@link ModuleInfoImport.resolve} is called.

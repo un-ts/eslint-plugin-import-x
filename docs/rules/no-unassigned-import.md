@@ -1,5 +1,7 @@
 # import-x/no-unassigned-import
 
+📝 Forbid unassigned imports.
+
 <!-- end auto-generated rule header -->
 
 With both CommonJS' `require` and the ES6 modules' `import` syntax, it is possible to import a module but not to use its result. This can be done explicitly by not assigning the module to as variable. Doing so can mean either of the following things:

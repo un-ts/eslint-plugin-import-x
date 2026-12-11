@@ -1,5 +1,7 @@
 # import-x/no-duplicates
 
+📝 Forbid repeated import of the same module in multiple places.
+
 ⚠️ This rule _warns_ in the following configs: ☑️ `flat/recommended`, 🚸 `flat/warnings`, ☑️ `recommended`, 🚸 `warnings`.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

@@ -52,8 +52,8 @@ export type Arrayable<T> = T | readonly T[]
 
 /**
  * An entry of `settings['import-x/parsers-next']`: a parser instance and the
- * file extensions it parses, with or without the leading dot. Entries that
- * list the same extension are tried in order until one parses.
+ * file extensions it parses, with or without the leading dot. Entries that list
+ * the same extension are tried in order until one parses.
  */
 export interface ParserNext {
   parser: TSESLint.Parser.ParserModule
@@ -181,8 +181,8 @@ export interface NormalizedCacheSettings extends NonNullable<
 }
 
 /**
- * Minimal subset of package.json fields used by this plugin.
- * Defined inline to avoid a runtime dependency solely for type information.
+ * Minimal subset of package.json fields used by this plugin. Defined inline to
+ * avoid a runtime dependency solely for type information.
  */
 export interface PackageJson {
   name?: string
@@ -193,9 +193,9 @@ export interface PackageJson {
   bin?: string | Record<string, string>
   browser?: string | Record<string, string | false>
   /**
-   * Only checked for a usable exports map by `no-extraneous-dependencies`
-   * and `no-self-package-import`:
-   * `null` disables self-references, like a missing field does.
+   * Only checked for a usable exports map by `no-extraneous-dependencies` and
+   * `no-self-package-import`: `null` disables self-references, like a missing
+   * field does.
    */
   exports?: Record<string, unknown> | string | string[] | null
   imports?: Record<string, unknown>
@@ -203,7 +203,10 @@ export interface PackageJson {
   devDependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
-  /** Array form per npm spec; object form is non-standard but intentionally supported by this rule */
+  /**
+   * Array form per npm spec; object form is non-standard but intentionally
+   * supported by this rule
+   */
   bundleDependencies?: string[] | Record<string, string>
   bundledDependencies?: string[] | Record<string, string>
 }

@@ -8,7 +8,7 @@ export default createRule<[], MessageId>({
     type: 'suggestion',
     docs: {
       category: 'Style guide',
-      description: 'Forbid named default exports.',
+      description: 'Forbid named imports of the default export.',
     },
     schema: [],
     messages: {

@@ -1,5 +1,7 @@
 # import-x/no-relative-parent-imports
 
+📝 Forbid importing modules from parent directories.
+
 <!-- end auto-generated rule header -->
 
 Use this rule to prevent imports to folders in relative parent paths.
@@ -135,7 +137,7 @@ It also accepts these rule-specific options:
 The rule checks the resolved path of an import, so a specifier that does not start with `../` is still reported when it resolves to a file in a parent directory of the same package. This is the case for [subpath imports](https://nodejs.org/api/packages.html#subpath-imports) and path aliases:
 
 ```js
-/** In my-project/lib/a.js, where "#root/*" maps to "./*" */
+/** In my-project/lib/a.js, where `"#root/*"` maps to `"./*"` */
 
 import main from '#root/main.js' // reported, resolves to my-project/main.js
 ```

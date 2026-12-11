@@ -1,5 +1,7 @@
 # import-x/no-named-export
 
+📝 Forbid named exports.
+
 <!-- end auto-generated rule header -->
 
 Prohibit named exports. Mostly an inverse of [`no-default-export`].

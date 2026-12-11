@@ -1,5 +1,7 @@
 # import-x/no-rename-default
 
+📝 Forbid importing a default export by a different name.
+
 ⚠️ This rule _warns_ in the following configs: 🚸 `flat/warnings`, 🚸 `warnings`.
 
 <!-- end auto-generated rule header -->

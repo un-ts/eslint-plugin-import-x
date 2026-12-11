@@ -1,5 +1,7 @@
 # import-x/max-dependencies
 
+📝 Enforce the maximum number of dependencies a module can have.
+
 <!-- end auto-generated rule header -->
 
 Forbid modules to have too many dependencies (`import` or `require` statements).

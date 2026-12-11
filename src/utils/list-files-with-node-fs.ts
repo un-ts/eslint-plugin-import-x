@@ -97,9 +97,9 @@ function addGlobMatches(pattern: string, exts: string[], results: string[]) {
 
 /**
  * List files without ESLint's `FileEnumerator`, which is removed in ESLint 10
- * and needs an eslintrc in ESLint 9. Skips `node_modules` and dot entries.
- * Like `FileEnumerator`, an existing path is taken literally before it is
- * treated as a glob, and an entry that matches nothing throws.
+ * and needs an eslintrc in ESLint 9. Skips `node_modules` and dot entries. Like
+ * `FileEnumerator`, an existing path is taken literally before it is treated as
+ * a glob, and an entry that matches nothing throws.
  */
 export function listFilesWithNodeFs(src: string[], extensions: string[]) {
   const exts = extensions.map(ext => (ext.startsWith('.') ? ext : `.${ext}`))
@@ -136,7 +136,8 @@ export interface FileEnumeratorApi {
 
 /**
  * Uses `FileEnumerator` when available, and falls back to a plain fs walk when
- * it is missing (ESLint 10) or throws for lack of an eslintrc under flat config.
+ * it is missing (ESLint 10) or throws for lack of an eslintrc under flat
+ * config.
  */
 export function listFiles(
   src: string[],

@@ -38,7 +38,7 @@ jobs:
         include:
           - executeLint: true
             node: lts/*
-            eslint: 9
+            eslint: 10
             os: ubuntu-latest
           - legacyNodeResolver: true
             node: lts/*
@@ -62,7 +62,7 @@ jobs:
           check-latest: true
 
       - name: Install ESLint ${{ matrix.eslint }}
-        if: ${{ matrix.eslint != 9 }}
+        if: ${{ matrix.eslint != 10 }}
         run: |
           yarn add -D eslint@${{ matrix.eslint }} eslint-plugin-unicorn@56
           yarn --no-immutable
@@ -70,7 +70,8 @@ jobs:
       - name: Use legacy build toolchain on Node.js < 22
         if: ${{ matrix.node < 22 }}
         run: |
-          yarn add -D tsdown@0.13.4 rolldown@1.0.0-beta.43
+          npm pkg set resolutions.rolldown=1.0.0-beta.43
+          yarn add -D tsdown@0.13.4 npm-run-all2@8
           yarn --no-immutable
 
       - name: Install Dependencies

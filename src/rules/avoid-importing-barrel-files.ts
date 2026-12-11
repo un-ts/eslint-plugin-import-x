@@ -48,7 +48,7 @@ function isRuntimeEdge(
  *
  * The AST route already has an exact surface (`getSurface`), so only the lexer
  * route needs this: `exportCount` is an upper bound on the exports the surface
- * would count (see `AstModuleFacts`). A module whose *source* declares a
+ * would count (see `AstModuleFacts`). A module whose _source_ declares a
  * default export is never ruled out — `export default { … }` properties are
  * invisible to any entry count — so the check reads `hasSourceDefaultExport`,
  * not `ownExports`, where `esModuleInterop` synthesizes a default.
@@ -94,10 +94,10 @@ function isTypeOnlyNamedExport(node: TSESTree.ExportNamedDeclaration): boolean {
 }
 
 /**
- * Whether the statement referencing a module is erased before runtime:
- * `import type`, Flow's `import typeof`, `export type … from`, and specifier
- * lists whose members are all types. Dynamic `import()` and `require()` always
- * load the target.
+ * Whether the statement referencing a module is erased before runtime: `import
+ * type`, Flow's `import typeof`, `export type … from`, and specifier lists
+ * whose members are all types. Dynamic `import()` and `require()` always load
+ * the target.
  */
 function isTypeOnly(importer: Importer): boolean {
   switch (importer.type) {

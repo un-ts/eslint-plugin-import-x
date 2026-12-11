@@ -1,5 +1,7 @@
 # import-x/no-named-as-default
 
+📝 Forbid use of exported name as identifier of default export.
+
 ⚠️ This rule _warns_ in the following configs: ☑️ `flat/recommended`, 🚸 `flat/warnings`, ☑️ `recommended`, 🚸 `warnings`.
 
 <!-- end auto-generated rule header -->

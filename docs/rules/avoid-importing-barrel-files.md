@@ -1,5 +1,7 @@
 # import-x/avoid-importing-barrel-files
 
+📝 Forbid importing barrel files.
+
 <!-- end auto-generated rule header -->
 
 This rule aims to avoid importing barrel files that lead to loading large module graphs. It is different from the [`avoid-barrel-files`](avoid-barrel-files.md) rule, which lints against _authoring_ barrel files; this rule lints against _importing_ them.

@@ -36,9 +36,9 @@ export function childContext(
 const hashIds = new Map<string, number>()
 
 /**
- * `stableHash` returns the full text of what it hashes, and `settings` is shared
- * with other plugins, so one large value there would end up in every cache key.
- * Keep one copy of each hash here and put a short id in the keys.
+ * `stableHash` returns the full text of what it hashes, and `settings` is
+ * shared with other plugins, so one large value there would end up in every
+ * cache key. Keep one copy of each hash here and put a short id in the keys.
  */
 export function hashId(value: unknown) {
   const hash = stableHash(value)

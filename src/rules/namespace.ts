@@ -87,9 +87,8 @@ function processBodyStatement(
 
 /**
  * Whether `name` exists on the namespace object at runtime. A name exported
- * only as a type (`export type Foo`, `export type { Foo }`,
- * `export type * from`) is erased, so accessing it is as wrong as accessing a
- * missing name.
+ * only as a type (`export type Foo`, `export type { Foo }`, `export type *
+ * from`) is erased, so accessing it is as wrong as accessing a missing name.
  */
 function hasValueExport(namespace: ModuleInfo, name: string) {
   return namespace.hasExport(name) && mayExposeValue(namespace, name)
@@ -100,9 +99,9 @@ const TYPESCRIPT_FILE = /\.[cm]?tsx?$/
 const jsdocTypeNames = new WeakMap<ModuleInfo, Set<string> | null>()
 
 /**
- * The types a non-TypeScript module declares with JSDoc `@typedef` and `@callback`,
- * or `null` when its types may also come from elsewhere: a package's own
- * declaration files or `@types`, `export *`.
+ * The types a non-TypeScript module declares with JSDoc `@typedef` and
+ * `@callback`, or `null` when its types may also come from elsewhere: a
+ * package's own declaration files or `@types`, `export *`.
  */
 function getJsdocTypeNames(namespace: ModuleInfo) {
   let names = jsdocTypeNames.get(namespace)
@@ -147,8 +146,8 @@ function readJsdocTypeNames({
 /**
  * Whether a member expression is a heritage clause (`class X implements ns.I`,
  * `interface X extends ns.I`). Those are type positions that the parser turns
- * into a `MemberExpression`, so only the existence of the export matters
- * there, not whether it survives to runtime.
+ * into a `MemberExpression`, so only the existence of the export matters there,
+ * not whether it survives to runtime.
  */
 function inTypePosition(node: TSESTree.Node) {
   let current = node

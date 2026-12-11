@@ -1,5 +1,7 @@
 # import-x/dynamic-import-chunkname
 
+📝 Enforce a leading comment with the webpackChunkName for dynamic imports.
+
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
 
 <!-- end auto-generated rule header -->

@@ -1,5 +1,7 @@
 # import-x/prefer-default-export
 
+📝 Prefer a default export if module exports a single name, or multiple names when using the `any` target.
+
 <!-- end auto-generated rule header -->
 
 In exporting files, this rule checks if there is default export or not.

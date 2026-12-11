@@ -64,8 +64,8 @@ function makeParseReturn(
 /**
  * ESLint strips a leading BOM before parsing, so every offset a rule sees is
  * BOM-free. Exported because the core must apply it to file content it reads
- * itself: the lexer route would otherwise read a different string than this
- * one parses, and their offsets would disagree by one.
+ * itself: the lexer route would otherwise read a different string than this one
+ * parses, and their offsets would disagree by one.
  */
 export function stripUnicodeBOM(text: string) {
   return text.codePointAt(0) === 0xfe_ff ? text.slice(1) : text
@@ -250,9 +250,9 @@ export function parse(
 
 /**
  * The parser `settings['import-x/parsers']` declares for this file's extension,
- * if any. This is the authority on that mapping — anything that needs to predict
- * which parser a file would get must ask here rather than re-walking the
- * setting, or the two copies drift the moment extension matching gains
+ * if any. This is the authority on that mapping — anything that needs to
+ * predict which parser a file would get must ask here rather than re-walking
+ * the setting, or the two copies drift the moment extension matching gains
  * normalization or glob support.
  */
 export function getAlternateParserPath(

@@ -3,9 +3,9 @@ import type { TSESTree } from '@typescript-eslint/utils'
 /**
  * Exports and declarations counted over a module's top-level statements.
  *
- * A module that exports more names than it declares is passing through
- * bindings it did not create — the shape of a barrel file. Kept as a plain
- * data pair so `avoid-barrel-files` (which counts the file being linted) and
+ * A module that exports more names than it declares is passing through bindings
+ * it did not create — the shape of a barrel file. Kept as a plain data pair so
+ * `avoid-barrel-files` (which counts the file being linted) and
  * `avoid-importing-barrel-files` (which counts resolved dependencies) cannot
  * drift apart.
  */
@@ -57,8 +57,8 @@ function bindsName(node: TSESTree.Node | null): boolean {
  * Counts a single declaration both as a declaration and as the exports it
  * introduces (`export const a = 1, b = 2` declares and exports two names).
  *
- * Takes the closed union an `export` declaration can be. Everything that is
- * not a variable statement or an import-equals alias introduces exactly one
+ * Takes the closed union an `export` declaration can be. Everything that is not
+ * a variable statement or an import-equals alias introduces exactly one
  * exported declaration.
  */
 function countDeclaration(
@@ -105,10 +105,10 @@ function countOwnDeclaration(statement: Statement): number {
 
 /**
  * `export { … }` / `export const …`: the inline declaration, if any, plus every
- * value specifier. `export type { … }` is erased wholesale and mixed
- * `export { type A, B }` keeps only the value specifiers — neither contributes
- * to the runtime module graph. Type declarations still count as declarations,
- * so a module of type exports never looks like a barrel.
+ * value specifier. `export type { … }` is erased wholesale and mixed `export {
+ * type A, B }` keeps only the value specifiers — neither contributes to the
+ * runtime module graph. Type declarations still count as declarations, so a
+ * module of type exports never looks like a barrel.
  */
 function countNamedExport(
   statement: TSESTree.ExportNamedDeclaration,
@@ -187,9 +187,9 @@ function countStatement(statement: Statement): ModuleSurface {
 }
 
 /**
- * Counts the exports and own top-level declarations of a parsed module. The
- * AST is whatever the configured parser produced, so TypeScript declarations
- * count too.
+ * Counts the exports and own top-level declarations of a parsed module. The AST
+ * is whatever the configured parser produced, so TypeScript declarations count
+ * too.
  */
 export function countModuleSurface(
   body: TSESTree.Program['body'],
