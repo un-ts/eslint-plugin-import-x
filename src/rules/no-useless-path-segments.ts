@@ -103,8 +103,9 @@ export default createRule<[Options?], MessageId>({
         `.*\\/index(\\${[...fileExtensions].join('|\\')})?$`,
       )
       // `index` with an extension that is not configured (e.g. `index.vue`):
-      // reported only when the resolver maps the directory to the same file
-      const regexIndexWithOtherExtension = /\/index\.[^/?#]+$/
+      // reported only when the resolver maps the directory to the same file.
+      // Nothing before it may be a query or hash, so `x.js?raw=/index.vue` is left alone
+      const regexIndexWithOtherExtension = /^[^?#]*\/index\.[^/?#]+$/
 
       /**
        * Whether `importDir` (e.g. `@/pages`, resolving to

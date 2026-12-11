@@ -159,6 +159,24 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         options: [{ noUselessIndex: true }],
       }), // the resolver does not map ./vue-index to index.vue
       tValid({
+        // `/index.vue` is part of the query; dropping it would only change the query value
+        code: 'import "./vue-index/index.vue?raw=/index.vue"',
+        options: [{ noUselessIndex: true }],
+        settings: {
+          'import-x/resolver-next': [
+            {
+              interfaceVersion: 3,
+              name: 'strip-query',
+              resolve: (source: string, file: string) =>
+                createNodeResolver({ extensions: ['.js', '.vue'] }).resolve(
+                  source.replace(/[?#].*$/, ''),
+                  file,
+                ),
+            },
+          ],
+        },
+      }),
+      tValid({
         code: 'import(".")',
         languageOptions: { parser: require(parsers.BABEL) },
       }),
