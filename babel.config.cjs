@@ -1,17 +1,6 @@
 /** @type {import('@babel/core').TransformOptions} */
 module.exports = {
-  presets: [
-    [
-      '@babel/env',
-      {
-        targets: {
-          node: 12,
-        },
-      },
-    ],
-    '@babel/flow',
-    '@babel/react',
-  ],
+  presets: ['@babel/flow', '@babel/react'],
   plugins: [
     [
       '@babel/proposal-decorators',
@@ -26,14 +15,7 @@ module.exports = {
   overrides: [
     {
       include: '**/*.ts',
-      presets: [
-        [
-          '@babel/typescript',
-          {
-            allowDeclareFields: true,
-          },
-        ],
-      ],
+      presets: ['@babel/typescript'],
     },
   ],
 }

@@ -631,8 +631,7 @@ describe('TypeScript', () => {
   })
 })
 
-// TODO: babel 8 appears to remove import typeof support
-;(isESLint10 ? describe.skip : describe)('Babel/Flow', () => {
+describe('Babel/Flow', () => {
   const ruleTester = new TSESLintRuleTester({
     languageOptions: {
       parser: cjsRequire(parsers.BABEL),
@@ -644,6 +643,7 @@ describe('TypeScript', () => {
           configFile: false,
           babelrc: false,
           presets: ['@babel/flow'],
+          parserOpts: { plugins: ['flow'] },
         },
       },
     },

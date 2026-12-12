@@ -1,11 +1,6 @@
 import { RuleTester } from '@typescript-eslint/rule-tester'
 
-import {
-  parsers,
-  createRuleTestCaseFunctions,
-  isESLint10,
-  testFilePath,
-} from '../utils.js'
+import { parsers, createRuleTestCaseFunctions, testFilePath } from '../utils.js'
 
 import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/avoid-importing-barrel-files'
@@ -384,8 +379,7 @@ ruleTester.run('avoid-importing-barrel-files', rule, {
   ],
 })
 
-// TODO: babel 8 appears to remove import typeof support
-;(isESLint10 ? describe.skip : describe)('Flow', () => {
+describe('Flow', () => {
   const flowRuleTester = new RuleTester({
     languageOptions: {
       parser: cjsRequire(parsers.BABEL),
@@ -397,6 +391,7 @@ ruleTester.run('avoid-importing-barrel-files', rule, {
           configFile: false,
           babelrc: false,
           presets: ['@babel/flow'],
+          parserOpts: { plugins: ['flow'] },
         },
       },
     },

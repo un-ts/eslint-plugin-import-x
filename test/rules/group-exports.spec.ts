@@ -14,6 +14,7 @@ const ruleTester = new TSESLintRuleTester({
         configFile: false,
         babelrc: false,
         presets: ['@babel/preset-flow'],
+        parserOpts: { plugins: ['flow'] },
       },
     },
   },
