@@ -5205,15 +5205,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"babel-eslint-parser-8-cjs@npm:^0.0.1-babel-8-0-0-rc-2":
-  version: 0.0.1-babel-8-0-0-rc-2
-  resolution: "babel-eslint-parser-8-cjs@npm:0.0.1-babel-8-0-0-rc-2"
-  peerDependencies:
-    eslint: "*"
-  checksum: 10c0/0775f0de8875e4a795ff17c56d607cbe15514caa4235024e60a044efc51b700d2f8cdc9fb61c37f7d4c54b07297e7567bf1268b63594107e78d2b1879e6d3099
-  languageName: node
-  linkType: hard
-
 "babel-jest@npm:30.5.2":
   version: 30.5.2
   resolution: "babel-jest@npm:30.5.2"
@@ -6513,7 +6504,6 @@ __metadata:
     "@typescript-eslint/utils": "npm:^8.75.0"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@unts/patch-package": "npm:^8.1.1"
-    babel-eslint-parser-8-cjs: "npm:^0.0.1-babel-8-0-0-rc-2"
     cjs-module-lexer: "npm:^2.2.1"
     clean-pkg-json: "npm:^2.0.0"
     comment-parser: "npm:^1.4.1"
