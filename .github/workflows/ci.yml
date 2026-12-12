@@ -83,7 +83,7 @@ jobs:
       - name: Use the CommonJS build of the Babel 8 parser
         if: ${{ matrix.eslint == 10 && matrix.node < 24 }}
         run: |
-          yarn add -D @babel/eslint-parser@npm:babel-eslint-parser-8-cjs@^0.0.1-babel-8-0-0-rc-2
+          yarn add -D @babel/eslint-parser@npm:babel-eslint-parser-8-cjs@latest
           yarn --no-immutable
 
       - name: Install Dependencies
