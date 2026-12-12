@@ -1759,10 +1759,10 @@ ruleTester.run('order', rule, {
     tInvalid({
       code: `
         var async = require('async');
-        var fs = require('fs');${' '}
+        var fs = require('fs'); 
       `,
       output: `
-        var fs = require('fs');${' '}
+        var fs = require('fs'); 
         var async = require('async');
       `,
       errors: [
@@ -1886,9 +1886,7 @@ ruleTester.run('order', rule, {
         var async = require('async');
         var fs = require('fs');`,
       output:
-        `
-        var fs = require('fs');
-        var async = require('async');` + '\n',
+        "\n        var fs = require('fs');\n        var async = require('async');\n",
       errors: [
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],

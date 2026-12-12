@@ -46,7 +46,7 @@ export default createRule<[Options?], MessageId>({
     return {
       ImportDefaultSpecifier(node) {
         const importSource = node.parent.source.value
-        if (!regexps.some(exp => exp.test(importSource))) {
+        if (regexps.every(exp => !exp.test(importSource))) {
           return
         }
         const defaultSpecifier = node.local.name

@@ -36,9 +36,9 @@ function bindsName(node: TSESTree.Node | null): boolean {
     }
     case 'ObjectPattern': {
       return node.properties.some(property =>
-        property.type === 'RestElement'
-          ? bindsName(property.argument)
-          : bindsName(property.value),
+        bindsName(
+          property.type === 'RestElement' ? property.argument : property.value,
+        ),
       )
     }
     case 'ArrayPattern': {

@@ -18,9 +18,9 @@ function testIsAllow(
 
   const filePath =
     // a node module
-    source[0] !== '.' && source[0] !== '/'
-      ? source
-      : path.resolve(filename, '..', source) // get source absolute path
+    source[0] === '.' || source[0] === '/'
+      ? path.resolve(filename, '..', source) // get source absolute path
+      : source
 
   return globs.some(
     glob =>

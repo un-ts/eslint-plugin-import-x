@@ -5,7 +5,7 @@ import type { PackageJson } from '../types.js'
 import { pkgUp } from './pkg-up.js'
 
 function stripBOM(str: string) {
-  return str.replace(/^\uFEFF/, '')
+  return str.replace(/^\u{FEFF}/u, '')
 }
 
 export function readPkgUp(opts?: { cwd?: string }) {

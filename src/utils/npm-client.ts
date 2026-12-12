@@ -19,7 +19,7 @@ export const getNpmClient = (): NpmClient => {
     return npmClient
   }
 
-  const client = process.env.npm_config_user_agent?.split('/')[0]
+  const client = process.env.npm_config_user_agent?.split('/', 1)[0]
 
   npmClient = client && NPM_CLIENTS.has(client) ? (client as NpmClient) : NPM
 

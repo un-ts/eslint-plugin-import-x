@@ -10,7 +10,7 @@ import {
 // minimatch patterns are expected to use / path separators, like import
 // statements, so normalize paths to use the same
 function normalizeSep(somePath: string) {
-  return somePath.split('\\').join('/')
+  return somePath.replaceAll('\\', '/')
 }
 
 function toSteps(somePath: string) {
@@ -144,13 +144,10 @@ export default createRule<[Options?], MessageId>({
       // if the import statement doesn't match directly, try to match the
       // resolved path if the import is resolvable
       const resolved = resolve(importPath, context)
-      if (!resolved || reachingAllowed(normalizeSep(resolved))) {
-        return false
-      }
 
       // this import was not allowed by the allowed paths, and reaches
       // so it is a violation
-      return true
+      return resolved != null && !reachingAllowed(normalizeSep(resolved))
     }
 
     function isForbidViolation(importPath: string) {
@@ -167,12 +164,9 @@ export default createRule<[Options?], MessageId>({
       // if the import statement doesn't match directly, try to match the
       // resolved path if the import is resolvable
       const resolved = resolve(importPath, context)
-      if (resolved && reachingForbidden(normalizeSep(resolved))) {
-        return true
-      }
 
       // this import was not forbidden by the forbidden paths so it is not a violation
-      return false
+      return resolved != null && reachingForbidden(normalizeSep(resolved))
     }
 
     // find a directory that is being reached into, but which shouldn't be

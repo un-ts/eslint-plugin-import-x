@@ -135,7 +135,7 @@ export default b
   it('falls back to the AST route for U+2028/U+2029 line separators', () => {
     // ECMAScript treats both as line terminators; es-module-lexer does not, and
     // silently drops every import edge after one
-    for (const separator of ['\u2028', '\u2029']) {
+    for (const separator of ['\u{2028}', '\u{2029}']) {
       expect(
         lexModule(
           `import a from './a.js'${separator}import b from './b.js'`,
@@ -695,7 +695,7 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
     // a BOM immediately after a newline must not hide an unlexable export head
     for (const head of ['enum E { A }', 'interface I {}', 'namespace N {}']) {
       expect(
-        lexModule(`export const x = 1\n\uFEFFexport ${head}`, 'f.js'),
+        lexModule(`export const x = 1\n\u{FEFF}export ${head}`, 'f.js'),
       ).toBeNull()
     }
     // form feed and other ECMAScript whitespace before an unlexable export head
@@ -704,7 +704,7 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
         lexModule(`export const x = 1\n\fexport ${head}`, 'f.js'),
       ).toBeNull()
       expect(
-        lexModule(`export const x = 1\n\u00A0export ${head}`, 'f.js'),
+        lexModule(`export const x = 1\n\u{A0}export ${head}`, 'f.js'),
       ).toBeNull()
     }
     // export {} has hasModuleSyntax but no entries; the gate must still check

@@ -405,7 +405,7 @@ export default createRule<[], MessageId>({
           addNamed(
             // `namespace B.C {}` declares `B` in this scope
             id.type === 'TSQualifiedName'
-              ? namespaceName(id).split('/')[0]
+              ? namespaceName(id).split('/', 1)[0]
               : namespaceName(id),
             id,
             parent,

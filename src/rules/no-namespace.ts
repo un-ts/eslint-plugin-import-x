@@ -293,7 +293,7 @@ function generateLocalNames(
     if (!isTaken(name)) {
       localName = name
     } else if (isTaken(`${namespaceName}_${name}`)) {
-      for (let i = 1; i < Number.POSITIVE_INFINITY; i++) {
+      for (let i = 1; i < Infinity; i++) {
         if (!isTaken(`${namespaceName}_${name}_${i}`)) {
           localName = `${namespaceName}_${name}_${i}`
           break

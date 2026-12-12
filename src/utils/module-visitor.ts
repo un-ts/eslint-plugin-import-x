@@ -43,6 +43,7 @@ export function moduleVisitor(visitor: Visitor, options?: ModuleOptions) {
     }
 
     // handle ignore, `search` starts at 0 every time, unlike `test` with `g` or `y` flags
+    // eslint-disable-next-line unicorn/prefer-regexp-test -- `test` is stateful with `g`/`y` flags
     if (ignoreRegExps.some(re => String(source.value).search(re) !== -1)) {
       return
     }

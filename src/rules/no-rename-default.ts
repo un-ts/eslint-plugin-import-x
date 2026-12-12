@@ -47,7 +47,7 @@ function stripModuleSuffix(name: string) {
  * @returns The module name, if the specifier is bare.
  */
 function getModuleName(sourcePath: string) {
-  const [specifier] = sourcePath.split(/[?#]/)
+  const [specifier] = sourcePath.split(/[?#]/, 1)
   if (!specifier || specifier.startsWith('.') || path.isAbsolute(specifier)) {
     return
   }
