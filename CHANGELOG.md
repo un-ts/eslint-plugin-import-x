@@ -1,5 +1,13 @@
 # eslint-plugin-import-x
 
+## 4.20.1
+
+### Patch Changes
+
+- [#677](https://github.com/un-ts/eslint-plugin-import-x/pull/677) [`500f33c`](https://github.com/un-ts/eslint-plugin-import-x/commit/500f33cfc5b9de6b409d8a98118cf53925774767) Thanks [@JounQin](https://github.com/JounQin)! - `@typescript-eslint/types` is no longer a dependency: AST node type checks compare node type strings, and the remaining `TSESTree` type imports now come from the existing optional `@typescript-eslint/utils` peer.
+
+- [#675](https://github.com/un-ts/eslint-plugin-import-x/pull/675) [`7509fa1`](https://github.com/un-ts/eslint-plugin-import-x/commit/7509fa18f70a0d98844a06b24c9e97b06364178a) Thanks [@JounQin](https://github.com/JounQin)! - Fix `no-internal-modules` to match dot segments in resolved paths (for example a worktree under `.dsh`) by passing `dot: true` to `Minimatch`.
+
 ## 4.20.0
 
 ### Minor Changes
