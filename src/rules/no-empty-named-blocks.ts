@@ -44,7 +44,7 @@ export default createRule({
 
     return {
       ImportDeclaration(node) {
-        if (!node.specifiers.some(x => x.type === 'ImportSpecifier')) {
+        if (node.specifiers.every(x => x.type !== 'ImportSpecifier')) {
           importsWithoutNameds.push(node)
         }
       },

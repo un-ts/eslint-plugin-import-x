@@ -286,7 +286,7 @@ ruleTester.run('no-cycle', rule, {
       }),
       tInvalid({
         code: `import { foo } from "./es6/depth-two"`,
-        options: [{ ...opts, maxDepth: Number.POSITIVE_INFINITY }],
+        options: [{ ...opts, maxDepth: Infinity }],
         errors: [createCycleSourceError('./depth-one:1')],
       }),
       tInvalid({
@@ -308,7 +308,7 @@ ruleTester.run('no-cycle', rule, {
     }),
     tInvalid({
       code: `import("./es6/depth-two")`,
-      options: [{ maxDepth: Number.POSITIVE_INFINITY }],
+      options: [{ maxDepth: Infinity }],
       errors: [createCycleSourceError('./depth-one:1')],
     }),
     tInvalid({

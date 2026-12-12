@@ -210,10 +210,11 @@ const prepareImportsAndExports = (
         }
         let localImport = imports.get(reexportPath)
         const currentValue = toKey(value.local)
-        localImport =
+        localImport = new Set(
           localImport === undefined
-            ? new Set([currentValue])
-            : new Set([...localImport, currentValue])
+            ? [currentValue]
+            : [...localImport, currentValue],
+        )
         imports.set(reexportPath, localImport)
       }
 
@@ -264,7 +265,7 @@ const prepareImportsAndExports = (
     exports.set(NAMESPACE_KEY, { whereUsed: new Set() })
     exportList.set(file, exports)
   }
-  for (const [key, value] of exportAll.entries()) {
+  for (const [key, value] of exportAll) {
     for (const val of value) {
       const currentExports = exportList.get(val)
       if (currentExports) {
@@ -280,7 +281,7 @@ const prepareImportsAndExports = (
  * whereUsed-list of the corresponding export
  */
 const determineUsage = () => {
-  for (const [listKey, listValue] of importList.entries()) {
+  for (const [listKey, listValue] of importList) {
     for (const [key, value] of listValue.entries()) {
       const exports = exportList.get(key)
       if (exports !== undefined) {
@@ -342,6 +343,10 @@ const fileIsInPkg = (file: string) => {
     return false
   }
 
+  if (pkg.private === true) {
+    return false
+  }
+
   const basePath = path.dirname(pkgPath)
 
   const checkPkgFieldString = (pkgField: string) => {
@@ -361,7 +366,6 @@ const fileIsInPkg = (file: string) => {
       return true
     }
   }
-
   const checkPkgField = (
     pkgField: string | Partial<Record<string, string | false>>,
   ) => {
@@ -372,10 +376,6 @@ const fileIsInPkg = (file: string) => {
     if (typeof pkgField === 'object') {
       return checkPkgFieldObject(pkgField)
     }
-  }
-
-  if (pkg.private === true) {
-    return false
   }
 
   if (pkg.bin && checkPkgField(pkg.bin)) {
@@ -639,11 +639,9 @@ export default createRule<Options[], MessageId>({
           newExportIdentifiers.add(DEFAULT_KEY)
         }
         if (s.type === 'ExportNamedDeclaration') {
-          if (s.specifiers.length > 0) {
-            for (const specifier of s.specifiers) {
-              if (specifier.exported) {
-                newExportIdentifiers.add(toKey(getValue(specifier.exported)))
-              }
+          for (const specifier of s.specifiers) {
+            if (specifier.exported) {
+              newExportIdentifiers.add(toKey(getValue(specifier.exported)))
             }
           }
           forEachDeclarationIdentifier(s.declaration!, name => {
@@ -946,7 +944,7 @@ export default createRule<Options[], MessageId>({
         }
       }
 
-      for (const [key, value] of newImports.entries()) {
+      for (const [key, value] of newImports) {
         if (!oldImports.has(key)) {
           let imports = oldImportPaths.get(value)
           if (imports === undefined) {
@@ -974,7 +972,7 @@ export default createRule<Options[], MessageId>({
         }
       }
 
-      for (const [key, value] of oldImports.entries()) {
+      for (const [key, value] of oldImports) {
         if (!newImports.has(key)) {
           const imports = oldImportPaths.get(value)!
           imports.delete(key)

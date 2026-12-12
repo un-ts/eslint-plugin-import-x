@@ -21,10 +21,10 @@ import { resolve } from './resolve.js'
  */
 function baseModule(name: string) {
   if (isScoped(name)) {
-    const [scope, pkg] = name.split('/')
+    const [scope, pkg] = name.split('/', 2)
     return `${scope}/${pkg}`
   }
-  const [pkg] = name.split('/')
+  const [pkg] = name.split('/', 1)
   return pkg
 }
 

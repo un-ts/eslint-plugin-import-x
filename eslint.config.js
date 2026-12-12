@@ -17,7 +17,7 @@ import { defineConfig } from 'eslint/config'
 
 const { version } = cjsRequire('eslint/package.json')
 
-const noEslintrc = +version.split('.')[0] > 8
+const noEslintrc = +version.split('.', 1)[0] > 8
 
 export default defineConfig(
   {
@@ -39,17 +39,20 @@ export default defineConfig(
   mdx.configs.flat,
   mdx.configs.flatCodeBlocks,
   n.configs['flat/recommended'],
-  { plugins: unicorn.configs['flat/recommended'].plugins },
-  {
-    ...unicorn.configs['flat/recommended'],
-    files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],
-  },
   ...ymlConfigs['flat/standard'],
   ...ymlConfigs['flat/prettier'],
   prettier,
   {
     files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],
+    languageOptions: {
+      ...unicorn.configs.unopinionated.languageOptions,
+      parserOptions: {
+        sourceType: 'module',
+        ecmaVersion: 2020,
+      },
+    },
     plugins: {
+      ...unicorn.configs.unopinionated.plugins,
       'eslint-plugin': eslintPlugin,
     },
     settings: {
@@ -59,13 +62,8 @@ export default defineConfig(
         }),
       ],
     },
-    languageOptions: {
-      parserOptions: {
-        sourceType: 'module',
-        ecmaVersion: 2020,
-      },
-    },
     rules: {
+      ...unicorn.configs.unopinionated.rules,
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-require-imports': 'off',
 
@@ -94,14 +92,17 @@ export default defineConfig(
           ignore: [String.raw`^(CONTRIBUTING|README)\.md$`],
         },
       ],
-      'unicorn/no-array-callback-reference': 'off',
-      'unicorn/no-array-reduce': 'off',
-      'unicorn/no-null': 'off',
-      'unicorn/prefer-module': 'off',
-      'unicorn/prevent-abbreviations': 'off',
+      'unicorn/no-array-reverse': 'off',
+      'unicorn/no-array-sort': 'off',
+      'unicorn/no-error-property-assignment': 'off',
       'unicorn/prefer-at': 'off',
-      'unicorn/prefer-export-from': ['error', { ignoreUsedVariables: true }],
-
+      'unicorn/prefer-early-return': 'off',
+      'unicorn/prefer-export-from': ['error', { checkUsedVariables: false }],
+      'unicorn/prefer-iterator-helpers': 'off',
+      'unicorn/prefer-module': 'off',
+      'unicorn/prefer-string-raw': 'off',
+      'unicorn/prefer-ternary': 'off',
+      'unicorn/require-array-sort-compare': 'off',
       // dog fooding
       'import-x/no-extraneous-dependencies': [
         'error',

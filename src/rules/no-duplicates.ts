@@ -37,7 +37,7 @@ type Reexport = TSESTree.ExportNamedDeclaration & {
 type ImportOrReexport = TSESTree.ImportDeclaration | Reexport
 
 function isListed(group: Set<string>, sourcePath: string) {
-  return group.has(sourcePath) || group.has(sourcePath.split('?')[0])
+  return group.has(sourcePath) || group.has(sourcePath.split('?', 1)[0])
 }
 
 const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
@@ -78,7 +78,8 @@ function getDeclaredModules(filePath: string, context: RuleContext) {
   }
 }
 
-const getSpecifier = (node: ImportOrReexport) => node.source.value.split('?')[0]
+const getSpecifier = (node: ImportOrReexport) =>
+  node.source.value.split('?', 1)[0]
 
 /**
  * Splits imports that resolve to one declaration file into the entry points it
@@ -94,7 +95,7 @@ function splitDeclaredModules<T extends ImportOrReexport>(
   const result: Array<[string, T[]]> = []
   for (const [key, nodes] of imported) {
     // `considerQueryString` appends the query to the resolved path
-    const resolvedPath = key.split('?')[0]
+    const resolvedPath = key.split('?', 1)[0]
     const declared =
       DECLARATION_FILE_PATTERN.test(resolvedPath) &&
       new Set(nodes.map(getSpecifier)).size > 1 &&
@@ -269,7 +270,7 @@ function getFix(
   const unnecessaryImports = restWithoutCommentsAndNamespaces.filter(
     (node, nodeIndex) =>
       !restWithoutCommentsAndNamespacesHasSpecifiers[nodeIndex] &&
-      !specifiers.some(specifier => specifier.importNode === node),
+      specifiers.every(specifier => specifier.importNode !== node),
   )
 
   const shouldAddSpecifiers = specifiers.length > 0
@@ -312,15 +313,15 @@ function getFix(
 
     const [specifiersText] = specifiers.reduce(
       ([result, needsComma, existingIdentifiers], specifier) => {
-        const isTypeSpecifier =
-          'importNode' in specifier &&
-          specifier.importNode.importKind === 'type'
-
         if (preferInline && isTypeScriptVersionSupportPreferInline()) {
           throw new Error(
             'Your version of TypeScript does not support inline type imports.',
           )
         }
+
+        const isTypeSpecifier =
+          'importNode' in specifier &&
+          specifier.importNode.importKind === 'type'
 
         // Add *only* the new identifiers that don't already exist, and track any new identifiers so we don't add them again in the next loop
         const [specifierText, updatedExistingIdentifiers] =
@@ -824,12 +825,12 @@ function hasCommentInsideNonSpecifiers(
   // `node` (only inside). If there's a `{...}` part, look for comments before
   // the `{`, but not before the `}` (hence the `+1`s).
   const someTokens =
-    openBraceIndex !== -1 && closeBraceIndex !== -1
-      ? [
+    openBraceIndex === -1 || closeBraceIndex === -1
+      ? tokens.slice(1)
+      : [
           ...tokens.slice(1, openBraceIndex + 1),
           ...tokens.slice(closeBraceIndex + 1),
         ]
-      : tokens.slice(1)
   return someTokens.some(
     token => sourceCode.getCommentsBefore(token).length > 0,
   )
@@ -914,7 +915,7 @@ export default createRule<[Options?], MessageId>({
     const areDifferentModules = (a: string, b: string) =>
       a !== b &&
       whitelist!.some(group =>
-        a.split('?')[0] === b.split('?')[0]
+        a.split('?', 1)[0] === b.split('?', 1)[0]
           ? group.has(a) && group.has(b)
           : isListed(group, a) && isListed(group, b),
       )
@@ -930,7 +931,7 @@ export default createRule<[Options?], MessageId>({
       let rank = 0
       for (const group of whitelist!) {
         for (const entry of group) {
-          if (entry === specifier || entry === specifier.split('?')[0]) {
+          if (entry === specifier || entry === specifier.split('?', 1)[0]) {
             return rank
           }
           rank++

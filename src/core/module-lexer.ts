@@ -201,7 +201,7 @@ const NON_STANDARD_EXPORT_FROM_PATTERN = new RegExp(
  * back needlessly. That costs a parse; guessing which occurrences are code
  * would cost correctness.
  */
-const LINE_SEPARATOR_PATTERN = /[\u2028\u2029]/
+const LINE_SEPARATOR_PATTERN = /[\u{2028}\u{2029}]/u
 
 /**
  * `export type …` in any form: `export type { T } from '...'`, `export type *
@@ -694,7 +694,7 @@ export function lexModule(
     hasModuleSyntax &&
     (exports.length > 0 ||
       imports.some(i => i.type === 'static' || i.type === 'reexport-star') ||
-      !imports.some(i => i.type === 'import-meta'))
+      imports.every(i => i.type !== 'import-meta'))
 
   if (isModule && NON_STANDARD_EXPORT_FROM_PATTERN.test(content)) {
     return null // see NON_STANDARD_EXPORT_FROM_PATTERN

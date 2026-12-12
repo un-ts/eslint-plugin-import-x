@@ -201,7 +201,7 @@ export function parse(
 
   // replicate bom strip and hashbang transform of ESLint
   // https://github.com/eslint/eslint/blob/b93af98b3c417225a027cabc964c38e779adb945/lib/linter/linter.js#L779
-  content = transformHashbang(stripUnicodeBOM(String(content)))
+  content = transformHashbang(stripUnicodeBOM(content))
 
   for (const fallback of nextParsers?.slice(0, -1) ?? []) {
     const result = tryParse(fallback, content, parserOptions)
@@ -229,14 +229,14 @@ export function parse(
         `Line ${error.lineNumber}, column ${error.column}: ${error.message}`,
       )
     }
-    if (!ast || typeof ast !== 'object') {
+    if (ast && typeof ast === 'object') {
+      return makeParseReturn(ast, keysFromParser(parserOrPath, parser))
+    } else {
       console.warn(
         // Can only be invalid for custom parser per imports/parser
         `\`parseForESLint\` from parser \`${typeof parserOrPath === 'string' ? parserOrPath : 'context.languageOptions.parser'}\` is invalid and will just be ignored`,
         { content, parserMeta: parser.meta },
       )
-    } else {
-      return makeParseReturn(ast, keysFromParser(parserOrPath, parser))
     }
   }
 

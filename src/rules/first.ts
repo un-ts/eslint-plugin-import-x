@@ -166,10 +166,10 @@ export default createRule<[Options?], MessageId>({
         const canFix =
           (!insertTarget ||
             getTrailingComments(sourceCode, insertTarget).length === 0) &&
-          !sortNodes.some(
+          sortNodes.every(
             ({ node: sortNode }) =>
-              sourceCode.getCommentsBefore(sortNode).length > 0 ||
-              getTrailingComments(sourceCode, sortNode).length > 0,
+              sourceCode.getCommentsBefore(sortNode).length === 0 &&
+              getTrailingComments(sourceCode, sortNode).length === 0,
           )
 
         for (const [index, { node }] of errorInfos.entries()) {

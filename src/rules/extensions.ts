@@ -462,7 +462,7 @@ export default createRule<Options, MessageId>({
       if (ownPackageName === undefined) {
         ownPackageName = getFilePackageName(context.physicalFilename)
       }
-      return importPath.split('/')[0] === ownPackageName
+      return importPath.split('/', 1)[0] === ownPackageName
     }
 
     function isResolvableWithoutExtension(file: string) {

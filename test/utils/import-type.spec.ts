@@ -479,6 +479,6 @@ describe('isAbsolute', () => {
     expect(() => isAbsolute(true)).not.toThrow()
     expect(() => isAbsolute(false)).not.toThrow()
     expect(() => isAbsolute(0)).not.toThrow()
-    expect(() => isAbsolute(Number.NaN)).not.toThrow()
+    expect(() => isAbsolute(NaN)).not.toThrow()
   })
 })

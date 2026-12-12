@@ -911,13 +911,13 @@ export default TestComponent;
       `,
       output: `
         import {A1,B1,C1} from 'foo';
-                ${''}
+                
         import {
           A2,
           B2,
           C2
         } from 'bar';
-                ${''}
+                
       `,
       errors: [
         {
@@ -1120,10 +1120,9 @@ describe('TypeScript', () => {
       `,
       ...parserConfig,
     }),
-    ...(!tsVersionSatisfies('>= 4.5') ||
-    !typescriptEslintParserSatisfies('>= 5.7.0')
-      ? []
-      : [
+    ...(tsVersionSatisfies('>= 4.5') &&
+    typescriptEslintParserSatisfies('>= 5.7.0')
+      ? [
           // imports with different attributes can load different modules
           tValid({
             code: "import { compile } from './macro' with { type: 'macro' }; import { compile as compileNoMacro } from './macro'",
@@ -1202,7 +1201,8 @@ describe('TypeScript', () => {
             code: "import { type x } from './foo'; import type y from 'foo'",
             ...parserConfig,
           }),
-        ]),
+        ]
+      : []),
     tValid({
       code: "import type { A } from 'foo';import type B from 'foo';",
       ...parserConfig,
@@ -1287,10 +1287,9 @@ describe('TypeScript', () => {
         },
       ],
     }),
-    ...(!tsVersionSatisfies('>= 4.5') ||
-    !typescriptEslintParserSatisfies('>= 5.7.0')
-      ? []
-      : [
+    ...(tsVersionSatisfies('>= 4.5') &&
+    typescriptEslintParserSatisfies('>= 5.7.0')
+      ? [
           tInvalid({
             code: "import {type x} from './foo'; import type {y} from './foo'",
             ...parserConfig,
@@ -2126,7 +2125,8 @@ describe('TypeScript', () => {
               createDuplicatedError('svelte'),
             ],
           }),
-        ]),
+        ]
+      : []),
   ]
 
   ruleTester.run('no-duplicates', rule, {

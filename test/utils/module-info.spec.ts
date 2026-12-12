@@ -348,7 +348,7 @@ describe('ModuleInfo', () => {
       // lexer offset by one against the AST's and made es-module-lexer misread
       // the first statement — classifying the file as a script, or dropping its
       // import edge without a trace
-      fs.writeFileSync(withBom, `\uFEFF${body}`)
+      fs.writeFileSync(withBom, `\u{FEFF}${body}`)
 
       const shape = (source: string) => {
         const info = ModuleInfo.get(source, fakeContext)

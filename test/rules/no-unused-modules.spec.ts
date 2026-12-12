@@ -1841,7 +1841,7 @@ describe('no-unused-modules', () => {
           options: unusedExportsOptions,
         }),
         tValid({
-          code: `\uFEFF#!/usr/bin/env node\nimport {foo} from './prefix-child.js';\n`,
+          code: `\u{FEFF}#!/usr/bin/env node\nimport {foo} from './prefix-child.js';\n`,
           filename: testFilePath('./no-unused-modules/prefix-parent-bom.js'),
           options: unusedExportsOptions,
         }),
@@ -1875,7 +1875,7 @@ describe('no-unused-modules', () => {
           options: unusedExportsOptions,
         }),
         tValid({
-          code: `\uFEFF#!/usr/bin/env node\nimport {foo} from './prefix-child.js';\n`,
+          code: `\u{FEFF}#!/usr/bin/env node\nimport {foo} from './prefix-child.js';\n`,
           filename: testFilePath(
             './no-unused-modules/prefix-parent-bomhashbang.js',
           ),

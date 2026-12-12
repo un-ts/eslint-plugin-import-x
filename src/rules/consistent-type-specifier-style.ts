@@ -28,11 +28,11 @@ function getImportText(
   specifiers: TSESTree.ImportSpecifier[],
   kind: 'type' | 'typeof',
 ) {
-  const sourceString = sourceCode.getText(node.source)
   if (specifiers.length === 0) {
     return ''
   }
 
+  const sourceString = sourceCode.getText(node.source)
   const names = specifiers.map(s => {
     const importedName = getValue(s.imported)
     if (importedName === s.local.name) {
@@ -96,8 +96,6 @@ export default createRule<[Options?], MessageId>({
   defaultOptions: [],
   create(context) {
     const { sourceCode } = context
-    const onlyTypeImports =
-      context.options[0] === 'prefer-top-level-if-only-type-imports'
 
     if (
       context.options[0] === 'prefer-inline' ||
@@ -146,6 +144,9 @@ export default createRule<[Options?], MessageId>({
         },
       }
     }
+
+    const onlyTypeImports =
+      context.options[0] === 'prefer-top-level-if-only-type-imports'
 
     // prefer-top-level or prefer-top-level-if-only-type-imports
     return {

@@ -59,7 +59,7 @@ export default createRule<[ModuleOptions?], MessageId>({
         return
       }
 
-      if (!node.specifiers.some(im => im.type === type)) {
+      if (node.specifiers.every(im => im.type !== type)) {
         return // no named imports/exports
       }
 

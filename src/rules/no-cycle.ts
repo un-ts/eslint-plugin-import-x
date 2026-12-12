@@ -90,9 +90,7 @@ export default createRule<[Options?], MessageId>({
     const options = context.options[0] || {}
 
     const maxDepth =
-      typeof options.maxDepth === 'number'
-        ? options.maxDepth
-        : Number.POSITIVE_INFINITY
+      typeof options.maxDepth === 'number' ? options.maxDepth : Infinity
 
     const ignoreModule = options.ignoreExternal
       ? (name: string) =>

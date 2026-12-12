@@ -92,7 +92,7 @@ export default createRule<[], MessageId>({
       },
 
       'Program:exit'() {
-        for (const [objectName, lookups] of allPropertyLookups.entries()) {
+        for (const [objectName, lookups] of allPropertyLookups) {
           const fileImport = fileImports.get(objectName)
           if (fileImport == null) {
             continue

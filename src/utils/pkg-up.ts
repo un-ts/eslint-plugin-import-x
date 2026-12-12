@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-function findUp(filename: string | string[], cwd?: string): string | null {
-  let dir = path.resolve(cwd || '')
+function findUp(filename: string | string[], cwd = ''): string | null {
+  let dir = path.resolve(cwd)
   const root = path.parse(dir).root
 
   const filenames = [filename].flat()

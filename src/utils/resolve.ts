@@ -106,13 +106,12 @@ export function fileExistsWithCaseSync(
           const index = Math.max(queryIndex, hashIndex)
 
           result =
-            index > 0
-              ? fileExistsWithCaseSync(
-                  filepath.slice(0, index),
-                  cacheSettings,
-                  strict,
-                )
-              : false
+            index > 0 &&
+            fileExistsWithCaseSync(
+              filepath.slice(0, index),
+              cacheSettings,
+              strict,
+            )
         } else {
           // We tolerate case-insensitive matches if there are no case-insensitive matches.
           // It'll fail anyway on the leaf node if the file truly doesn't exist (if it doesn't

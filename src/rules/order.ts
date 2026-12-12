@@ -53,7 +53,7 @@ const defaultGroups = [
   'sibling',
   'index',
 ] as const
-const unassignedImportsTopRank = Number.NEGATIVE_INFINITY
+const unassignedImportsTopRank = -Infinity
 
 // REPORTING AND FIXING
 
@@ -319,14 +319,14 @@ function isCJSExports(context: RuleContext, node: TSESTree.Expression) {
     node.object.name === 'module' &&
     node.property.name === 'exports'
   ) {
-    return !context.sourceCode
+    return context.sourceCode
       .getScope(node)
-      .variables.some(variable => variable.name === 'module')
+      .variables.every(variable => variable.name !== 'module')
   }
   if (node.type === 'Identifier' && node.name === 'exports') {
-    return !context.sourceCode
+    return context.sourceCode
       .getScope(node)
-      .variables.some(variable => variable.name === 'exports')
+      .variables.every(variable => variable.name !== 'exports')
   }
 }
 
@@ -854,9 +854,7 @@ function getSorter(alphabetizeOptions: AlphabetizeOptions) {
     )
     let result = 0
 
-    if (!importA.includes('/') && !importB.includes('/')) {
-      result = compareString(importA, importB)
-    } else {
+    if (importA.includes('/') || importB.includes('/')) {
       const A = importA.split('/')
       const B = importB.split('/')
       const a = A.length
@@ -883,6 +881,8 @@ function getSorter(alphabetizeOptions: AlphabetizeOptions) {
       if (!result && a !== b) {
         result = a < b ? -1 : 1
       }
+    } else {
+      result = compareString(importA, importB)
     }
 
     result = result * multiplier
@@ -923,7 +923,7 @@ function mutateRanksToAlphabetize(
     (acc, groupRank) => {
       for (const importedItem of groupedByRanks[groupRank]) {
         acc[`${importedItem.value}|${importedItem.node.importKind}`] =
-          Number.parseInt(groupRank, 10) + newRank
+          Number(groupRank) + newRank
         newRank += 1
       }
       return acc
@@ -1135,16 +1135,15 @@ function convertPathGroupsForRanks(pathGroups: PathGroup[]) {
 
   let maxPosition = 1
 
-  for (const group of Object.keys(before)) {
-    const groupLength = before[group].length
-    for (const [index, groupIndex] of before[group].entries()) {
-      transformed[groupIndex].position = -1 * (groupLength - index)
+  for (const group of Object.values(before)) {
+    const groupLength = group.length
+    for (const [index, groupIndex] of group.entries()) {
+      transformed[groupIndex].position = -(groupLength - index)
     }
     maxPosition = Math.max(maxPosition, groupLength)
   }
 
-  for (const key of Object.keys(after)) {
-    const groupNextPosition = after[key]
+  for (const groupNextPosition of Object.values(after)) {
     maxPosition = Math.max(maxPosition, groupNextPosition - 1)
   }
 
@@ -1654,9 +1653,7 @@ export default createRule<[Options?], MessageId>({
     const namedGroups =
       named.types === 'mixed'
         ? []
-        : named.types === 'types-last'
-          ? ['value']
-          : ['type']
+        : [named.types === 'types-last' ? 'value' : 'type']
     const alphabetize = getAlphabetizeConfig(options)
     const distinctGroup =
       options.distinctGroup == null

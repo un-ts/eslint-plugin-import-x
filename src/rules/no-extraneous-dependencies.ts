@@ -154,7 +154,7 @@ function getDependencies(
 }
 
 function getModuleOriginalName(name: string) {
-  const [first, second] = name.split('/')
+  const [first, second] = name.split('/', 2)
   return first.startsWith('@') ? `${first}/${second}` : first
 }
 

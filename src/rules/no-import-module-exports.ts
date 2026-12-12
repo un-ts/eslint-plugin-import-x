@@ -66,15 +66,15 @@ export default createRule<[Options?], MessageId>({
           return
         }
 
-        const filename = context.physicalFilename
-        const isEntryPoint = entryPoint === filename
-
         if (
           node.object.type !== 'Identifier' ||
           !/^(module|exports)$/.test(node.object.name)
         ) {
           return
         }
+
+        const filename = context.physicalFilename
+        const isEntryPoint = entryPoint === filename
 
         // `module` or `exports` declared in this file (an import, a variable or
         // a parameter) is not the CommonJS one, so check what this identifier
