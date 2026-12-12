@@ -6221,7 +6221,6 @@ describe('TypeScript', () => {
   }
 })
 
-// ESLint 10 & Babel 8 breaks a few Flow legacy syntax
 describe('order: flow', () => {
   flowRuleTester.run('order', rule, {
     valid: [
