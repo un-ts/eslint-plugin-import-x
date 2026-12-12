@@ -87,7 +87,7 @@
     "es-module-lexer": "^3.0.3",
     "eslint-import-context": "^0.1.9 || ^0.2.2",
     "is-glob": "^4.0.3",
-    "minimatch": "^9.0.3 || ^10.1.2 || ^11.0.8",
+    "minimatch": "^9.0.9 || ^10.2.6 || ^11.0.12",
     "semver": "^7.7.2",
     "stable-hash-x": "^0.2.0",
     "unrs-resolver": "^1.13.0"

@@ -6393,7 +6393,7 @@ __metadata:
     is-glob: "npm:^4.0.3"
     jest: "npm:^30.0.3"
     klaw-sync: "npm:^8.0.0"
-    minimatch: "npm:^9.0.3 || ^10.1.2 || ^11.0.8"
+    minimatch: "npm:^9.0.9 || ^10.2.6 || ^11.0.12"
     nano-staged: "npm:^1.0.0"
     npm-run-all2: "npm:^9.0.0"
     path-serializer: "npm:^0.8.0"
@@ -9907,7 +9907,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^9.0.3 || ^10.1.2 || ^11.0.8":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.12":
   version: 11.0.12
   resolution: "minimatch@npm:11.0.12"
   dependencies:
