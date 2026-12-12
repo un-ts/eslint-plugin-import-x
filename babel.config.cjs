@@ -26,14 +26,7 @@ module.exports = {
   overrides: [
     {
       include: '**/*.ts',
-      presets: [
-        [
-          '@babel/typescript',
-          {
-            allowDeclareFields: true,
-          },
-        ],
-      ],
+      presets: ['@babel/typescript'],
     },
   ],
 }
