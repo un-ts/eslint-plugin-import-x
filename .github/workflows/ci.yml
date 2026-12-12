@@ -74,8 +74,8 @@ jobs:
           yarn add -D tsdown@0.13.4 npm-run-all2@8
           yarn --no-immutable
 
-      - name: Use Babel 7 for Node.js < 24 or ESLint < 9
-        if: ${{ matrix.node < 24 || matrix.eslint < 9 }}
+      - name: Use Babel 7 on Node.js < 24
+        if: ${{ matrix.node < 24 }}
         run: |
           yarn add -D @babel/core@^7 @babel/eslint-parser@^7 @babel/plugin-proposal-decorators@^7 @babel/plugin-proposal-export-default-from@^7 @babel/preset-flow@^7 @babel/preset-react@^7 @babel/preset-typescript@^7
           yarn --no-immutable
