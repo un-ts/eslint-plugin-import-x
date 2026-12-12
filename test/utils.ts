@@ -38,12 +38,19 @@ export const isESLint9 =
   semver.satisfies(eslintPkg.version, '<10')
 export const isESLint10 = semver.satisfies(eslintPkg.version, '>=10')
 
+// Jest can only sync-require ESM from Node.js 24.9, the CommonJS build of the
+// Babel 8 parser is needed below that on ESLint 10 (Babel 7 does not support it).
+const supportsRequireEsm = semver.satisfies(process.version, '>=24.9.0')
+
+export const babelParserPath =
+  isESLint10 && !supportsRequireEsm
+    ? 'babel-eslint-parser-8-cjs'
+    : '@babel/eslint-parser'
+
 export const parsers = {
   ESPREE: require.resolve('espree'),
   TS: require.resolve('@typescript-eslint/parser'),
-  BABEL: require.resolve(
-    isESLint10 ? 'babel-eslint-parser-8-cjs' : '@babel/eslint-parser',
-  ),
+  BABEL: require.resolve(babelParserPath),
   HERMES: require.resolve('hermes-eslint'),
 }
 
