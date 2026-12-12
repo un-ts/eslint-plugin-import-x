@@ -7,7 +7,6 @@ import {
   parsers,
   getNonDefaultParsers,
   testFilePath,
-  isESLint10,
 } from '../utils.js'
 import type { GetRuleModuleMessageIds } from '../utils.js'
 
@@ -25,6 +24,7 @@ const flowRuleTester = new TSESLintRuleTester({
         configFile: false,
         babelrc: false,
         presets: ['@babel/flow'],
+        parserOpts: { plugins: ['flow'] },
       },
     },
   },
@@ -6222,7 +6222,7 @@ describe('TypeScript', () => {
 })
 
 // ESLint 10 & Babel 8 breaks a few Flow legacy syntax
-;(isESLint10 ? describe.skip : describe)('order: flow', () => {
+describe('order: flow', () => {
   flowRuleTester.run('order', rule, {
     valid: [
       tValid({
