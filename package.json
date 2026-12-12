@@ -104,7 +104,6 @@
     "@babel/eslint-parser": "^8.1.7",
     "@babel/plugin-proposal-decorators": "^8.1.7",
     "@babel/plugin-proposal-export-default-from": "^8.1.5",
-    "@babel/preset-env": "^8.1.5",
     "@babel/preset-flow": "^8.1.7",
     "@babel/preset-react": "^8.1.5",
     "@babel/preset-typescript": "^8.1.5",
