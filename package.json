@@ -136,6 +136,7 @@
     "@typescript-eslint/utils": "^8.75.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@unts/patch-package": "^8.1.1",
+    "babel-eslint-parser-8-cjs": "^0.0.1-babel-8-0-0-rc-2",
     "clean-pkg-json": "^2.0.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

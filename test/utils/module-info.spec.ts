@@ -3,7 +3,7 @@ import { setTimeout } from 'node:timers/promises'
 
 import { jest } from '@jest/globals'
 
-import { testContext, testFilePath } from '../utils.js'
+import { isESLint10, testContext, testFilePath } from '../utils.js'
 
 import { analyzeAstModule } from 'eslint-plugin-import-x/core/ast-module'
 import {
@@ -21,7 +21,9 @@ import {
   isMaybeUnambiguousModule,
 } from 'eslint-plugin-import-x/utils'
 
-const parserPath = '@babel/eslint-parser'
+const parserPath = isESLint10
+  ? 'babel-eslint-parser-8-cjs'
+  : '@babel/eslint-parser'
 
 const espreeOptions = {
   parserPath: 'espree',

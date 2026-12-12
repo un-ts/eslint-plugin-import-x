@@ -41,7 +41,9 @@ export const isESLint10 = semver.satisfies(eslintPkg.version, '>=10')
 export const parsers = {
   ESPREE: require.resolve('espree'),
   TS: require.resolve('@typescript-eslint/parser'),
-  BABEL: require.resolve('@babel/eslint-parser'),
+  BABEL: require.resolve(
+    isESLint10 ? 'babel-eslint-parser-8-cjs' : '@babel/eslint-parser',
+  ),
   HERMES: require.resolve('hermes-eslint'),
 }
 
