@@ -3820,6 +3820,35 @@ ruleTester.run('order', rule, {
       ],
       errors: [createOrderError(['`A.C` export', 'after', 'export of `A.B`'])],
     }),
+    // Move a CommonJS export past other exports only, not past other code
+    tInvalid({
+      code: `
+        exports.format = format;
+        exports.parse = parse;
+        exports.defaults = defaults;
+        const options = { };
+        exports.options = options;
+      `,
+      output: `
+        exports.defaults = defaults;
+        exports.format = format;
+        exports.parse = parse;
+        const options = { };
+        exports.options = options;
+      `,
+      options: [
+        {
+          named: {
+            cjsExports: true,
+          },
+          alphabetize: { order: 'asc' },
+        },
+      ],
+      errors: [
+        createOrderError(['`defaults` export', 'before', 'export of `format`']),
+        createOrderError(['`options` export', 'before', 'export of `parse`']),
+      ],
+    }),
     // multi-line named specifiers & trailing commas
     tInvalid({
       code: `

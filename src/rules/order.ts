@@ -402,12 +402,24 @@ function canMoveImportPastCode(
   )
 }
 
+// Unlike an import, `exports.a = a` runs where it is, so it only moves past other
+// exports: moved past other code, it could run before what it uses is defined
+function isCJSExportStatement(context: RuleContext, node: TSESTree.Node) {
+  return (
+    node.type === 'ExpressionStatement' &&
+    node.expression.type === 'AssignmentExpression' &&
+    !!getNamedCJSExports(context, node.expression.left)?.length
+  )
+}
+
 function canReorderItems(
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
   firstNode: TSESTree.Node,
   secondNode: TSESTree.Node,
   forceFix: boolean,
+  isExports: boolean,
 ) {
+  const { sourceCode } = context
   if (forceFix && canMoveImportPastCode(sourceCode, firstNode, secondNode)) {
     return true
   }
@@ -422,7 +434,11 @@ function canReorderItems(
   ].sort((a, b) => a - b)
   const nodesBetween = parent.body.slice(firstIndex, secondIndex + 1)
   for (const nodeBetween of nodesBetween) {
-    if (!canCrossNodeWhileReorder(nodeBetween)) {
+    if (
+      isExports
+        ? !isCJSExportStatement(context, nodeBetween)
+        : !canCrossNodeWhileReorder(nodeBetween)
+    ) {
       return false
     }
   }
@@ -571,7 +587,7 @@ function makeMoveAllFix(
     const impRoot = findRootNode(imp.node)
     if (
       !isSameImport(target, imp) &&
-      (isExports || canReorderItems(sourceCode, targetRoot, impRoot, forceFix))
+      canReorderItems(context, targetRoot, impRoot, forceFix, isExports)
     ) {
       const at =
         order === 'before'
@@ -746,8 +762,13 @@ function fixOutOfOrder(
       })
     }
   } else {
-    const canFix =
-      isExports || canReorderItems(sourceCode, firstRoot, secondRoot, forceFix)
+    const canFix = canReorderItems(
+      context,
+      firstRoot,
+      secondRoot,
+      forceFix,
+      isExports,
+    )
     context.report({
       node: secondNode.node,
       ...messageOptions,
