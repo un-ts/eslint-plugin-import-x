@@ -20,6 +20,16 @@ ruleTester.run('avoid-barrel-files', rule, {
     }),
     tValid({
       code: `
+        export default {
+          name: 'Name',
+          tel: 'Phone',
+          save() {},
+          cancel: () => {},
+        };
+      `,
+    }),
+    tValid({
+      code: `
         let foo;
         export { foo };
       `,
@@ -156,6 +166,14 @@ ruleTester.run('avoid-barrel-files', rule, {
     }),
     tInvalid({
       code: 'export default { var1, var2, var3, var4 };',
+      errors: [{ messageId: 'avoidBarrel' }],
+    }),
+    tInvalid({
+      code: 'export default { a: var1, b: var2, c: var3, d: var4 };',
+      errors: [{ messageId: 'avoidBarrel' }],
+    }),
+    tInvalid({
+      code: 'export default { ...var1, ...var2, ...var3, ...var4 };',
       errors: [{ messageId: 'avoidBarrel' }],
     }),
     tInvalid({

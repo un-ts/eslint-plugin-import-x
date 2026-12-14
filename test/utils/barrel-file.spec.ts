@@ -109,7 +109,48 @@ describe(countModuleSurface, () => {
         export * from 'foo'
         export default { a: 1, b: 2 }
       `),
-    ).toEqual({ exports: 5, declarations: 2 })
+    ).toEqual({ exports: 5, declarations: 4 })
+  })
+
+  it('counts default object properties by what they hold', () => {
+    expect(surfaceOf(`export default { a, b: c, ...d }`)).toEqual({
+      exports: 3,
+      declarations: 0,
+    })
+    expect(
+      surfaceOf(`export default { name: 'Name', save() {}, cancel: () => {} }`),
+    ).toEqual({ exports: 3, declarations: 3 })
+    // namespace-member pass-throughs (`{ a: ns.a }`) are re-exports, not declarations
+    expect(
+      surfaceOf(
+        `import * as api from './api'; export default { a: api.a, b: api.b }`,
+      ),
+    ).toEqual({ exports: 2, declarations: 0 })
+    // optional member reads pass through too; optional calls compute a value
+    expect(
+      surfaceOf(
+        `import * as api from './api'; export default { a: api?.a, b: api?.b, c: api?.c() }`,
+      ),
+    ).toEqual({ exports: 3, declarations: 1 })
+    // TS type assertions, non-null assertions, and satisfies are transparent
+    // wrappers -- `a as Foo` is still a binding pass-through, not a declaration
+    expect(
+      surfaceOf(
+        `export default { a: a as Foo, b: b as Foo, c: c!, d: d satisfies Foo }`,
+        tsContext,
+      ),
+    ).toEqual({ exports: 4, declarations: 0 })
+    // TS instantiation expressions are transparent too: `fn<T>` is still a
+    // reference to the same runtime function
+    expect(
+      countModuleSurface(
+        parse(
+          'module.ts',
+          `import { fn } from './x'; export default { a: fn<string>, b: fn<number>, c: fn<boolean>, d: fn<Date> }`,
+          tsContext,
+        ).ast.body,
+      ),
+    ).toEqual({ exports: 4, declarations: 0 })
   })
 
   it('counts a declarator by the names it binds', () => {

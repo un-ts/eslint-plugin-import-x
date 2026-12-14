@@ -164,8 +164,39 @@ function countDefaultExport(
       return { exports: 0, declarations: 1 }
     }
     case 'ObjectExpression': {
-      // the object's properties become the module's named exports
-      return { exports: declaration.properties.length, declarations: 0 }
+      // the object's properties become the module's named exports. A property
+      // that only passes a binding through (`{ a }`, `{ a: b }`, `{ ...a }`)
+      // exports a value the module did not create, like a re-export; any other
+      // value (`{ name: 'Name' }`, `{ f() {} }`) is the module's own, so it is
+      // also a declaration, like `export const name = 'Name'`.
+      let exports = 0
+      let declarations = 0
+      for (const property of declaration.properties) {
+        exports += 1
+        if (property.type !== 'Property') {
+          continue
+        }
+        // Unwrap transparent wrappers that don't create a new value: optional
+        // chaining (`api?.a`), TS type assertions (`a as Foo`, `<Foo>a`),
+        // instantiation expressions (`fn<T>`), non-null assertions (`a!`), and
+        // satisfies expressions (`a satisfies Foo`). These can nest, so loop
+        // until a plain expression is reached.
+        let value: TSESTree.Expression = property.value
+        while (
+          value.type === 'ChainExpression' ||
+          value.type === 'TSAsExpression' ||
+          value.type === 'TSSatisfiesExpression' ||
+          value.type === 'TSNonNullExpression' ||
+          value.type === 'TSTypeAssertion' ||
+          value.type === 'TSInstantiationExpression'
+        ) {
+          value = value.expression
+        }
+        if (value.type !== 'Identifier' && value.type !== 'MemberExpression') {
+          declarations += 1
+        }
+      }
+      return { exports, declarations }
     }
     default: {
       return { exports: 1, declarations: 0 }
