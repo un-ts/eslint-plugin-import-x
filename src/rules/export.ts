@@ -47,6 +47,12 @@ interface NamedExports {
    * collide.
    */
   stars: Array<{ node: TSESTree.ExportAllDeclaration; remote: ModuleInfo }>
+  /**
+   * Type-only namespaces. They merge with value declarations, but a namespace
+   * alias (`export * as X`) is an import declaration, which TypeScript rejects
+   * even when the local declaration is type-only.
+   */
+  typeOnlyNamespaces: Set<TSESTree.Node>
 }
 
 function declarationType(node: TSESTree.Node) {
@@ -317,7 +323,12 @@ export default createRule<[], MessageId>({
       let exports = named.get(name)
 
       if (exports == null) {
-        exports = { value: new Set(), type: new Set(), stars: [] }
+        exports = {
+          value: new Set(),
+          type: new Set(),
+          stars: [],
+          typeOnlyNamespaces: new Set(),
+        }
         named.set(name, exports)
       }
 
@@ -390,6 +401,13 @@ export default createRule<[], MessageId>({
           node.declaration.type === 'TSModuleDeclaration' &&
           isTypeOnlyNamespace(node.declaration)
         ) {
+          const { id } = node.declaration
+          getNamed(
+            id.type === 'TSQualifiedName'
+              ? namespaceName(id).split('/', 1)[0]
+              : namespaceName(id),
+            getParent(node),
+          ).typeOnlyNamespaces.add(id)
           return
         }
 
@@ -477,6 +495,21 @@ export default createRule<[], MessageId>({
         for (const [, named] of namespace) {
           for (const [name, exports] of named) {
             placeStarExports(name, exports)
+
+            // `export * as X` is an import declaration; TypeScript rejects it
+            // sharing a name with a type-only namespace, unlike value
+            // declarations.
+            if (
+              [...exports.value].some(
+                node =>
+                  node.type !== 'ExportAllDeclaration' &&
+                  node.parent?.type === 'ExportAllDeclaration',
+              )
+            ) {
+              for (const node of exports.typeOnlyNamespaces) {
+                exports.value.add(node)
+              }
+            }
 
             // a local class or enum declares a type as well: it collides with a
             // type an `export *` brings in, though it merges with a local
