@@ -59,6 +59,19 @@ ruleTester.run('export', rule, {
         export { A, B };
       `,
     }),
+    // a namespace alias merges with a type of the same name
+    tValid({
+      code: `
+        export * as A from './named-export-collision/a';
+        export type A = string;
+      `,
+    }),
+    tValid({
+      code: `
+        export type * as A from './named-export-collision/a';
+        export type A = string;
+      `,
+    }),
     tValid({
       code: `
         export * as A from './named-export-collision/a';
@@ -69,6 +82,9 @@ ruleTester.run('export', rule, {
           ecmaVersion: 2020,
         },
       },
+    }),
+    tValid({
+      code: 'export * as "x" from "./named-export-collision/a";',
     }),
 
     {
@@ -170,6 +186,88 @@ ruleTester.run('export', rule, {
     //   code: 'export var [ foo, /*sparse*/, { bar } ] = array; export var bar = "baz"',
     //   errors: ['Parsing error: Duplicate export \'bar\''],
     // }),
+
+    // `export * as X from` exports the name X
+    tInvalid({
+      code: `
+        export * as A from './named-export-collision/a';
+        export const A = 1;
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export * as A from './named-export-collision/a';
+        export * as A from './named-export-collision/b';
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export type * as A from './named-export-collision/a';
+        export const A = 1;
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export * as default from './named-export-collision/a';
+        export default 1;
+      `,
+      errors: [
+        { messageId: 'multiDefault', line: 2 },
+        { messageId: 'multiDefault', line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export * as A from './named-export-collision/a';
+        export namespace A { export type X = string }
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export type * as A from './named-export-collision/a';
+        export namespace A { export type X = string }
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'A' }, line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export * as "x" from './named-export-collision/a';
+        export const x = 1;
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'x' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'x' }, line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export * as FOO from './named-export-collision/a';
+        export * from './named-export-collision/a';
+      `,
+      errors: [
+        { messageId: 'multiNamed', data: { name: 'FOO' }, line: 2 },
+        { messageId: 'multiNamed', data: { name: 'FOO' }, line: 3 },
+      ],
+    }),
 
     // #328: "export * from" does not export a default
     tInvalid({
