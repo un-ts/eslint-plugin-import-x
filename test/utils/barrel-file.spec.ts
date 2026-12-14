@@ -126,6 +126,12 @@ describe(countModuleSurface, () => {
         `import * as api from './api'; export default { a: api.a, b: api.b }`,
       ),
     ).toEqual({ exports: 2, declarations: 0 })
+    // optional member reads pass through too; optional calls compute a value
+    expect(
+      surfaceOf(
+        `import * as api from './api'; export default { a: api?.a, b: api?.b, c: api?.c() }`,
+      ),
+    ).toEqual({ exports: 3, declarations: 1 })
   })
 
   it('counts a declarator by the names it binds', () => {

@@ -16,10 +16,10 @@ ruleTester.run('avoid-barrel-files', rule, {
         export { name, bem, t };
         export const cloneDate = (date) => new Date(date);
         export function compareDay(a, b) {}
-        `,
-      }),
-      tValid({
-        code: `
+      `,
+    }),
+    tValid({
+      code: `
         export default {
           name: 'Name',
           tel: 'Phone',

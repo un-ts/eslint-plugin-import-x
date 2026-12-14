@@ -173,11 +173,15 @@ function countDefaultExport(
       let declarations = 0
       for (const property of declaration.properties) {
         exports += 1
-        if (
-          property.type === 'Property' &&
-          property.value.type !== 'Identifier' &&
-          property.value.type !== 'MemberExpression'
-        ) {
+        if (property.type !== 'Property') {
+          continue
+        }
+        // `api?.a` is a ChainExpression around the member read
+        const value =
+          property.value.type === 'ChainExpression'
+            ? property.value.expression
+            : property.value
+        if (value.type !== 'Identifier' && value.type !== 'MemberExpression') {
           declarations += 1
         }
       }
