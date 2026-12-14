@@ -94,8 +94,8 @@ export interface AstModuleFacts {
    * never produces its surface — one parse saved per small plain-JS dependency.
    * It stays an upper bound because the lexer route bails on whatever
    * es-module-lexer cannot read (`LEXABLE_EXPORT_HEAD_PATTERN`) and because
-   * `countModuleSurface` counts a declarator only when its pattern names
-   * something (`bindsName`). The one undercount left, `export default { … }`
+   * `countModuleSurface` counts a declarator by the names its pattern binds
+   * (`countBindings`). The one undercount left, `export default { … }`
    * properties, is why the guard never rules out a source default. Pinned by
    * the invariant test in `test/utils/barrel-file.spec.ts`.
    */

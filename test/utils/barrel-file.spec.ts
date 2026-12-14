@@ -57,8 +57,8 @@ const trickyDeclarations: Array<[string, string]> = [
   ['export star as ns', "export * as ns from './a.js'"],
   ['async generator', 'export async function* g() {}'],
   ['class with type parameters', 'export class C<T> {}'],
-  // destructuring declarators: the surface counts a declarator only when its
-  // pattern names something, and the lexer reports every bound name
+  // destructuring declarators: the surface counts every bound name, matching
+  // the lexer's bound-name count
   ['renamed destructuring', 'export const { a: b, c: d } = obj'],
   ['array destructuring', 'export const [a, b] = arr'],
   ['computed key destructuring', 'export const { [key]: bound } = obj'],
@@ -112,19 +112,28 @@ describe(countModuleSurface, () => {
     ).toEqual({ exports: 5, declarations: 2 })
   })
 
-  it('does not count a declarator that binds no name', () => {
-    // a declarator is an export only once its pattern names something, which
-    // is what keeps the lexer route's entry count an upper bound for
+  it('counts a declarator by the names it binds', () => {
+    // a pattern that names nothing declares and exports nothing, which is what
+    // keeps the lexer route's entry count an upper bound for
     // `export const {} = obj` without scanning the declaration
     for (const [source, surface] of [
-      ['export const {} = obj', { exports: 0, declarations: 1 }],
-      ['export const [] = arr', { exports: 0, declarations: 1 }],
-      ['export const [,,] = arr', { exports: 0, declarations: 1 }],
-      ['export const { a: {} } = obj', { exports: 0, declarations: 1 }],
-      ['export const [{}, []] = arr', { exports: 0, declarations: 1 }],
-      ['export const a = 1, {} = obj', { exports: 1, declarations: 2 }],
-      ['export const { a, b } = obj', { exports: 1, declarations: 1 }],
+      ['export const {} = obj', { exports: 0, declarations: 0 }],
+      ['export const [] = arr', { exports: 0, declarations: 0 }],
+      ['export const [,,] = arr', { exports: 0, declarations: 0 }],
+      ['export const { a: {} } = obj', { exports: 0, declarations: 0 }],
+      ['export const [{}, []] = arr', { exports: 0, declarations: 0 }],
+      ['export const a = 1, {} = obj', { exports: 1, declarations: 1 }],
+      ['export const { a, b } = obj', { exports: 2, declarations: 2 }],
       ['export const [a] = arr', { exports: 1, declarations: 1 }],
+      [
+        'export const { a: [b, { c }], ...d } = obj',
+        { exports: 3, declarations: 3 },
+      ],
+      [
+        'const [a, b, c] = f()\nexport { a, b, c }',
+        { exports: 3, declarations: 3 },
+      ],
+      ['const { a = 1, ...b } = obj', { exports: 0, declarations: 2 }],
     ] as Array<[string, { exports: number; declarations: number }]>) {
       expect({ source, surface: surfaceOf(source) }).toEqual({
         source,
