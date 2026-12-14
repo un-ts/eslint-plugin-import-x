@@ -164,8 +164,23 @@ function countDefaultExport(
       return { exports: 0, declarations: 1 }
     }
     case 'ObjectExpression': {
-      // the object's properties become the module's named exports
-      return { exports: declaration.properties.length, declarations: 0 }
+      // the object's properties become the module's named exports. A property
+      // that only passes a binding through (`{ a }`, `{ a: b }`, `{ ...a }`)
+      // exports a value the module did not create, like a re-export; any other
+      // value (`{ name: 'Name' }`, `{ f() {} }`) is the module's own, so it is
+      // also a declaration, like `export const name = 'Name'`.
+      let exports = 0
+      let declarations = 0
+      for (const property of declaration.properties) {
+        exports += 1
+        if (
+          property.type === 'Property' &&
+          property.value.type !== 'Identifier'
+        ) {
+          declarations += 1
+        }
+      }
+      return { exports, declarations }
     }
     default: {
       return { exports: 1, declarations: 0 }

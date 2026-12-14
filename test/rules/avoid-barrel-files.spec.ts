@@ -16,6 +16,16 @@ ruleTester.run('avoid-barrel-files', rule, {
         export { name, bem, t };
         export const cloneDate = (date) => new Date(date);
         export function compareDay(a, b) {}
+        `,
+      }),
+      tValid({
+        code: `
+        export default {
+          name: 'Name',
+          tel: 'Phone',
+          save() {},
+          cancel: () => {},
+        };
       `,
     }),
     tValid({
@@ -156,6 +166,14 @@ ruleTester.run('avoid-barrel-files', rule, {
     }),
     tInvalid({
       code: 'export default { var1, var2, var3, var4 };',
+      errors: [{ messageId: 'avoidBarrel' }],
+    }),
+    tInvalid({
+      code: 'export default { a: var1, b: var2, c: var3, d: var4 };',
+      errors: [{ messageId: 'avoidBarrel' }],
+    }),
+    tInvalid({
+      code: 'export default { ...var1, ...var2, ...var3, ...var4 };',
       errors: [{ messageId: 'avoidBarrel' }],
     }),
     tInvalid({

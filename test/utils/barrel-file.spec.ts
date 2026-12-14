@@ -109,7 +109,17 @@ describe(countModuleSurface, () => {
         export * from 'foo'
         export default { a: 1, b: 2 }
       `),
-    ).toEqual({ exports: 5, declarations: 2 })
+    ).toEqual({ exports: 5, declarations: 4 })
+  })
+
+  it('counts default object properties by what they hold', () => {
+    expect(surfaceOf(`export default { a, b: c, ...d }`)).toEqual({
+      exports: 3,
+      declarations: 0,
+    })
+    expect(
+      surfaceOf(`export default { name: 'Name', save() {}, cancel: () => {} }`),
+    ).toEqual({ exports: 3, declarations: 3 })
   })
 
   it('counts a declarator by the names it binds', () => {
