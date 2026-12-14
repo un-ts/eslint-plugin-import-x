@@ -178,15 +178,17 @@ function countDefaultExport(
         }
         // Unwrap transparent wrappers that don't create a new value: optional
         // chaining (`api?.a`), TS type assertions (`a as Foo`, `<Foo>a`),
-        // non-null assertions (`a!`), and satisfies expressions (`a satisfies Foo`).
-        // These can nest, so loop until a plain expression is reached.
+        // instantiation expressions (`fn<T>`), non-null assertions (`a!`), and
+        // satisfies expressions (`a satisfies Foo`). These can nest, so loop
+        // until a plain expression is reached.
         let value: TSESTree.Expression = property.value
         while (
           value.type === 'ChainExpression' ||
           value.type === 'TSAsExpression' ||
           value.type === 'TSSatisfiesExpression' ||
           value.type === 'TSNonNullExpression' ||
-          value.type === 'TSTypeAssertion'
+          value.type === 'TSTypeAssertion' ||
+          value.type === 'TSInstantiationExpression'
         ) {
           value = value.expression
         }

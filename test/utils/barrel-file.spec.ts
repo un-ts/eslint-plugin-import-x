@@ -140,6 +140,17 @@ describe(countModuleSurface, () => {
         tsContext,
       ),
     ).toEqual({ exports: 4, declarations: 0 })
+    // TS instantiation expressions are transparent too: `fn<T>` is still a
+    // reference to the same runtime function
+    expect(
+      countModuleSurface(
+        parse(
+          'module.ts',
+          `import { fn } from './x'; export default { a: fn<string>, b: fn<number>, c: fn<boolean>, d: fn<Date> }`,
+          tsContext,
+        ).ast.body,
+      ),
+    ).toEqual({ exports: 4, declarations: 0 })
   })
 
   it('counts a declarator by the names it binds', () => {
