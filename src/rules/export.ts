@@ -435,8 +435,11 @@ export default createRule<[], MessageId>({
           return
         } // not sure if this is ever true
 
-        // `export * as X from path` does not conflict
-        if (node.exported && node.exported.name) {
+        // `export * as X from path` exports only the name X. Even with
+        // `export type`, X is a namespace alias: it conflicts with a value
+        // named X, but merges with a type named X
+        if (node.exported) {
+          addNamed(getValue(node.exported), node.exported, getParent(node))
           return
         }
 
