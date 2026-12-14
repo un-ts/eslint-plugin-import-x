@@ -12,6 +12,14 @@ ruleTester.run('avoid-barrel-files', rule, {
   valid: [
     tValid({
       code: `
+        const [name, bem, t] = createNamespace('calendar');
+        export { name, bem, t };
+        export const cloneDate = (date) => new Date(date);
+        export function compareDay(a, b) {}
+      `,
+    }),
+    tValid({
+      code: `
         let foo;
         export { foo };
       `,

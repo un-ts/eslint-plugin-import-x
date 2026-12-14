@@ -17,40 +17,55 @@ export interface ModuleSurface {
 }
 
 /**
- * Whether a binding pattern introduces at least one name.
+ * Number of names a binding pattern introduces: `const [a, b] = f()` declares
+ * and, when exported, exports `a` and `b`, like `const a = 1, b = 2`.
  *
  * `export const {} = obj`, `export const [,,] = arr` and nested empty patterns
- * such as `export const { a: {} } = obj` bind nothing at all, so they export
- * nothing either — a declarator is only an export once its pattern names
- * something. Counting them as exports would also make the lexer route's entry
- * count a worse bound for the barrel pre-filter: es-module-lexer reports bound
- * names, so a zero-binding declarator is invisible to it.
+ * such as `export const { a: {} } = obj` bind nothing at all, so they neither
+ * declare nor export anything. This also keeps the lexer route's entry count a
+ * bound for the barrel pre-filter: es-module-lexer reports bound names.
  */
-function bindsName(node: TSESTree.Node | null): boolean {
+function countBindings(node: TSESTree.Node | null): number {
   if (node == null) {
-    return false
+    return 0
   }
   switch (node.type) {
     case 'Identifier': {
-      return true
+      return 1
     }
     case 'ObjectPattern': {
-      return node.properties.some(property =>
-        bindsName(
+      let count = 0
+      for (const property of node.properties) {
+        count += countBindings(
           property.type === 'RestElement' ? property.argument : property.value,
-        ),
-      )
+        )
+      }
+      return count
     }
     case 'ArrayPattern': {
-      return node.elements.some(element => bindsName(element))
+      let count = 0
+      for (const element of node.elements) {
+        count += countBindings(element)
+      }
+      return count
     }
     case 'AssignmentPattern': {
-      return bindsName(node.left)
+      return countBindings(node.left)
+    }
+    case 'RestElement': {
+      return countBindings(node.argument)
     }
   }
-  // `{ ...rest }`, `[...rest]`: a rest element is the only binding form left.
-  // Anything else cannot appear in a binding pattern, so it names nothing.
-  return node.type === 'RestElement' && bindsName(node.argument)
+  return 0
+}
+
+/** Names a variable statement declares, across all of its declarators. */
+function countVariableBindings(declaration: TSESTree.VariableDeclaration) {
+  let count = 0
+  for (const { id } of declaration.declarations) {
+    count += countBindings(id)
+  }
+  return count
 }
 
 /**
@@ -65,11 +80,8 @@ function countDeclaration(
   declaration: TSESTree.NamedExportDeclarations,
 ): ModuleSurface {
   if (declaration.type === 'VariableDeclaration') {
-    return {
-      exports: declaration.declarations.filter(({ id }) => bindsName(id))
-        .length,
-      declarations: declaration.declarations.length,
-    }
+    const names = countVariableBindings(declaration)
+    return { exports: names, declarations: names }
   }
 
   if (declaration.type === 'TSImportEqualsDeclaration') {
@@ -98,7 +110,7 @@ const SINGLE_DECLARATION_TYPES = new Set<string>([
 /** Declarations a bare (non-exported) top-level statement introduces. */
 function countOwnDeclaration(statement: Statement): number {
   if (statement.type === 'VariableDeclaration') {
-    return statement.declarations.length
+    return countVariableBindings(statement)
   }
   return SINGLE_DECLARATION_TYPES.has(statement.type) ? 1 : 0
 }
