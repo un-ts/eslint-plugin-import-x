@@ -57,8 +57,8 @@ const trickyDeclarations: Array<[string, string]> = [
   ['export star as ns', "export * as ns from './a.js'"],
   ['async generator', 'export async function* g() {}'],
   ['class with type parameters', 'export class C<T> {}'],
-  // destructuring declarators: the surface counts a declarator only when its
-  // pattern names something, and the lexer reports every bound name
+  // destructuring declarators: the surface counts every bound name, matching
+  // the lexer's bound-name count
   ['renamed destructuring', 'export const { a: b, c: d } = obj'],
   ['array destructuring', 'export const [a, b] = arr'],
   ['computed key destructuring', 'export const { [key]: bound } = obj'],

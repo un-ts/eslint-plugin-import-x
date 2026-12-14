@@ -12,7 +12,7 @@ import type { TSESTree } from '@typescript-eslint/utils'
 export interface ModuleSurface {
   /** Number of names exported at the module's top level. */
   exports: number
-  /** Number of declarations in the module's own top-level code. */
+  /** Number of names declared in the module's own top-level code. */
   declarations: number
 }
 

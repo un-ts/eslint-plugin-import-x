@@ -127,6 +127,16 @@ ruleTester.run('avoid-barrel-files', rule, {
       errors: [{ messageId: 'avoidBarrel' }],
     }),
     tInvalid({
+      // destructured names count as declarations, but the two re-exports still
+      // make this a barrel
+      code: `
+        const [a, b, c] = f();
+        export { a, b, c };
+        export { d, e } from 'foo';
+      `,
+      errors: [{ messageId: 'avoidBarrel' }],
+    }),
+    tInvalid({
       code: `
         export * from 'foo';
         export * from 'bar';
