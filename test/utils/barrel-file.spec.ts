@@ -120,6 +120,12 @@ describe(countModuleSurface, () => {
     expect(
       surfaceOf(`export default { name: 'Name', save() {}, cancel: () => {} }`),
     ).toEqual({ exports: 3, declarations: 3 })
+    // namespace-member pass-throughs (`{ a: ns.a }`) are re-exports, not declarations
+    expect(
+      surfaceOf(
+        `import * as api from './api'; export default { a: api.a, b: api.b }`,
+      ),
+    ).toEqual({ exports: 2, declarations: 0 })
   })
 
   it('counts a declarator by the names it binds', () => {

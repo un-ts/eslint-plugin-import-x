@@ -175,7 +175,8 @@ function countDefaultExport(
         exports += 1
         if (
           property.type === 'Property' &&
-          property.value.type !== 'Identifier'
+          property.value.type !== 'Identifier' &&
+          property.value.type !== 'MemberExpression'
         ) {
           declarations += 1
         }
