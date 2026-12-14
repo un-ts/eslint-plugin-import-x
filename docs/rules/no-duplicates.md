@@ -70,6 +70,13 @@ import { b } from './data' with { mode: 'strict', type: 'json' }
 
 By default, this rule ignores query strings (i.e. paths followed by a question mark), and thus imports from `./mod?a` and `./mod?b` will be considered as duplicates. However you can use the option `considerQueryString` to handle them as different (primarily because browsers will resolve those imports differently).
 
+The fix does not merge imports whose query strings differ, since a query can make a bundler load something else, such as the file contents as a string with Vite's `?raw`. These duplicates are reported, but left to you:
+
+```js
+import { extract } from './utils'
+import utilsContent from './utils?raw'
+```
+
 Config:
 
 ```json
