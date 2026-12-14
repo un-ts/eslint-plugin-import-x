@@ -176,11 +176,20 @@ function countDefaultExport(
         if (property.type !== 'Property') {
           continue
         }
-        // `api?.a` is a ChainExpression around the member read
-        const value =
-          property.value.type === 'ChainExpression'
-            ? property.value.expression
-            : property.value
+        // Unwrap transparent wrappers that don't create a new value: optional
+        // chaining (`api?.a`), TS type assertions (`a as Foo`, `<Foo>a`),
+        // non-null assertions (`a!`), and satisfies expressions (`a satisfies Foo`).
+        // These can nest, so loop until a plain expression is reached.
+        let value: TSESTree.Expression = property.value
+        while (
+          value.type === 'ChainExpression' ||
+          value.type === 'TSAsExpression' ||
+          value.type === 'TSSatisfiesExpression' ||
+          value.type === 'TSNonNullExpression' ||
+          value.type === 'TSTypeAssertion'
+        ) {
+          value = value.expression
+        }
         if (value.type !== 'Identifier' && value.type !== 'MemberExpression') {
           declarations += 1
         }

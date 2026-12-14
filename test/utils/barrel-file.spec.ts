@@ -132,6 +132,14 @@ describe(countModuleSurface, () => {
         `import * as api from './api'; export default { a: api?.a, b: api?.b, c: api?.c() }`,
       ),
     ).toEqual({ exports: 3, declarations: 1 })
+    // TS type assertions, non-null assertions, and satisfies are transparent
+    // wrappers -- `a as Foo` is still a binding pass-through, not a declaration
+    expect(
+      surfaceOf(
+        `export default { a: a as Foo, b: b as Foo, c: c!, d: d satisfies Foo }`,
+        tsContext,
+      ),
+    ).toEqual({ exports: 4, declarations: 0 })
   })
 
   it('counts a declarator by the names it binds', () => {
