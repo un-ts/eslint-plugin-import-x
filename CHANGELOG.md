@@ -1,5 +1,15 @@
 # eslint-plugin-import-x
 
+## 4.20.2
+
+### Patch Changes
+
+- [#682](https://github.com/un-ts/eslint-plugin-import-x/pull/682) [`263a04e`](https://github.com/un-ts/eslint-plugin-import-x/commit/263a04e4f7fa1ce30a2c09ebac26dbfe7e525fc4) Thanks [@SwastikTripathi](https://github.com/SwastikTripathi)! - fix(avoid-barrel-files): count each name a destructuring declaration binds as a declaration
+
+- [#684](https://github.com/un-ts/eslint-plugin-import-x/pull/684) [`e6eeb3d`](https://github.com/un-ts/eslint-plugin-import-x/commit/e6eeb3d865009b31e93e2ffff4d205d5e3829aee) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(export): report a name exported by `export * as X from` that is also exported another way
+
+- [#681](https://github.com/un-ts/eslint-plugin-import-x/pull/681) [`447d8d1`](https://github.com/un-ts/eslint-plugin-import-x/commit/447d8d1ae98fc8a7915cc3eff2a7756baa773c9d) Thanks [@SwastikTripathi](https://github.com/SwastikTripathi)! - fix(avoid-barrel-files): don't treat a default-exported object of literal values as a barrel
+
 ## 4.20.1
 
 ### Patch Changes
