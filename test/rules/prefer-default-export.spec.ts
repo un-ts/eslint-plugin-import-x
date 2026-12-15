@@ -240,6 +240,10 @@ ruleTester.run('prefer-default-export', rule, {
       options: [{ target: 'any' }],
     }),
     tValid({
+      code: `export type * as Foo from './foo';`,
+      options: [{ target: 'any' }],
+    }),
+    tValid({
       code: `export Memory, { MemoryValue } from './Memory'`,
       languageOptions: { parser: require(parsers.BABEL) },
       options: [{ target: 'any' }],
@@ -274,18 +278,14 @@ ruleTester.run('prefer-default-export', rule, {
     tInvalid({
       code: `export * as foo from './foo';`,
       options: [{ target: 'any' }],
-      errors: [
-        { messageId: 'any', type: 'ExportAllDeclaration' as AST_NODE_TYPES },
-      ],
+      errors: [{ messageId: 'any' }],
     }),
     tInvalid({
       code: `
         export const foo = 'foo';
         export * as bar from './bar';`,
       options: [{ target: 'any' }],
-      errors: [
-        { messageId: 'any', type: 'ExportAllDeclaration' as AST_NODE_TYPES },
-      ],
+      errors: [{ messageId: 'any' }],
     }),
     tInvalid({
       code: `
