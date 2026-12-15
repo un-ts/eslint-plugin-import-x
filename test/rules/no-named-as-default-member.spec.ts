@@ -63,6 +63,14 @@ ruleTester.run('no-named-as-default-member', rule, {
         'import-x/resolver': { 'eslint-import-resolver-typescript': true },
       },
     }),
+    // a type-only `export import` alias is not a value member
+    tValid({
+      code: 'import obj from "./typescript-export-import-equals"; obj.TypeOnlyFs;',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
 
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
   ],

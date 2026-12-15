@@ -403,7 +403,10 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
         // `export import type A = require('./a')`
         addOwnExport(walk, n.declaration.id.name, {
           getDoc: walk.captureDoc(n),
-          ...(n.declaration.importKind === 'type' && { typeOnly: true }),
+          ...(n.declaration.importKind === 'type' && {
+            typeOnly: true,
+            kind: 'type',
+          }),
         })
         break
       }
