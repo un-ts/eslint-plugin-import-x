@@ -294,6 +294,20 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     },
   }),
 
+  // `export import a = b` and `export import a = require('b')` export `a`
+  tValid({
+    code: `
+      import * as ns from "./typescript-export-import-equals"
+      ns.v4()
+      ns.fs.readFileSync
+    `,
+
+    settings: {
+      'import-x/parsers': { [parsers.TS]: ['.ts'] },
+      'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+    },
+  }),
+
   ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
 
   tValid({
@@ -374,6 +388,23 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   tInvalid({
     code: "import * as names from './named-exports'; console.log(names.c)",
     errors: [createNotFoundInNamespaceError('c', 'names')],
+  }),
+
+  tInvalid({
+    code: `import * as ns from "./typescript-export-import-equals"; ns.v5()`,
+    settings: {
+      'import-x/parsers': { [parsers.TS]: ['.ts'] },
+      'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+    },
+    errors: [createNotFoundInNamespaceError('v5', 'ns')],
+  }),
+  tInvalid({
+    code: `import * as ns from "./typescript-export-import-equals"; ns.TypeOnlyFs`,
+    settings: {
+      'import-x/parsers': { [parsers.TS]: ['.ts'] },
+      'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+    },
+    errors: [createNotFoundInNamespaceError('TypeOnlyFs', 'ns')],
   }),
 
   // `export` on the same line as a closing block comment or brace
