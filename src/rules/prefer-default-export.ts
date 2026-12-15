@@ -138,8 +138,19 @@ export default createRule<[Options?], MessageId>({
         hasDefaultExport = true
       },
 
-      ExportAllDeclaration() {
-        hasStarExport = true
+      ExportAllDeclaration(node) {
+        // `export * from` exports names the rule can't count, but
+        // `export * as ns from` exports exactly one name, like `export { ns }`
+        if (!node.exported) {
+          hasStarExport = true
+        } else if (getValue(node.exported) === 'default') {
+          hasDefaultExport = true
+        } else if (node.exportKind === 'type') {
+          hasTypeExport = true
+        } else {
+          specifierExportCount++
+          namedExportNode = node
+        }
       },
 
       'Program:exit'() {

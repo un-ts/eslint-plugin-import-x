@@ -92,6 +92,23 @@ ruleTester.run('prefer-default-export', rule, {
       code: `export Memory, { MemoryValue } from './Memory'`,
       languageOptions: { parser: require(parsers.BABEL) },
     }),
+    // `export * as ns from` is one named export, not a batch export
+    tValid({
+      code: `
+        export * as foo from './foo';
+        export const bar = 'bar';`,
+    }),
+    tValid({
+      code: `
+        export * as foo from './foo';
+        export * from './bar';`,
+    }),
+    tValid({
+      code: `export * as default from './foo';`,
+    }),
+    tValid({
+      code: `export type * as Foo from './foo';`,
+    }),
 
     // no exports at all
     tValid({
@@ -158,6 +175,18 @@ ruleTester.run('prefer-default-export', rule, {
       code: `export const [, a] = ["foo", "bar"]`,
       errors: [createSingleError('ExportNamedDeclaration')],
     }),
+    tInvalid({
+      code: `export * as foo from './foo';`,
+      errors: [createSingleError('ExportAllDeclaration')],
+    }),
+    tInvalid({
+      code: `export * as 'foo bar' from './foo';`,
+      languageOptions: {
+        parser: require(parsers.ESPREE),
+        parserOptions: { ecmaVersion: 2022 },
+      },
+      errors: [createSingleError('ExportAllDeclaration')],
+    }),
   ],
 })
 
@@ -199,6 +228,18 @@ ruleTester.run('prefer-default-export', rule, {
       options: [{ target: 'any' }],
     }),
     tValid({
+      code: `
+        export * as foo from './foo';
+        export * from './bar';`,
+      options: [{ target: 'any' }],
+    }),
+    tValid({
+      code: `
+        export * as default from './foo';
+        export const bar = 'bar';`,
+      options: [{ target: 'any' }],
+    }),
+    tValid({
       code: `export Memory, { MemoryValue } from './Memory'`,
       languageOptions: { parser: require(parsers.BABEL) },
       options: [{ target: 'any' }],
@@ -229,6 +270,22 @@ ruleTester.run('prefer-default-export', rule, {
         export const bar = 'bar';`,
       options: [{ target: 'any' }],
       errors: [{ messageId: 'any' }],
+    }),
+    tInvalid({
+      code: `export * as foo from './foo';`,
+      options: [{ target: 'any' }],
+      errors: [
+        { messageId: 'any', type: 'ExportAllDeclaration' as AST_NODE_TYPES },
+      ],
+    }),
+    tInvalid({
+      code: `
+        export const foo = 'foo';
+        export * as bar from './bar';`,
+      options: [{ target: 'any' }],
+      errors: [
+        { messageId: 'any', type: 'ExportAllDeclaration' as AST_NODE_TYPES },
+      ],
     }),
     tInvalid({
       code: `
