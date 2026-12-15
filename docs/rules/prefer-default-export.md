@@ -51,6 +51,13 @@ The following patterns are considered warnings:
 export const foo = 'foo'
 ```
 
+```javascript
+// bad-export-star-as.js
+
+// `export * as` exports a single named export, like `export { otherModule }`.
+export * as otherModule from './other-module'
+```
+
 The following patterns are not warnings:
 
 ```javascript
