@@ -397,6 +397,19 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
         }
         break
       }
+      case 'TSImportEqualsDeclaration': {
+        // `export import A = N.B`, `export import A = require('./a')`: what
+        // `A` names is not followed, so it counts as a value, unless it is
+        // `export import type A = require('./a')`
+        addOwnExport(walk, n.declaration.id.name, {
+          getDoc: walk.captureDoc(n),
+          ...(n.declaration.importKind === 'type' && {
+            typeOnly: true,
+            kind: 'type',
+          }),
+        })
+        break
+      }
       // No default — other declaration kinds export no names
     }
   }

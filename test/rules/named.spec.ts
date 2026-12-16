@@ -622,6 +622,23 @@ describe('TypeScript', () => {
     ]
   }
 
+  // `export import a = b` and `export import a = require('b')` export `a`
+  valid = [
+    ...valid,
+    tValid({
+      code: `import { v4, fs } from "./typescript-export-import-equals"`,
+      settings,
+    }),
+  ]
+  invalid = [
+    ...invalid,
+    tInvalid({
+      code: `import { v5 } from "./typescript-export-import-equals"`,
+      settings,
+      errors: [createNotFoundError('v5', './typescript-export-import-equals')],
+    }),
+  ]
+
   // `declare namespace foo.bar.baz {}` adds only `bar` to `foo`; `baz` and
   // the block's members live further down the chain
   valid = [
