@@ -995,7 +995,11 @@ export default createRule<Options[], MessageId>({
         checkExportPresence(node)
       },
       ExportDefaultDeclaration(node) {
-        checkUsage(node, DEFAULT, false)
+        checkUsage(
+          node,
+          DEFAULT,
+          node.declaration.type === 'TSInterfaceDeclaration',
+        )
       },
       ExportAllDeclaration(node) {
         if (node.exported) {
@@ -1004,7 +1008,12 @@ export default createRule<Options[], MessageId>({
       },
       ExportNamedDeclaration(node) {
         for (const specifier of node.specifiers) {
-          checkUsage(specifier, getValue(specifier.exported), false)
+          checkUsage(
+            specifier,
+            getValue(specifier.exported),
+            // `export type { T }` or `export { type T }`
+            node.exportKind === 'type' || specifier.exportKind === 'type',
+          )
         }
         forEachDeclarationIdentifier(node.declaration, (name, isTypeExport) => {
           checkUsage(node, name, isTypeExport)

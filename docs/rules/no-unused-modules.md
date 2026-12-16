@@ -34,7 +34,7 @@ This rule takes the following option:
 
 - **`missingExports`**: if `true`, files without any exports are reported (defaults to `false`)
 - **`unusedExports`**: if `true`, exports without any static usage within other modules are reported (defaults to `false`)
-- **`ignoreUnusedTypeExports`**: if `true`, TypeScript type exports without any static usage within other modules are reported (defaults to `false` and has no effect unless `unusedExports` is `true`)
+- **`ignoreUnusedTypeExports`**: if `true`, TypeScript type exports without any static usage within other modules are ignored (defaults to `false` and has no effect unless `unusedExports` is `true`)
 - `src`: an array with files/paths to be analyzed. It only applies to unused exports. Defaults to `process.cwd()`, if not provided
 - `ignoreExports`: an array with files/paths for which unused exports will not be reported (e.g module entry points in a published package)
 
@@ -134,6 +134,12 @@ The following will not be reported:
 export type Foo = {}; // will not be reported
 export interface Foo = {}; // will not be reported
 export enum Foo {}; // will not be reported
+```
+
+```ts
+type Foo = {}
+export type { Foo } // will not be reported
+export { type Foo as Bar } // will not be reported
 ```
 
 #### Important Note

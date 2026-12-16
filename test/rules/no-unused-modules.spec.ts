@@ -1568,6 +1568,41 @@ describe('no-unused-modules', () => {
           ),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
+        tValid({
+          code: `type d = {}; export type { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `type d = {}; export { type d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `type d = {}; export { type d as default };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `export type { c } from './file-ts-c';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `export default interface d {};`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
         // used vars should not report
         tValid({
           code: `export interface c {};`,
@@ -1591,7 +1626,34 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
       ],
-      invalid: [],
+      invalid: [
+        // values next to a type still report
+        tInvalid({
+          code: `type d = {}; const v = 1; export { type d, v };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('v')],
+        }),
+        // without `type`, the specifier can also be a value
+        tInvalid({
+          code: `interface d {}; export { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('d')],
+        }),
+        tInvalid({
+          code: `type d = {}; export type { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [createUnusedError('d')],
+        }),
+      ],
     })
   })
 
