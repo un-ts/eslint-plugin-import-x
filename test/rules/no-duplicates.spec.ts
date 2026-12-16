@@ -1218,6 +1218,42 @@ describe('TypeScript', () => {
       ...parserConfig,
       options: [{ 'prefer-inline': true }],
     }),
+    // import-js/eslint-plugin-import#3130: types are erased, so `import './foo'`
+    // is the only import that loads the module
+    tValid({
+      code: "import type { A } from './foo'; import './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import './foo'; import type { A } from './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import type { A } from './foo'; import {} from './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import type { A } from './foo'; import './foo'",
+      ...parserConfig,
+    }),
+    ...(tsVersionSatisfies('>= 4.5') &&
+    typescriptEslintParserSatisfies('>= 5.7.0')
+      ? [
+          tValid({
+            code: "import { type A } from './foo'; import './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+          }),
+          tValid({
+            code: "import './foo'; import { type A, type B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+          }),
+        ]
+      : []),
   ]
 
   const invalid: RuleRunTests<typeof rule>['invalid'] = [
@@ -2030,6 +2066,121 @@ describe('TypeScript', () => {
                 ...createDuplicatedError('./foo'),
                 line: 1,
                 column: 64,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import type { A } from './foo'; import B from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import B, { type A } from './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 47,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import type { A, B as C } from './foo'; import D from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import D, { type A, type B as C } from './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 32,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 55,
+              },
+            ],
+          }),
+          // a value import loads the module too, so the side-effect import is redundant
+          tInvalid({
+            code: "import type { A } from './foo'; import './foo'; import { B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A, B } from './foo';  `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 40,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 67,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import { type A, B } from './foo'; import './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A, B } from './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 27,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 43,
+              },
+            ],
+          }),
+          // the type imports and the side-effect imports are still checked on their own
+          tInvalid({
+            code: "import type { A } from './foo'; import './foo'; import type { B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A, type B } from './foo'; import './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 72,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import type { A } from './foo'; import './foo'; import './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import type { A } from './foo'; import './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 40,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 56,
               },
             ],
           }),
