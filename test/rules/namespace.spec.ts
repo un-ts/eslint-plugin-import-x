@@ -301,7 +301,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
       ns.v4()
       ns.fs.readFileSync
     `,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
