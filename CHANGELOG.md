@@ -1,5 +1,13 @@
 # eslint-plugin-import-x
 
+## 4.20.3
+
+### Patch Changes
+
+- [#686](https://github.com/un-ts/eslint-plugin-import-x/pull/686) [`f19512f`](https://github.com/un-ts/eslint-plugin-import-x/commit/f19512f79e68cf8895c7c1a06a49dda59c530e72) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix: count TypeScript `export import a = b` and `export import a = require('b')` as exports of `a`
+
+- [#685](https://github.com/un-ts/eslint-plugin-import-x/pull/685) [`36ec146`](https://github.com/un-ts/eslint-plugin-import-x/commit/36ec146ffce229d2aacc60b3f91c1e0204dccafc) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(prefer-default-export): count `export * as ns from` as one named export instead of skipping the file
+
 ## 4.20.2
 
 ### Patch Changes
