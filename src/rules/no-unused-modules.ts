@@ -552,7 +552,7 @@ export default createRule<Options[], MessageId>({
       specifier: TSESTree.ExportSpecifier,
       source: TSESTree.StringLiteral | null,
     ) => {
-      if (!ignoreUnusedTypeExports) {
+      if (!unusedExports || !ignoreUnusedTypeExports) {
         return false
       }
       if (source != null) {
@@ -1082,7 +1082,8 @@ export default createRule<Options[], MessageId>({
           checkUsage(
             specifier,
             exported,
-            // `export type { T }` or `export { type T }`
+            // `export type { T }`, `export { type T }`, or a binding that is a
+            // type: `interface T {}; export { T }`
             node.exportKind === 'type' ||
               specifier.exportKind === 'type' ||
               isTypeExportName(specifier, node.source),
