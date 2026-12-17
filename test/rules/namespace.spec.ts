@@ -122,6 +122,9 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   tValid({
     code: 'import * as names from "./named-exports"; const { ExportedClass: { length } } = names',
   }),
+  tValid({
+    code: 'import { "b" as b } from "./deep/a"; function f() { const { c: { d } = {} } = b; }',
+  }),
 
   // detect scope redefinition
   tValid({
@@ -450,6 +453,14 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   tInvalid({
     code: 'import { "b" as b } from "./deep/a"; function f(key) { console.log(b.c[key]); }',
     errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
+  }),
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } = {} } = b; }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
+  }),
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f() { const { c: { nope } = {} } = b; }',
+    errors: [createNotFoundInNamespaceDeepError('nope', 'b.c')],
   }),
 
   // assignment warning (from no-reassign)

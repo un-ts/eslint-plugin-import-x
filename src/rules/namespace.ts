@@ -379,6 +379,11 @@ export default createRule<[Options], MessageId>({
             return
           }
 
+          // `const { a: { b } = {} } = ns`: a default wraps the nested pattern
+          if (pattern.type === 'AssignmentPattern') {
+            pattern = pattern.left
+          }
+
           if (pattern.type !== 'ObjectPattern') {
             return
           }
