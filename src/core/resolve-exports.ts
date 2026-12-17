@@ -305,25 +305,38 @@ function mergeKinds(
 }
 
 /**
- * Whether an `export *` whose target cannot be analyzed may provide `name`.
- * {@link resolveExportKind} skips such targets, so a type found through another
- * path would hide a value the unresolved one might export.
+ * Whether an unanalyzable `export *` may provide `name`, directly or through a
+ * named link: an explicit re-export or an imported-binding alias. A definite
+ * own declaration, or a type-only link, exposes what its own kind says and
+ * stops the search. {@link resolveExportKind} skips unanalyzable star targets,
+ * so a type found through another path would hide a value they might export.
  */
 export function mayReachUnresolvedStar(
   moduleInfo: ModuleInfo,
   name: string,
   seen = new Set<string>(),
 ): boolean {
-  if (
-    name === 'default' ||
-    seen.has(moduleInfo.path) ||
-    // an explicit export shadows every `export *`
-    moduleInfo.ownExports.has(name) ||
-    moduleInfo.reexports.has(name)
-  ) {
+  const visitKey = `${moduleInfo.path}\0${name}`
+  if (seen.has(visitKey)) {
     return false
   }
-  seen.add(moduleInfo.path)
+  seen.add(visitKey)
+
+  const own = moduleInfo.ownExports.get(name)
+  if (own !== undefined) {
+    if (own.typeOnly) {
+      return false
+    }
+    return own.alias != null && mayReachLinkedStar(own.alias, seen)
+  }
+  const reexport = moduleInfo.reexports.get(name)
+  if (reexport !== undefined) {
+    return mayReachLinkedStar(reexport, seen)
+  }
+  // default exports must be explicitly linked, never through `export *`
+  if (name === 'default') {
+    return false
+  }
   for (const star of moduleInfo.starExports) {
     // `export type *` lets no value through
     if (star.typeOnly) {
@@ -335,4 +348,15 @@ export function mayReachUnresolvedStar(
     }
   }
   return false
+}
+
+function mayReachLinkedStar(
+  link: ModuleReexportRecord,
+  seen: Set<string>,
+): boolean {
+  if (link.typeOnly) {
+    return false
+  }
+  const target = link.resolveTarget()
+  return target == null || mayReachUnresolvedStar(target, link.local, seen)
 }

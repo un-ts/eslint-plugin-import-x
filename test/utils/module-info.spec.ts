@@ -713,6 +713,8 @@ describe('ModuleInfo', () => {
     it.each([
       ['unresolved-star', 'missing', true],
       ['unresolved-star', 'default', false],
+      ['linked-star', 'missing', true],
+      ['linked-star-alias', 'missing', true],
       ['unresolved-type-star', 'missing', false],
       ['shadowed-star', 'missing', false],
       ['star-cycle-a', 'missing', true],

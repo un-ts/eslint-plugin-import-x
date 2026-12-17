@@ -1721,6 +1721,22 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
           errors: [createUnusedError('T')],
         }),
+        tInvalid({
+          code: `export { T } from './file-ts-star-bridge';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
+        tInvalid({
+          code: `import { T } from './file-ts-star-bridge'; export { T };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
       ],
     })
   })
