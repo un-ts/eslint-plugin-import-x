@@ -80,6 +80,16 @@ ruleTester.run('no-anonymous-default-export', rule, {
     // Allow call expressions by default for backwards compatibility
     tValid({ code: 'export default foo(bar)' }),
 
+    // a `declare module` block describes another module's default export
+    tValid({
+      code: `
+        declare module 'foo' {
+          export default class {}
+        }
+      `,
+      filename: 'foo.d.ts',
+    }),
+
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
   ],
 
@@ -95,6 +105,15 @@ ruleTester.run('no-anonymous-default-export', rule, {
     tInvalid({
       code: 'export default class {}',
       errors: [{ messageId: 'anonymous', data: { type: 'class' } }],
+    }),
+    tInvalid({
+      code: `
+        declare module 'foo' {
+          export default class {}
+        }
+        export default class {}
+      `,
+      errors: [{ messageId: 'anonymous', data: { type: 'class' }, line: 5 }],
     }),
     tInvalid({
       code: 'export default function() {}',

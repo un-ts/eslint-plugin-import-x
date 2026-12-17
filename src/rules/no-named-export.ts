@@ -1,4 +1,9 @@
-import { createRule, getValue, sourceType } from '../utils/index.js'
+import {
+  createRule,
+  getValue,
+  isInTSModuleBlock,
+  sourceType,
+} from '../utils/index.js'
 
 export default createRule({
   name: 'no-named-export',
@@ -22,6 +27,10 @@ export default createRule({
 
     return {
       ExportAllDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         if (node.exported && getValue(node.exported) === 'default') {
           return
         }
@@ -30,6 +39,10 @@ export default createRule({
       },
 
       ExportNamedDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         if (node.specifiers.length === 0) {
           return context.report({ node, messageId: 'noAllowed' })
         }

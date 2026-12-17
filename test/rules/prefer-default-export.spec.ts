@@ -143,11 +143,77 @@ ruleTester.run('prefer-default-export', rule, {
         parserOptions: { ecmaVersion: 2022 },
       },
     }),
+
+    // a `declare module` block describes another module's exports
+    tValid({
+      code: `
+        declare module 'foo' {
+          export const foo: string
+        }
+      `,
+      filename: 'foo.d.ts',
+    }),
+    // a namespace of types is a type export, like `export type`
+    tValid({
+      code: `
+        export namespace Foo {
+          export type Bar = string
+        }
+      `,
+    }),
   ],
   invalid: [
     tInvalid({
       code: `export function bar() {};`,
       errors: [createSingleError('ExportNamedDeclaration')],
+    }),
+    tInvalid({
+      code: `
+        export namespace Foo {
+          export const foo = 'foo'
+          export const bar = 'bar'
+        }
+      `,
+      errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
+    }),
+    // a type inside a namespace with values doesn't make it a type export
+    tInvalid({
+      code: `
+        export namespace Foo {
+          export const foo = 'foo'
+          export type Bar = string
+        }
+      `,
+      errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
+    }),
+    tInvalid({
+      code: `
+        export const foo = 'foo'
+        declare module 'bar' {
+          const bar: string
+          export default bar
+        }
+      `,
+      errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
+    }),
+    tInvalid({
+      code: `
+        export const foo = 'foo'
+        declare module 'bar' {
+          const bar: string
+          export { bar }
+        }
+      `,
+      errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
+    }),
+    tInvalid({
+      code: `
+        export const foo = 'foo'
+        declare module 'bar' {
+          export * from 'baz'
+        }
+      `,
+      errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
     }),
     tInvalid({
       code: `export const foo = 'foo';`,

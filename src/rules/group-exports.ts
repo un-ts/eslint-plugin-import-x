@@ -1,6 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule } from '../utils/index.js'
+import { createRule, isInTSModuleBlock } from '../utils/index.js'
 
 export type Literal = string | number | bigint | boolean | RegExp | null
 
@@ -80,6 +80,10 @@ export default createRule<[], MessageId>({
 
     return {
       ExportNamedDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         const target = node.exportKind === 'type' ? nodes.types : nodes.modules
         if (!node.source) {
           target.set.add(node)

@@ -66,8 +66,36 @@ ruleTester.run('no-named-export', rule, {
         parserOptions: { ecmaVersion: 2022 },
       },
     }),
+
+    // members of a namespace or of a `declare module` block are not exports of this file
+    tValid({
+      code: `
+        namespace Foo {
+          export const bar = 'bar'
+        }
+        export default Foo
+      `,
+    }),
+    tValid({
+      code: `
+        declare module 'foo' {
+          export const bar: string
+          export function baz(): void
+          export * from 'qux'
+        }
+        export default 'foo'
+      `,
+    }),
   ],
   invalid: [
+    tInvalid({
+      code: `
+        export namespace Foo {
+          export const bar = 'bar'
+        }
+      `,
+      errors: [{ ...NO_ALLOWED_ERROR, line: 2 }],
+    }),
     tInvalid({
       code: `
         export const foo = 'foo';
