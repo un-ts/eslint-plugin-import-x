@@ -317,9 +317,7 @@ export default createRule<[Options], MessageId>({
               context.report({
                 node: deref.property,
                 messageId: 'computedReference',
-                data: {
-                  namespace: 'name' in deref.object && deref.object.name,
-                },
+                data: { namespace: namepath.join('.') },
               })
             }
             return
@@ -381,6 +379,11 @@ export default createRule<[Options], MessageId>({
             return
           }
 
+          // `const { a: { b } = {} } = ns`: a default wraps the nested pattern
+          if (pattern.type === 'AssignmentPattern') {
+            pattern = pattern.left
+          }
+
           if (pattern.type !== 'ObjectPattern') {
             return
           }
@@ -392,6 +395,19 @@ export default createRule<[Options], MessageId>({
               property.type === 'RestElement' ||
               !property.key
             ) {
+              continue
+            }
+
+            // `const { [key]: value } = ns` reads the member named by the value
+            // of `key`, which can't be checked statically
+            if (property.computed) {
+              if (!allowComputed) {
+                context.report({
+                  node: property.key,
+                  messageId: 'computedReference',
+                  data: { namespace: path.join('.') },
+                })
+              }
               continue
             }
 

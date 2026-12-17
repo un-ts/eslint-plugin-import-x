@@ -122,6 +122,9 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   tValid({
     code: 'import * as names from "./named-exports"; const { ExportedClass: { length } } = names',
   }),
+  tValid({
+    code: 'import { "b" as b } from "./deep/a"; function f() { const { c: { d } = {} } = b; }',
+  }),
 
   // detect scope redefinition
   tValid({
@@ -203,6 +206,14 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   // #456: optionally ignore computed references
   tValid({
     code: `import * as names from './named-exports'; console.log(names['a']);`,
+    options: [{ allowComputed: true }],
+  }),
+  tValid({
+    code: `import * as names from './named-exports'; function f(key) { const { [key]: value } = names; }`,
+    options: [{ allowComputed: true }],
+  }),
+  tValid({
+    code: `import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } } = b; }`,
     options: [{ allowComputed: true }],
   }),
 
@@ -424,6 +435,32 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   tInvalid({
     code: "import * as names from './named-exports'; console.log(names['a']);",
     errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],
+  }),
+  tInvalid({
+    code: 'import * as names from "./named-exports"; function f(key) { const { [key]: value } = names; }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],
+  }),
+  // the key's value names the member, not the key's identifier
+  tInvalid({
+    code: 'import * as names from "./named-exports"; const a = "nope"; const { [a]: value } = names;',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],
+  }),
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } } = b; }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
+  }),
+  // a nested computed member reports the full namespace path
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f(key) { console.log(b.c[key]); }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
+  }),
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } = {} } = b; }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
+  }),
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f() { const { c: { nope } = {} } = b; }',
+    errors: [createNotFoundInNamespaceDeepError('nope', 'b.c')],
   }),
 
   // assignment warning (from no-reassign)
