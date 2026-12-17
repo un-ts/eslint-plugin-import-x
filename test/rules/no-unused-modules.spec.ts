@@ -1603,6 +1603,41 @@ describe('no-unused-modules', () => {
           ),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
+        tValid({
+          code: `type d = {}; export { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `interface d {}; export { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `export { c } from './file-ts-c';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `import type { c } from './file-ts-c'; export { c };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `import { c } from './file-ts-c'; export { c };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
         // used vars should not report
         tValid({
           code: `export interface c {};`,
@@ -1636,9 +1671,17 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
           errors: [createUnusedError('v')],
         }),
-        // without `type`, the specifier can also be a value
+        // a value binding is still reported
         tInvalid({
-          code: `interface d {}; export { d };`,
+          code: `const b = 2; export { b };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-b-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('b')],
+        }),
+        tInvalid({
+          code: `type d = {}; const d = 1; export { d };`,
           filename: testFilePath(
             './no-unused-modules/typescript/file-ts-d-unused.ts',
           ),
@@ -1652,6 +1695,14 @@ describe('no-unused-modules', () => {
           ),
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('d')],
+        }),
+        tInvalid({
+          code: `export { c } from './file-ts-c';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [createUnusedError('c')],
         }),
       ],
     })

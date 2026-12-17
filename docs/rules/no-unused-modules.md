@@ -142,6 +142,12 @@ export type { Foo } // will not be reported
 export { type Foo as Bar } // will not be reported
 ```
 
+```ts
+type Foo = {}
+export { Foo } // will not be reported
+export { Foo as Bar } from './foo' // will not be reported if `Foo` is a type there
+```
+
 #### Important Note
 
 Exports from files listed as a main file (`main`, `browser`, or `bin` fields in `package.json`) will be ignored by default. This only applies if the `package.json` is not set to `private: true`

@@ -5,7 +5,7 @@
 
 import path from 'node:path'
 
-import type { JSONSchema, TSESTree } from '@typescript-eslint/utils'
+import type { JSONSchema, TSESLint, TSESTree } from '@typescript-eslint/utils'
 // eslint-disable-next-line import-x/default -- incorrect types , commonjs actually
 import eslintUnsupportedApi from 'eslint/use-at-your-own-risk'
 import type * as ESLint9UnsupportedApi from 'eslint9/use-at-your-own-risk'
@@ -22,6 +22,7 @@ function isESLint9UnsupportedApi(
 }
 
 import {
+  getExportKind,
   getOwnExportNames,
   getReexports,
   getStarExportPaths,
@@ -496,6 +497,75 @@ export default createRule<Options[], MessageId>({
     }
 
     const filename = context.physicalFilename
+
+    const resolvesToType = (specifier: string, name: string) => {
+      const target = resolve(specifier, context)
+      if (target == null) {
+        return false
+      }
+      const info = ModuleInfo.get(target, context)
+      return info != null && getExportKind(info, name, false) === 'type'
+    }
+
+    const isTypeOnlyDefinition = (def: TSESLint.Scope.Definition) => {
+      if (
+        def.node.type === 'TSInterfaceDeclaration' ||
+        def.node.type === 'TSTypeAliasDeclaration'
+      ) {
+        return true
+      }
+      if (def.type !== 'ImportBinding') {
+        return false
+      }
+      if (def.node.type === 'TSImportEqualsDeclaration') {
+        return def.node.importKind === 'type'
+      }
+      const importDecl = def.parent
+      if (importDecl.type !== 'ImportDeclaration') {
+        return false
+      }
+      if (
+        importDecl.importKind === 'type' ||
+        // flow type
+        (importDecl.importKind as string) === 'typeof' ||
+        (def.node.type === 'ImportSpecifier' && def.node.importKind === 'type')
+      ) {
+        return true
+      }
+      const importedName =
+        def.node.type === 'ImportDefaultSpecifier'
+          ? 'default'
+          : def.node.type === 'ImportSpecifier'
+            ? getValue(def.node.imported)
+            : undefined
+      return (
+        importedName !== undefined &&
+        resolvesToType(importDecl.source.value, importedName)
+      )
+    }
+
+    // What the exported binding is: a type declaration, or a type imported
+    // through a value import, is a type export even without `type` syntax.
+    // A name that also has a value definition (`type T = …; const T = …`) is a
+    // value export.
+    const isTypeExportName = (
+      specifier: TSESTree.ExportSpecifier,
+      source: TSESTree.StringLiteral | null,
+    ) => {
+      if (!ignoreUnusedTypeExports) {
+        return false
+      }
+      if (source != null) {
+        return resolvesToType(source.value, getValue(specifier.local))
+      }
+      const name = getValue(specifier.local)
+      const variable = context.sourceCode.getScope(specifier).set.get(name)
+      return (
+        variable != null &&
+        variable.defs.length > 0 &&
+        variable.defs.every(isTypeOnlyDefinition)
+      )
+    }
 
     const checkExportPresence = (node: TSESTree.Program) => {
       if (!missingExports) {
@@ -1008,11 +1078,14 @@ export default createRule<Options[], MessageId>({
       },
       ExportNamedDeclaration(node) {
         for (const specifier of node.specifiers) {
+          const exported = getValue(specifier.exported)
           checkUsage(
             specifier,
-            getValue(specifier.exported),
+            exported,
             // `export type { T }` or `export { type T }`
-            node.exportKind === 'type' || specifier.exportKind === 'type',
+            node.exportKind === 'type' ||
+              specifier.exportKind === 'type' ||
+              isTypeExportName(specifier, node.source),
           )
         }
         forEachDeclarationIdentifier(node.declaration, (name, isTypeExport) => {
