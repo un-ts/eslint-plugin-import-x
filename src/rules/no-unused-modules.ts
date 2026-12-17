@@ -36,6 +36,7 @@ import {
   createRule,
   resolve,
   getFileExtensions,
+  isTypeOnlyImportOrExport,
   readPkgUp,
   visit,
   getValue,
@@ -528,17 +529,15 @@ export default createRule<Options[], MessageId>({
         return false
       }
       if (def.node.type === 'TSImportEqualsDeclaration') {
-        return def.node.importKind === 'type'
+        return isTypeOnlyImportOrExport(def.node)
       }
       const importDecl = def.parent
       if (importDecl.type !== 'ImportDeclaration') {
         return false
       }
       if (
-        importDecl.importKind === 'type' ||
-        // flow type
-        (importDecl.importKind as string) === 'typeof' ||
-        (def.node.type === 'ImportSpecifier' && def.node.importKind === 'type')
+        isTypeOnlyImportOrExport(importDecl) ||
+        isTypeOnlyImportOrExport(def.node)
       ) {
         return true
       }
