@@ -1704,6 +1704,23 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('c')],
         }),
+        // an unanalyzable `export *` may still expose a value
+        tInvalid({
+          code: `export { T } from './file-ts-star-hub';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
+        tInvalid({
+          code: `import { T } from './file-ts-star-hub'; export { T };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
       ],
     })
   })

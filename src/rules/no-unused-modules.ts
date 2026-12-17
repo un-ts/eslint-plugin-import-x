@@ -26,10 +26,12 @@ import {
   getOwnExportNames,
   getReexports,
   getStarExportPaths,
+  mayExposeValue,
   ModuleInfo,
 } from '../core/index.js'
 import type { FileExtension, RuleContext } from '../types.js'
 import {
+  childContext,
   recursivePatternCapture,
   createRule,
   resolve,
@@ -503,8 +505,16 @@ export default createRule<Options[], MessageId>({
       if (target == null) {
         return false
       }
-      const info = ModuleInfo.get(target, context)
-      return info != null && getExportKind(info, name, false) === 'type'
+      // analyze the resolved target directly: resolving the absolute path again
+      // could pick a different module or fail for resolvers that expect the
+      // original specifier
+      const info = ModuleInfo.for(childContext(target, context))
+      return (
+        info != null &&
+        getExportKind(info, name, false) === 'type' &&
+        // an unanalyzable `export *` may still expose a value of this name
+        !mayExposeValue(info, name)
+      )
     }
 
     const isTypeOnlyDefinition = (def: TSESLint.Scope.Definition) => {
