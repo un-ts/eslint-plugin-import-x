@@ -10,6 +10,7 @@ import type {
   ModuleInfo,
   ModuleReexportRecord,
 } from './module-info.js'
+import { memoize } from './module-info.js'
 import {
   collectExportNames,
   deepResolveExport,
@@ -24,10 +25,6 @@ export type { DefaultExportSourceName } from './ast-module.js'
  * `ModuleInfo` surface as standalone functions. A rule declares what it depends
  * on by importing it.
  */
-
-const exportNamesCache = new WeakMap<ModuleInfo, ReadonlySet<string>>()
-const starExportPathsCache = new WeakMap<ModuleInfo, readonly string[]>()
-const deepExportCache = new WeakMap<ModuleInfo, Map<string, DeepExportResult>>()
 
 /** The outcome of {@link resolveDeepExport}; treat as read-only. */
 export interface DeepExportResult {
@@ -122,17 +119,9 @@ export function resolveDeepExport(
   moduleInfo: ModuleInfo,
   name: string,
 ): DeepExportResult {
-  let perName = deepExportCache.get(moduleInfo)
-  if (perName === undefined) {
-    perName = new Map()
-    deepExportCache.set(moduleInfo, perName)
-  }
-  let result = perName.get(name)
-  if (result === undefined) {
-    result = deepResolveExport(moduleInfo, name)
-    perName.set(name, result)
-  }
-  return result
+  return memoize(moduleInfo, `deepExport\0${name}`, () =>
+    deepResolveExport(moduleInfo, name),
+  )
 }
 
 /**
@@ -140,18 +129,10 @@ export function resolveDeepExport(
  * are excluded, as they are not re-exported by `export *`).
  */
 export function getExportNames(moduleInfo: ModuleInfo): ReadonlySet<string> {
-  let names = exportNamesCache.get(moduleInfo)
-  if (names === undefined) {
-    names = collectExportNames(moduleInfo)
-    exportNamesCache.set(moduleInfo, names)
-  }
-  return names
+  return memoize(moduleInfo, 'exportNames', () =>
+    collectExportNames(moduleInfo),
+  )
 }
-
-const exportKindCache = new WeakMap<
-  ModuleInfo,
-  Map<string, ExportKind | null | undefined>
->()
 
 /**
  * The declaration spaces an exported name occupies — TypeScript lets a type and
@@ -159,9 +140,10 @@ const exportKindCache = new WeakMap<
  *
  * Memoized per `(moduleInfo, name, typeOnly)`: rules ask once per imported
  * specifier and once per namespace member access, and a miss walks every
- * `export *` path, re-resolving each target. Answers (including negatives) live
- * for the instance's lifetime, like `hasExport`/`getExport`'s caches; a
- * re-analysis of this module creates a new instance and a fresh cache.
+ * `export *` path, re-resolving each target. Answers (including negatives) are
+ * reused while the modules they were derived from are unchanged, like
+ * `hasExport`/`getExport`'s; a re-analysis of this module creates a new
+ * instance and a fresh cache.
  *
  * @param typeOnly Whether the name is reached through a type-only export
  *   (`export type * from`), which lets only its type side through.
@@ -174,18 +156,11 @@ export function getExportKind(
   name: string,
   typeOnly = false,
 ): ExportKind | null | undefined {
-  let perModule = exportKindCache.get(moduleInfo)
-  if (perModule === undefined) {
-    perModule = new Map()
-    exportKindCache.set(moduleInfo, perModule)
-  }
-  const key = `${name}\0${typeOnly ? 't' : 'v'}`
-  if (perModule.has(key)) {
-    return perModule.get(key)
-  }
-  const kind = resolveExportKind(moduleInfo, name, typeOnly)
-  perModule.set(key, kind)
-  return kind
+  return memoize(
+    moduleInfo,
+    `exportKind\0${name}\0${typeOnly ? 't' : 'v'}`,
+    () => resolveExportKind(moduleInfo, name, typeOnly),
+  )
 }
 
 /**
@@ -237,17 +212,14 @@ export function getDefaultExportSourceName(
  * Cached: each call resolves every star target, which analyzes those modules.
  */
 export function getStarExportPaths(moduleInfo: ModuleInfo): readonly string[] {
-  let paths = starExportPathsCache.get(moduleInfo)
-  if (paths === undefined) {
-    const built: string[] = []
+  return memoize(moduleInfo, 'starExportPaths', () => {
+    const paths: string[] = []
     for (const star of moduleInfo.starExports) {
       const target = star.resolveTarget()
       if (target != null) {
-        built.push(target.path)
+        paths.push(target.path)
       }
     }
-    paths = built
-    starExportPathsCache.set(moduleInfo, paths)
-  }
-  return paths
+    return paths
+  })
 }
