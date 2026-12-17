@@ -92,6 +92,10 @@ import * as a from './a'
 function f(x) {
   return a[x] // Unable to validate computed reference to imported namespace 'a'.
 }
+
+function g(x) {
+  const { [x]: y } = a // Unable to validate computed reference to imported namespace 'a'.
+}
 ```
 
 When set to `true`, the above computed namespace member reference is allowed, but

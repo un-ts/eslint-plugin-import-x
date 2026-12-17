@@ -205,6 +205,14 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     code: `import * as names from './named-exports'; console.log(names['a']);`,
     options: [{ allowComputed: true }],
   }),
+  tValid({
+    code: `import * as names from './named-exports'; function f(key) { const { [key]: value } = names; }`,
+    options: [{ allowComputed: true }],
+  }),
+  tValid({
+    code: `import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } } = b; }`,
+    options: [{ allowComputed: true }],
+  }),
 
   // #656: should handle object-rest properties
   tValid({
@@ -424,6 +432,19 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   tInvalid({
     code: "import * as names from './named-exports'; console.log(names['a']);",
     errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],
+  }),
+  tInvalid({
+    code: 'import * as names from "./named-exports"; function f(key) { const { [key]: value } = names; }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],
+  }),
+  // the key's value names the member, not the key's identifier
+  tInvalid({
+    code: 'import * as names from "./named-exports"; const a = "nope"; const { [a]: value } = names;',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'names' } }],
+  }),
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } } = b; }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
   }),
 
   // assignment warning (from no-reassign)

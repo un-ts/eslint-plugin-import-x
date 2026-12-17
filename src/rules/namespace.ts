@@ -395,6 +395,19 @@ export default createRule<[Options], MessageId>({
               continue
             }
 
+            // `const { [key]: value } = ns` reads the member named by the value
+            // of `key`, which can't be checked statically
+            if (property.computed) {
+              if (!allowComputed) {
+                context.report({
+                  node: property.key,
+                  messageId: 'computedReference',
+                  data: { namespace: path.join('.') },
+                })
+              }
+              continue
+            }
+
             if (property.key.type !== 'Identifier') {
               context.report({
                 node: property,
