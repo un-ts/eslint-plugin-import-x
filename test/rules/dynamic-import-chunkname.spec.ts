@@ -418,6 +418,32 @@ ruleTester.run('dynamic-import-chunkname', rule, {
     {
       code: `import(
         /* webpackChunkName: "someModule" */
+        /* webpackExports: ["default"] */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+    },
+    {
+      code: `import(
+        /* webpackExports: ['named'], webpackChunkName: 'someModule' */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+    },
+    {
+      code: `import(
+        /* webpackChunkName: "someModule" */
+        /* webpackExports: ["$store", "named"] */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+    },
+    {
+      code: `import(
+        /* webpackChunkName: "someModule" */
         /* webpackInclude: /\\.json$/ */
         /* webpackExclude: /\\.json$/ */
         /* webpackPrefetch: true */
@@ -750,6 +776,18 @@ ruleTester.run('dynamic-import-chunkname', rule, {
     {
       code: `import(
         /* webpackExports: true, webpackChunkName: "someModule" */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+      output: null,
+      errors: [
+        { messageId: 'webpackComment', type: AST_NODE_TYPES.ImportExpression },
+      ],
+    },
+    {
+      code: `import(
+        /* webpackExports: ["default", 1], webpackChunkName: "someModule" */
         'someModule'
       )`,
       options,
@@ -1118,6 +1156,29 @@ describe('TypeScript', () => {
       {
         code: `import(
             /* webpackChunkName: 'someModule', webpackExports: ['default', 'named'] */
+            'someModule'
+          )`,
+        options,
+      },
+      {
+        code: `import(
+            /* webpackChunkName: "someModule" */
+            /* webpackExports: ["default"] */
+            'someModule'
+          )`,
+        options,
+      },
+      {
+        code: `import(
+            /* webpackExports: ['named'], webpackChunkName: 'someModule' */
+            'someModule'
+          )`,
+        options,
+      },
+      {
+        code: `import(
+            /* webpackChunkName: "someModule" */
+            /* webpackExports: ["$store", "named"] */
             'someModule'
           )`,
         options,
@@ -1549,6 +1610,21 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
       {
         code: `import(
             /* webpackExports: true, webpackChunkName: "someModule" */
+            'someModule'
+          )`,
+        options,
+
+        output: null,
+        errors: [
+          {
+            messageId: 'webpackComment',
+            type: nodeType,
+          },
+        ],
+      },
+      {
+        code: `import(
+            /* webpackExports: ["default", 1], webpackChunkName: "someModule" */
             'someModule'
           )`,
         options,
