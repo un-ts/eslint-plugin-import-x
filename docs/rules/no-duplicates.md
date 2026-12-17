@@ -185,6 +185,13 @@ import { CValue, type CType } from './papa-mia'
 
 <!--tabs-->
 
+A side-effect import next to nothing but type imports is not a duplicate. TypeScript erases the type imports, so it is what loads the module:
+
+```js
+import type { AType } from './mama-mia'
+import './mama-mia'
+```
+
 ## When Not To Use It
 
 If the core ESLint version is good enough (i.e. you're _not_ using Flow and you _are_ using [`import-x/extensions`](./extensions.md)), keep it and don't use this.

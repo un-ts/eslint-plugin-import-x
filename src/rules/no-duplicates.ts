@@ -5,7 +5,13 @@ import * as semver from 'semver'
 
 import { cjsRequire } from '../require.js'
 import type { PackageJson, RuleContext } from '../types.js'
-import { createRule, lazy, parse, resolve } from '../utils/index.js'
+import {
+  createRule,
+  isTypeOnlyImportOrExport,
+  lazy,
+  parse,
+  resolve,
+} from '../utils/index.js'
 
 // a user might set prefer-inline but not have a supporting TypeScript version.  Flow does not support inline types so this should fail in that case as well.
 // pre-calculate if the TypeScript version is supported
@@ -119,6 +125,33 @@ function splitDeclaredModules<T extends ImportOrReexport>(
       }
     }
     result.push(...modules)
+  }
+  return result
+}
+
+/**
+ * TypeScript erases type imports, so `import './foo'` next to nothing but type
+ * imports is what loads the module. Split it off, so that it isn't reported and
+ * removed as their duplicate, unless `import * as ns` loads the module too.
+ */
+function splitSideEffectImports(
+  imported: Iterable<[string, TSESTree.ImportDeclaration[]]>,
+  loadedByNamespace: Set<TSESTree.ImportDeclaration>,
+) {
+  const result: Array<[string, TSESTree.ImportDeclaration[]]> = []
+  for (const [module, nodes] of imported) {
+    const sideEffects = nodes.filter(
+      node =>
+        node.importKind !== 'type' &&
+        node.specifiers.length === 0 &&
+        !loadedByNamespace.has(node),
+    )
+    const rest = nodes.filter(node => !sideEffects.includes(node))
+    if (rest.every(isTypeOnlyImport)) {
+      result.push([module, sideEffects], [module, rest])
+    } else {
+      result.push([module, nodes])
+    }
   }
   return result
 }
@@ -361,7 +394,11 @@ function getFix(
     // imports in the same pass.
     const fixes = [fixer.replaceText(firstToken, firstToken.value)]
 
-    if (shouldAddSpecifiers && preferInline && first.importKind === 'type') {
+    if (
+      (shouldAddSpecifiers || shouldAddDefault()) &&
+      preferInline &&
+      first.importKind === 'type'
+    ) {
       // `import type {a} from './foo'` → `import {type a} from './foo'`
       const typeIdentifierToken = tokens.find(
         token => token.type === 'Identifier' && token.value === 'type',
@@ -736,6 +773,19 @@ function hasResolutionMode(node: TSESTree.ImportDeclaration) {
   )
 }
 
+// `import type {a}` or `import {type a, type b}`
+function isTypeOnlyImport(node: TSESTree.ImportDeclaration) {
+  return (
+    node.importKind === 'type' ||
+    (node.specifiers.length > 0 &&
+      node.specifiers.every(
+        specifier =>
+          specifier.type === 'ImportSpecifier' &&
+          specifier.importKind === 'type',
+      ))
+  )
+}
+
 // Get the name of the default import of `node`, if any.
 function getDefaultImportName(node: TSESTree.ImportDeclaration) {
   const defaultSpecifier = node.specifiers.find(
@@ -1012,6 +1062,29 @@ export default createRule<[Options?], MessageId>({
         splitDeclaredModules(imported, context, isSplitByWhitelist),
       )
 
+    /**
+     * The imports of every module that `import * as ns` loads at runtime. Both
+     * maps are split together, because the key of a module depends on the other
+     * imports that resolve to its file.
+     */
+    const getLoadedByNamespace = ({ imported, nsImported }: ModuleMap) => {
+      const merged = new Map(
+        [...nsImported].map(([resolvedPath, nodes]) => [
+          resolvedPath,
+          [...nodes, ...(imported.get(resolvedPath) ?? [])],
+        ]),
+      )
+      return new Set(
+        [...splitModules(merged)]
+          .filter(([, nodes]) =>
+            nodes.some(
+              node => hasNamespace(node) && !isTypeOnlyImportOrExport(node),
+            ),
+          )
+          .flatMap(([, nodes]) => nodes),
+      )
+    }
+
     const resolvedPaths = new Map<string, string>()
     const resolveCached = (sourcePath: string) => {
       let resolvedPath = resolvedPaths.get(sourcePath)
@@ -1123,7 +1196,13 @@ export default createRule<[Options?], MessageId>({
       'Program:exit'() {
         for (const parentMaps of moduleMaps.values()) {
           for (const map of parentMaps.values()) {
-            checkImports(splitModules(map.imported), context)
+            checkImports(
+              splitSideEffectImports(
+                splitModules(map.imported),
+                getLoadedByNamespace(map),
+              ),
+              context,
+            )
             checkImports(splitModules(map.nsImported), context)
             checkImports(splitModules(map.defaultTypesImported), context)
             checkImports(splitModules(map.namespaceTypesImported), context)

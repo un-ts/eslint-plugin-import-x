@@ -1218,6 +1218,61 @@ describe('TypeScript', () => {
       ...parserConfig,
       options: [{ 'prefer-inline': true }],
     }),
+    // import-js/eslint-plugin-import#3130: types are erased, so `import './foo'`
+    // is the only import that loads the module
+    tValid({
+      code: "import type { A } from './foo'; import './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import './foo'; import type { A } from './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import type { A } from './foo'; import {} from './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import type { A } from './foo'; import './foo'",
+      ...parserConfig,
+    }),
+    // `import type * as ns` is erased too
+    tValid({
+      code: "import type * as NS from './foo'; import type { A } from './foo'; import './foo'",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+    }),
+    tValid({
+      code: "import typeof * as NS from './foo'; import type { A } from './foo'; import './foo'",
+      languageOptions: { parser: require(parsers.BABEL) },
+      options: [{ 'prefer-inline': true }],
+    }),
+    // the namespace import loads another entry point of the same file
+    tValid({
+      code: "import * as NS from 'svelte'; import type { A } from 'svelte/easing'; import 'svelte/easing'",
+      options: [
+        { 'prefer-inline': true, whitelist: [['svelte', 'svelte/easing']] },
+      ],
+      settings: { ...parserConfig.settings, ...sharedDeclarationSettings },
+    }),
+    ...(tsVersionSatisfies('>= 4.5') &&
+    typescriptEslintParserSatisfies('>= 5.7.0')
+      ? [
+          tValid({
+            code: "import { type A } from './foo'; import './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+          }),
+          tValid({
+            code: "import './foo'; import { type A, type B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+          }),
+        ]
+      : []),
   ]
 
   const invalid: RuleRunTests<typeof rule>['invalid'] = [
@@ -2030,6 +2085,182 @@ describe('TypeScript', () => {
                 ...createDuplicatedError('./foo'),
                 line: 1,
                 column: 64,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import type { A } from './foo'; import B from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import B, { type A } from './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 47,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import type { A, B as C } from './foo'; import D from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import D, { type A, type B as C } from './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 32,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 55,
+              },
+            ],
+          }),
+          // a value import loads the module too, so the side-effect import is redundant
+          tInvalid({
+            code: "import type { A } from './foo'; import './foo'; import { B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A, B } from './foo';  `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 40,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 67,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import { type A, B } from './foo'; import './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A, B } from './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 27,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 43,
+              },
+            ],
+          }),
+          // so does a namespace import, although it can't be merged
+          ...[
+            {
+              code: "import { type A } from './foo'; import './foo'",
+              output: "import { type A } from './foo'; ",
+            },
+            {
+              code: "import type { A } from './foo'; import './foo'",
+              output: "import type { A } from './foo'; ",
+            },
+            {
+              code: "import { type A } from './foo'; import {} from './foo'",
+              output: "import { type A } from './foo'; ",
+            },
+            {
+              code: "import type { A } from './foo'; import {} from './foo'",
+              output: "import { type A } from './foo'; ",
+            },
+          ].map(({ code, output }) =>
+            tInvalid({
+              code: `import * as NS from './foo'; ${code}`,
+              ...parserConfig,
+              options: [{ 'prefer-inline': true }],
+              output: `import * as NS from './foo'; ${output}`,
+              errors: [
+                createDuplicatedError('./foo'),
+                createDuplicatedError('./foo'),
+              ],
+            }),
+          ),
+          tInvalid({
+            code: "import { type A } from './foo'; import './foo'; import D, * as NS from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A } from './foo';  import D, * as NS from './foo'`,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 40,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import { x } from 'bundled'; import * as NS from 'bundled/sub'; import { type A } from 'bundled/sub'; import 'bundled/sub'",
+            options: [{ 'prefer-inline': true }],
+            settings: {
+              ...parserConfig.settings,
+              ...bundledDeclarationSettings,
+            },
+            output: `import { x } from 'bundled'; import * as NS from 'bundled/sub'; import { type A } from 'bundled/sub'; `,
+            errors: [
+              createDuplicatedError('bundled/sub'),
+              createDuplicatedError('bundled/sub'),
+            ],
+          }),
+          // the type imports and the side-effect imports are still checked on their own
+          tInvalid({
+            code: "import type { A } from './foo'; import './foo'; import type { B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import { type A, type B } from './foo'; import './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 24,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 72,
+              },
+            ],
+          }),
+          tInvalid({
+            code: "import type { A } from './foo'; import './foo'; import './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: `import type { A } from './foo'; import './foo'; `,
+            errors: [
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 40,
+              },
+              {
+                ...createDuplicatedError('./foo'),
+                line: 1,
+                column: 56,
               },
             ],
           }),
