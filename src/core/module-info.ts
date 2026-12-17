@@ -237,6 +237,26 @@ function isUnchanged({ path, entry }: Dependency) {
   return true
 }
 
+function allUnchanged(dependencies: Map<string, Dependency>) {
+  for (const dependency of dependencies.values()) {
+    if (!isUnchanged(dependency)) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
+ * Keeps the first record of each module: when the file changes mid-snapshot, a
+ * later record would hide that answers recorded earlier came from its old
+ * content.
+ */
+function record(dependency: Dependency) {
+  if (recording !== undefined && !recording.has(dependency.cacheKey)) {
+    recording.set(dependency.cacheKey, dependency)
+  }
+}
+
 /** Memoized answers about one module's exports. */
 interface Memo {
   answers: Map<string, unknown>
@@ -272,12 +292,9 @@ export function memoize<T>(
     memo = { answers: new Map(), dependencies: new Map(), checked: snapshot }
     memos.set(moduleInfo, memo)
   } else if (memo.checked !== snapshot) {
-    for (const dependency of memo.dependencies.values()) {
-      if (!isUnchanged(dependency)) {
-        memo.answers.clear()
-        memo.dependencies.clear()
-        break
-      }
+    if (!allUnchanged(memo.dependencies)) {
+      memo.answers.clear()
+      memo.dependencies.clear()
     }
     memo.checked = snapshot
   }
@@ -297,8 +314,8 @@ export function memoize<T>(
   }
 
   if (recording !== undefined && recording !== memo.dependencies) {
-    for (const [cacheKey, dependency] of memo.dependencies) {
-      recording.set(cacheKey, dependency)
+    for (const dependency of memo.dependencies.values()) {
+      record(dependency)
     }
   }
   return answer
@@ -365,7 +382,7 @@ export class ModuleInfo {
     if (recording !== undefined) {
       const { cacheKey, path } = context
       const entry = moduleInfoCache.get(cacheKey)
-      recording.set(cacheKey, {
+      record({
         cacheKey,
         path,
         entry: entry?.value === info ? entry : undefined,

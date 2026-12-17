@@ -854,6 +854,20 @@ describe('ModuleInfo', () => {
         path.join(dir, 'becomes-dep.ts'),
       ])
     })
+
+    it('keeps a change seen in the middle of a lint', () => {
+      write('mid-dep.ts', 'export const x = 1\n')
+      write('mid-barrel.ts', "export * from './mid-dep'\n")
+      const lint = { ...context }
+      const barrel = ModuleInfo.get('./stale-dependency/mid-barrel', lint)!
+      expect(barrel.hasExport('x')).toBe(true)
+
+      write('mid-dep.ts', 'export const y = 1\n')
+      expect(barrel.hasExport('y')).toBe(true)
+
+      expect(get('mid-barrel')).toBe(barrel)
+      expect(barrel.hasExport('x')).toBe(false)
+    })
   })
 
   describe('issue #210: self-reference', () => {
