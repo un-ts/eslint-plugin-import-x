@@ -5,7 +5,13 @@ import * as semver from 'semver'
 
 import { cjsRequire } from '../require.js'
 import type { PackageJson, RuleContext } from '../types.js'
-import { createRule, lazy, parse, resolve } from '../utils/index.js'
+import {
+  createRule,
+  isTypeOnlyImportOrExport,
+  lazy,
+  parse,
+  resolve,
+} from '../utils/index.js'
 
 // a user might set prefer-inline but not have a supporting TypeScript version.  Flow does not support inline types so this should fail in that case as well.
 // pre-calculate if the TypeScript version is supported
@@ -126,15 +132,19 @@ function splitDeclaredModules<T extends ImportOrReexport>(
 /**
  * TypeScript erases type imports, so `import './foo'` next to nothing but type
  * imports is what loads the module. Split it off, so that it isn't reported and
- * removed as their duplicate.
+ * removed as their duplicate, unless `import * as ns` loads the module too.
  */
 function splitSideEffectImports(
   imported: Iterable<[string, TSESTree.ImportDeclaration[]]>,
+  loadedByNamespace: Set<TSESTree.ImportDeclaration>,
 ) {
   const result: Array<[string, TSESTree.ImportDeclaration[]]> = []
   for (const [module, nodes] of imported) {
     const sideEffects = nodes.filter(
-      node => node.importKind !== 'type' && node.specifiers.length === 0,
+      node =>
+        node.importKind !== 'type' &&
+        node.specifiers.length === 0 &&
+        !loadedByNamespace.has(node),
     )
     const rest = nodes.filter(node => !sideEffects.includes(node))
     if (rest.every(isTypeOnlyImport)) {
@@ -1052,6 +1062,29 @@ export default createRule<[Options?], MessageId>({
         splitDeclaredModules(imported, context, isSplitByWhitelist),
       )
 
+    /**
+     * The imports of every module that `import * as ns` loads at runtime. Both
+     * maps are split together, because the key of a module depends on the other
+     * imports that resolve to its file.
+     */
+    const getLoadedByNamespace = ({ imported, nsImported }: ModuleMap) => {
+      const merged = new Map(
+        [...nsImported].map(([resolvedPath, nodes]) => [
+          resolvedPath,
+          [...nodes, ...(imported.get(resolvedPath) ?? [])],
+        ]),
+      )
+      return new Set(
+        [...splitModules(merged)]
+          .filter(([, nodes]) =>
+            nodes.some(
+              node => hasNamespace(node) && !isTypeOnlyImportOrExport(node),
+            ),
+          )
+          .flatMap(([, nodes]) => nodes),
+      )
+    }
+
     const resolvedPaths = new Map<string, string>()
     const resolveCached = (sourcePath: string) => {
       let resolvedPath = resolvedPaths.get(sourcePath)
@@ -1164,7 +1197,10 @@ export default createRule<[Options?], MessageId>({
         for (const parentMaps of moduleMaps.values()) {
           for (const map of parentMaps.values()) {
             checkImports(
-              splitSideEffectImports(splitModules(map.imported)),
+              splitSideEffectImports(
+                splitModules(map.imported),
+                getLoadedByNamespace(map),
+              ),
               context,
             )
             checkImports(splitModules(map.nsImported), context)
