@@ -1568,6 +1568,76 @@ describe('no-unused-modules', () => {
           ),
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
+        tValid({
+          code: `type d = {}; export type { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `type d = {}; export { type d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `type d = {}; export { type d as default };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `export type { c } from './file-ts-c';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `export default interface d {};`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `type d = {}; export { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `interface d {}; export { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `export { c } from './file-ts-c';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `import type { c } from './file-ts-c'; export { c };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
+        tValid({
+          code: `import { c } from './file-ts-c'; export { c };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+        }),
         // used vars should not report
         tValid({
           code: `export interface c {};`,
@@ -1591,7 +1661,83 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
         }),
       ],
-      invalid: [],
+      invalid: [
+        // values next to a type still report
+        tInvalid({
+          code: `type d = {}; const v = 1; export { type d, v };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('v')],
+        }),
+        // a value binding is still reported
+        tInvalid({
+          code: `const b = 2; export { b };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-b-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('b')],
+        }),
+        tInvalid({
+          code: `type d = {}; const d = 1; export { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('d')],
+        }),
+        tInvalid({
+          code: `type d = {}; export type { d };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-d-unused.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [createUnusedError('d')],
+        }),
+        tInvalid({
+          code: `export { c } from './file-ts-c';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-c-unused.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [createUnusedError('c')],
+        }),
+        // an unanalyzable `export *` may still expose a value
+        tInvalid({
+          code: `export { T } from './file-ts-star-hub';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
+        tInvalid({
+          code: `import { T } from './file-ts-star-hub'; export { T };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
+        tInvalid({
+          code: `export { T } from './file-ts-star-bridge';`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
+        tInvalid({
+          code: `import { T } from './file-ts-star-bridge'; export { T };`,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-star-main.ts',
+          ),
+          options: unusedExportsTypescriptIgnoreUnusedTypesOptions,
+          errors: [createUnusedError('T')],
+        }),
+      ],
     })
   })
 
