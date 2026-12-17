@@ -317,9 +317,7 @@ export default createRule<[Options], MessageId>({
               context.report({
                 node: deref.property,
                 messageId: 'computedReference',
-                data: {
-                  namespace: 'name' in deref.object && deref.object.name,
-                },
+                data: { namespace: namepath.join('.') },
               })
             }
             return

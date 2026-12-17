@@ -446,6 +446,11 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
     code: 'import { "b" as b } from "./deep/a"; function f(key) { const { c: { [key]: value } } = b; }',
     errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
   }),
+  // a nested computed member reports the full namespace path
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; function f(key) { console.log(b.c[key]); }',
+    errors: [{ messageId: 'computedReference', data: { namespace: 'b.c' } }],
+  }),
 
   // assignment warning (from no-reassign)
   tInvalid({
