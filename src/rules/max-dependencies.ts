@@ -58,10 +58,12 @@ export default createRule<[Options?], MessageId>({
       },
       ...moduleVisitor(
         (source, node) => {
-          if (
-            ('importKind' in node && node.importKind !== 'type') ||
-            !ignoreTypeImports
-          ) {
+          // `require()`, `import()` and re-exports have no `importKind`, but
+          // they are dependencies all the same
+          const isTypeOnly =
+            ('importKind' in node && node.importKind === 'type') ||
+            ('exportKind' in node && node.exportKind === 'type')
+          if (!ignoreTypeImports || !isTypeOnly) {
             dependencies.add(source.value)
           }
           lastNode = source

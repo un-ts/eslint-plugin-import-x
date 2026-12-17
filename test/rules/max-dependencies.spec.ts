@@ -96,6 +96,19 @@ ruleTester.run('max-dependencies', rule, {
       ],
       errors: [{ messageId: 'max', data: { max: 2 } }],
     }),
+
+    // only `import type` is ignored, `import typeof` still counts
+    tInvalid({
+      code: "import typeof x from './foo'; import { y } from './bar'",
+      languageOptions: { parser: require(parsers.BABEL) },
+      options: [
+        {
+          max: 1,
+          ignoreTypeImports: true,
+        },
+      ],
+      errors: [{ messageId: 'max', data: { max: 1 } }],
+    }),
   ],
 })
 
@@ -112,8 +125,74 @@ describe('TypeScript', () => {
           },
         ],
       }),
+
+      tValid({
+        code: "import { a } from './foo'; import type { b } from './bar'; export type { c } from './baz'; export type * from './qux'; import type d = require('./quux')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+      }),
     ],
     invalid: [
+      tInvalid({
+        code: "const a = require('./foo'); const b = require('./bar')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      tInvalid({
+        code: "import { a } from './foo'; export { b } from './bar'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      tInvalid({
+        code: "import { a } from './foo'; export * from './bar'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      tInvalid({
+        code: "import { a } from './foo'; import('./bar')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      // inline `type` specifiers don't make the import type-only, it still counts
+      tInvalid({
+        code: "import { type a } from './foo'; import { b } from './bar'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
       tInvalid({
         code: "import type { x } from './foo'; import type { y } from './bar'",
 
