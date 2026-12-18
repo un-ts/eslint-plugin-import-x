@@ -45,7 +45,7 @@ import { x, y, z } from './foo' // 2
 
 ### `ignoreTypeImports`
 
-Ignores `type` imports. Type imports are a feature released in TypeScript 3.8, you can [read more here](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-8.html#type-only-imports-and-export). Defaults to `false`.
+Ignores type-only imports and re-exports, including `import type`, Flow `import typeof`, and inline `type` specifiers. Type imports are a feature released in TypeScript 3.8, you can [read more here](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-8.html#type-only-imports-and-export). Defaults to `false`.
 
 Given `{"max": 2, "ignoreTypeImports": true}`:
 

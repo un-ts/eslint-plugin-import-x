@@ -32,6 +32,18 @@ ruleTester.run('max-dependencies', rule, {
     }),
 
     tValid({ code: 'import {x, y, z} from "./foo"' }),
+
+    // Flow `import typeof` is type-only and only the value import counts
+    tValid({
+      code: "import typeof x from './foo'; import { y } from './bar'",
+      languageOptions: { parser: require(parsers.BABEL) },
+      options: [
+        {
+          max: 1,
+          ignoreTypeImports: true,
+        },
+      ],
+    }),
   ],
   invalid: [
     tInvalid({
@@ -96,19 +108,6 @@ ruleTester.run('max-dependencies', rule, {
       ],
       errors: [{ messageId: 'max', data: { max: 2 } }],
     }),
-
-    // only `import type` is ignored, `import typeof` still counts
-    tInvalid({
-      code: "import typeof x from './foo'; import { y } from './bar'",
-      languageOptions: { parser: require(parsers.BABEL) },
-      options: [
-        {
-          max: 1,
-          ignoreTypeImports: true,
-        },
-      ],
-      errors: [{ messageId: 'max', data: { max: 1 } }],
-    }),
   ],
 })
 
@@ -128,6 +127,17 @@ describe('TypeScript', () => {
 
       tValid({
         code: "import { a } from './foo'; import type { b } from './bar'; export type { c } from './baz'; export type * from './qux'; import type d = require('./quux')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+      }),
+
+      // inline type specifiers are type-only and don't count
+      tValid({
+        code: "import { type a } from './foo'; export { type b } from './bar'; import { c } from './baz'",
         options: [
           {
             max: 1,
@@ -181,9 +191,9 @@ describe('TypeScript', () => {
         errors: [{ messageId: 'max', data: { max: 1 } }],
       }),
 
-      // inline `type` specifiers don't make the import type-only, it still counts
+      // a mixed import still has a value, so it counts
       tInvalid({
-        code: "import { type a } from './foo'; import { b } from './bar'",
+        code: "import { type a, b } from './foo'; import { c } from './bar'",
         options: [
           {
             max: 1,

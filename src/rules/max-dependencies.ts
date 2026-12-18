@@ -1,6 +1,10 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule, moduleVisitor } from '../utils/index.js'
+import {
+  createRule,
+  isTypeOnlyImportOrExport,
+  moduleVisitor,
+} from '../utils/index.js'
 
 export interface Options {
   ignoreTypeImports?: boolean
@@ -59,10 +63,9 @@ export default createRule<[Options?], MessageId>({
       ...moduleVisitor(
         (source, node) => {
           // `require()`, `import()` and re-exports have no `importKind`, but
-          // they are dependencies all the same
-          const isTypeOnly =
-            ('importKind' in node && node.importKind === 'type') ||
-            ('exportKind' in node && node.exportKind === 'type')
+          // they are dependencies all the same; inline type specifiers and
+          // Flow `import typeof` are type-only too.
+          const isTypeOnly = isTypeOnlyImportOrExport(node)
           if (!ignoreTypeImports || !isTypeOnly) {
             dependencies.add(source.value)
           }
