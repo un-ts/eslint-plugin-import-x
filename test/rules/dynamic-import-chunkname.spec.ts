@@ -1225,7 +1225,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1237,7 +1236,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
       {
         code: "import('test')",
         options,
-
         output: null,
         errors: [
           {
@@ -1252,7 +1250,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1267,7 +1264,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1282,7 +1278,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1297,7 +1292,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1312,7 +1306,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1327,7 +1320,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1342,7 +1334,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1357,7 +1348,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1372,7 +1362,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1388,7 +1377,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1403,7 +1391,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1418,7 +1405,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1433,7 +1419,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1448,7 +1433,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1463,7 +1447,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options: pickyCommentOptions,
-
         output: null,
         errors: [
           {
@@ -1478,7 +1461,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1493,7 +1475,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1508,7 +1489,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1523,7 +1503,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1538,7 +1517,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1553,7 +1531,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1568,7 +1545,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1583,7 +1559,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1598,7 +1573,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1613,7 +1587,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1628,7 +1601,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
@@ -1643,7 +1615,6 @@ export default function useAbortSignal(signal: AbortSignal): boolean {
             'someModule'
           )`,
         options,
-
         output: null,
         errors: [
           {
