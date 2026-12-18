@@ -62,11 +62,7 @@ export default createRule<[Options?], MessageId>({
       },
       ...moduleVisitor(
         (source, node) => {
-          // `require()`, `import()` and re-exports have no `importKind`, but
-          // they are dependencies all the same; inline type specifiers and
-          // Flow `import typeof` are type-only too.
-          const isTypeOnly = isTypeOnlyImportOrExport(node)
-          if (!ignoreTypeImports || !isTypeOnly) {
+          if (!ignoreTypeImports || !isTypeOnlyImportOrExport(node)) {
             dependencies.add(source.value)
           }
           lastNode = source
