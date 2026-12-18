@@ -1,6 +1,10 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule, moduleVisitor } from '../utils/index.js'
+import {
+  createRule,
+  isTypeOnlyImportOrExport,
+  moduleVisitor,
+} from '../utils/index.js'
 
 export interface Options {
   ignoreTypeImports?: boolean
@@ -38,7 +42,8 @@ export default createRule<[Options?], MessageId>({
 
     const dependencies = new Set<string>() // keep track of dependencies
 
-    let lastNode: TSESTree.StringLiteral // keep track of the last node to report on
+    // Program is the fallback anchor for a negative `max` that counts nothing.
+    let lastNode: TSESTree.Node = context.sourceCode.ast
 
     return {
       'Program:exit'() {
@@ -58,13 +63,10 @@ export default createRule<[Options?], MessageId>({
       },
       ...moduleVisitor(
         (source, node) => {
-          if (
-            ('importKind' in node && node.importKind !== 'type') ||
-            !ignoreTypeImports
-          ) {
+          if (!ignoreTypeImports || !isTypeOnlyImportOrExport(node)) {
             dependencies.add(source.value)
+            lastNode = source
           }
-          lastNode = source
         },
         { commonjs: true },
       ),

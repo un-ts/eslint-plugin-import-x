@@ -32,6 +32,30 @@ ruleTester.run('max-dependencies', rule, {
     }),
 
     tValid({ code: 'import {x, y, z} from "./foo"' }),
+
+    // Flow `import typeof` is type-only and only the value import counts
+    tValid({
+      code: "import typeof x from './foo'; import { y } from './bar'",
+      languageOptions: { parser: require(parsers.BABEL) },
+      options: [
+        {
+          max: 1,
+          ignoreTypeImports: true,
+        },
+      ],
+    }),
+
+    // Flow inline `typeof` specifiers are type-only too
+    tValid({
+      code: "import { typeof a } from './foo'; import { b } from './bar'",
+      languageOptions: { parser: require(parsers.BABEL) },
+      options: [
+        {
+          max: 1,
+          ignoreTypeImports: true,
+        },
+      ],
+    }),
   ],
   invalid: [
     tInvalid({
@@ -112,8 +136,104 @@ describe('TypeScript', () => {
           },
         ],
       }),
+
+      tValid({
+        code: "import { a } from './foo'; import type { b } from './bar'; export type { c } from './baz'; export type * from './qux'; import type d = require('./quux')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+      }),
+
+      // inline type imports and exports are type-only and don't count
+      tValid({
+        code: "import { type a } from './foo'; export { type b } from './bar'; import { c } from './baz'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+      }),
     ],
     invalid: [
+      tInvalid({
+        code: "const a = require('./foo'); const b = require('./bar')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      tInvalid({
+        code: "import { a } from './foo'; export { b } from './bar'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      tInvalid({
+        code: "import { a } from './foo'; export * from './bar'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      tInvalid({
+        code: "import { a } from './foo'; import('./bar')",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      // a mixed import still has a value, so it counts
+      tInvalid({
+        code: "import { type a, b } from './foo'; import { c } from './bar'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [{ messageId: 'max', data: { max: 1 } }],
+      }),
+
+      // report on the last counted dependency, not a trailing ignored type import
+      tInvalid({
+        code: "import { a } from './foo'\nimport { b } from './bar'\nimport type { c } from './baz'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [
+          {
+            messageId: 'max',
+            data: { max: 1 },
+            line: 2,
+            column: 19,
+          },
+        ],
+      }),
+
       tInvalid({
         code: "import type { x } from './foo'; import type { y } from './bar'",
 
