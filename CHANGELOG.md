@@ -1,5 +1,21 @@
 # eslint-plugin-import-x
 
+## 4.20.4
+
+### Patch Changes
+
+- [#696](https://github.com/un-ts/eslint-plugin-import-x/pull/696) [`b40073e`](https://github.com/un-ts/eslint-plugin-import-x/commit/b40073ef19673f797285882d64ff786e62a9f725) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(dynamic-import-chunkname): accept a `webpackExports` array with a single name, and export names containing `$`
+
+- [#695](https://github.com/un-ts/eslint-plugin-import-x/pull/695) [`545d841`](https://github.com/un-ts/eslint-plugin-import-x/commit/545d841def4607ad0cb7f8683a3cee7ed9829b47) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(max-dependencies): count `require()` calls, dynamic `import()` and value re-exports with `ignoreTypeImports`, and ignore Flow `import typeof` and inline type imports/exports as type-only
+
+- [#692](https://github.com/un-ts/eslint-plugin-import-x/pull/692) [`8fad07f`](https://github.com/un-ts/eslint-plugin-import-x/commit/8fad07fb4e1445c88e9893c1a0fff06342de1db4) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(namespace): treat a computed key in destructuring (`const { [key]: value } = ns`) as a computed reference, check nested destructuring patterns with defaults, and report the full namespace path for nested computed member references
+
+- [#688](https://github.com/un-ts/eslint-plugin-import-x/pull/688) [`76c5f7d`](https://github.com/un-ts/eslint-plugin-import-x/commit/76c5f7d2d7cc7d679a02e9cc8ab560a7d48abdd3) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(no-duplicates): with `prefer-inline`, keep a side-effect import next to type imports, and write valid syntax when merging a default import into `import type`
+
+- [#689](https://github.com/un-ts/eslint-plugin-import-x/pull/689) [`c49d3fe`](https://github.com/un-ts/eslint-plugin-import-x/commit/c49d3fee848d51201c0590c7eb9ecdee688552fc) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(no-unused-modules): apply `ignoreUnusedTypeExports` to `export type { T }`, `export { type T }`, `export { T }` of type bindings and `export default interface`
+
+- [#694](https://github.com/un-ts/eslint-plugin-import-x/pull/694) [`fe81244`](https://github.com/un-ts/eslint-plugin-import-x/commit/fe812442ddf8d4e93b4991535ac1b1f319f7574d) Thanks [@APX403](https://github.com/APX403)! - fix(order): only move a CommonJS export sorted by `named` past other exports, so the fix no longer moves it above the code it uses
+
 ## 4.20.3
 
 ### Patch Changes
