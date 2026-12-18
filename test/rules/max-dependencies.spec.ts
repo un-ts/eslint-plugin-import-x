@@ -44,6 +44,18 @@ ruleTester.run('max-dependencies', rule, {
         },
       ],
     }),
+
+    // Flow inline `typeof` specifiers are type-only too
+    tValid({
+      code: "import { typeof a } from './foo'; import { b } from './bar'",
+      languageOptions: { parser: require(parsers.BABEL) },
+      options: [
+        {
+          max: 1,
+          ignoreTypeImports: true,
+        },
+      ],
+    }),
   ],
   invalid: [
     tInvalid({
@@ -135,7 +147,7 @@ describe('TypeScript', () => {
         ],
       }),
 
-      // inline type specifiers are type-only and don't count
+      // inline type imports and exports are type-only and don't count
       tValid({
         code: "import { type a } from './foo'; export { type b } from './bar'; import { c } from './baz'",
         options: [
