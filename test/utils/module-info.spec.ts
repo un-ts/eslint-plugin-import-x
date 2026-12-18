@@ -868,6 +868,26 @@ describe('ModuleInfo', () => {
       expect(get('mid-barrel')).toBe(barrel)
       expect(barrel.hasExport('x')).toBe(false)
     })
+
+    it('keeps a change behind a nested answer reused mid-lint', () => {
+      write('mix-dep.ts', 'export const other = 1\n')
+      write('mix-star.ts', "export * from './mix-dep'\n")
+      write(
+        'mix-main.ts',
+        "export { T } from './mix-star'\nexport * from './mix-dep'\n",
+      )
+      const lint = { ...context }
+      const star = ModuleInfo.get('./stale-dependency/mix-star', lint)!
+      const main = ModuleInfo.get('./stale-dependency/mix-main', lint)!
+      expect(star.hasExport('T')).toBe(false)
+
+      write('mix-dep.ts', 'export const other = 1\nexport type T = 1\n')
+      expect(main.hasExport('other')).toBe(true)
+      expect(getExportKind(main, 'T')).toBeNull()
+
+      expect(get('mix-main')).toBe(main)
+      expect(getExportKind(main, 'T')).toBe('type')
+    })
   })
 
   describe('issue #210: self-reference', () => {

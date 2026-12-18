@@ -195,8 +195,9 @@ interface Dependency {
   cacheKey: string
   path: string
   /**
-   * Its cache entry when analyzing it gave the cached result; a result that was
-   * not cached cannot be told to be the same later.
+   * Its cache entry when analyzing it gave the cached result. `undefined` never
+   * counts as unchanged: a result that was not cached cannot be told to be the
+   * same later, and answers that read two versions of the file are stale.
    */
   entry: CacheEntry | undefined
 }
@@ -247,13 +248,18 @@ function allUnchanged(dependencies: Map<string, Dependency>) {
 }
 
 /**
- * Keeps the first record of each module: when the file changes mid-snapshot, a
- * later record would hide that answers recorded earlier came from its old
- * content.
+ * Two different entries of one module mean the file changed mid-snapshot and
+ * some answers came from its old content, whichever entry is recorded first.
  */
 function record(dependency: Dependency) {
-  if (recording !== undefined && !recording.has(dependency.cacheKey)) {
+  if (recording === undefined) {
+    return
+  }
+  const recorded = recording.get(dependency.cacheKey)
+  if (recorded === undefined) {
     recording.set(dependency.cacheKey, dependency)
+  } else if (recorded.entry !== dependency.entry) {
+    recording.set(dependency.cacheKey, { ...dependency, entry: undefined })
   }
 }
 
