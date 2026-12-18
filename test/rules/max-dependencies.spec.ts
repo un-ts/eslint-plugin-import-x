@@ -215,6 +215,25 @@ describe('TypeScript', () => {
         errors: [{ messageId: 'max', data: { max: 1 } }],
       }),
 
+      // report on the last counted dependency, not a trailing ignored type import
+      tInvalid({
+        code: "import { a } from './foo'\nimport { b } from './bar'\nimport type { c } from './baz'",
+        options: [
+          {
+            max: 1,
+            ignoreTypeImports: true,
+          },
+        ],
+        errors: [
+          {
+            messageId: 'max',
+            data: { max: 1 },
+            line: 2,
+            column: 19,
+          },
+        ],
+      }),
+
       tInvalid({
         code: "import type { x } from './foo'; import type { y } from './bar'",
 

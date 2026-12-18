@@ -42,7 +42,8 @@ export default createRule<[Options?], MessageId>({
 
     const dependencies = new Set<string>() // keep track of dependencies
 
-    let lastNode: TSESTree.StringLiteral // keep track of the last node to report on
+    // Program is the fallback anchor for a negative `max` that counts nothing.
+    let lastNode: TSESTree.Node = context.sourceCode.ast
 
     return {
       'Program:exit'() {
@@ -64,8 +65,8 @@ export default createRule<[Options?], MessageId>({
         (source, node) => {
           if (!ignoreTypeImports || !isTypeOnlyImportOrExport(node)) {
             dependencies.add(source.value)
+            lastNode = source
           }
-          lastNode = source
         },
         { commonjs: true },
       ),
