@@ -31,7 +31,6 @@ import {
 } from '../core/index.js'
 import type { FileExtension, RuleContext } from '../types.js'
 import {
-  childContext,
   recursivePatternCapture,
   createRule,
   resolve,
@@ -509,7 +508,7 @@ export default createRule<Options[], MessageId>({
       // analyze the resolved target directly: resolving the absolute path again
       // could pick a different module or fail for resolvers that expect the
       // original specifier
-      const info = ModuleInfo.for(childContext(target, context))
+      const info = ModuleInfo.getResolved(target, context)
       return (
         info != null &&
         getExportKind(info, name, false) === 'type' &&

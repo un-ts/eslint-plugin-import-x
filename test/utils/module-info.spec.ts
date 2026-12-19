@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 
 import { jest } from '@jest/globals'
@@ -11,6 +12,7 @@ import {
   getExportKind,
   getExportNames,
   getModuleDoc,
+  getStarExportPaths,
   mayExposeValue,
   ModuleInfo,
   resolveDeepExport,
@@ -757,6 +759,134 @@ describe('ModuleInfo', () => {
       )!
       expect(moduleInfo.parseError).toBeUndefined()
       expect(getExportKind(moduleInfo, 'MyClass')).toBe('type')
+    })
+  })
+
+  // an editor server relints a consumer whose own mtime did not change, so its
+  // cached `ModuleInfo` is reused and its answers must notice the dependency
+  describe('when only a dependency changes', () => {
+    const context = {
+      ...fakeContext,
+      settings: {
+        'import-x/parsers': { '@typescript-eslint/parser': ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      } as const,
+    }
+
+    const dir = testFilePath('stale-dependency')
+    let stamp = Date.now()
+
+    // each write gets a later mtime: two writes can land in the same
+    // millisecond, which would make the change invisible to the cache
+    const write = (name: string, content: string) => {
+      const filepath = path.join(dir, name)
+      fs.writeFileSync(filepath, content)
+      stamp += 1000
+      const time = new Date(stamp)
+      fs.utimesSync(filepath, time, time)
+    }
+
+    // a new context each time, as each lint gets: dependencies are checked
+    // against the disk once per lint
+    const get = (name: string) =>
+      ModuleInfo.get(`./stale-dependency/${name}`, { ...context })!
+
+    beforeEach(() => {
+      fs.mkdirSync(dir, { recursive: true })
+    })
+
+    afterEach(() => {
+      fs.rmSync(dir, { recursive: true, force: true })
+    })
+
+    it('updates the kind of a re-exported name', () => {
+      write('kind-dep.ts', 'export type T = 1\n')
+      write('kind-barrel.ts', "export { T } from './kind-dep'\n")
+      const barrel = get('kind-barrel')
+      expect(getExportKind(barrel, 'T')).toBe('type')
+
+      write('kind-dep.ts', 'export const T = 1\n')
+      expect(get('kind-barrel')).toBe(barrel)
+      expect(getExportKind(barrel, 'T')).toBe('value')
+    })
+
+    it('finds a name added to an `export *` target', () => {
+      write('star-dep.ts', 'export const other = 1\n')
+      write('star-barrel.ts', "export * from './star-dep'\n")
+      const barrel = get('star-barrel')
+      expect(barrel.hasExport('added')).toBe(false)
+      expect(barrel.getExport('added')).toBeUndefined()
+      expect(getExportNames(barrel)).toEqual(new Set(['other']))
+      expect(resolveDeepExport(barrel, 'added').found).toBe(false)
+
+      write('star-dep.ts', 'export const other = 1\nexport const added = 1\n')
+      expect(get('star-barrel')).toBe(barrel)
+      expect(barrel.hasExport('added')).toBe(true)
+      expect(barrel.getExport('added')).toBeDefined()
+      expect(getExportNames(barrel)).toEqual(new Set(['other', 'added']))
+      expect(resolveDeepExport(barrel, 'added').found).toBe(true)
+    })
+
+    it('sees a change behind a nested cached answer', () => {
+      write('nested-dep.ts', 'export const other = 1\n')
+      write('nested-star.ts', "export * from './nested-dep'\n")
+      write('nested-main.ts', "export { T } from './nested-star'\n")
+      const main = get('nested-main')
+      // answered through `hasExport('T')` of `nested-star`, cached there
+      expect(getExportKind(main, 'T')).toBeNull()
+
+      write('nested-dep.ts', 'export type T = 1\n')
+      expect(get('nested-main')).toBe(main)
+      expect(getExportKind(main, 'T')).toBe('type')
+    })
+
+    it('picks up an `export *` target that becomes a module', () => {
+      write('becomes-dep.ts', 'module.exports = 1\n')
+      write('becomes-barrel.ts', "export * from './becomes-dep'\n")
+      const barrel = get('becomes-barrel')
+      expect(barrel.hasExports).toBe(false)
+      expect(getStarExportPaths(barrel)).toEqual([])
+
+      write('becomes-dep.ts', 'export const now = 1\n')
+      expect(get('becomes-barrel')).toBe(barrel)
+      expect(barrel.hasExports).toBe(true)
+      expect(getStarExportPaths(barrel)).toEqual([
+        path.join(dir, 'becomes-dep.ts'),
+      ])
+    })
+
+    it('keeps a change seen in the middle of a lint', () => {
+      write('mid-dep.ts', 'export const x = 1\n')
+      write('mid-barrel.ts', "export * from './mid-dep'\n")
+      const lint = { ...context }
+      const barrel = ModuleInfo.get('./stale-dependency/mid-barrel', lint)!
+      expect(barrel.hasExport('x')).toBe(true)
+
+      write('mid-dep.ts', 'export const y = 1\n')
+      expect(barrel.hasExport('y')).toBe(true)
+
+      expect(get('mid-barrel')).toBe(barrel)
+      expect(barrel.hasExport('x')).toBe(false)
+    })
+
+    it('keeps a change behind a nested answer reused mid-lint', () => {
+      write('mix-dep.ts', 'export const other = 1\n')
+      write('mix-star.ts', "export * from './mix-dep'\n")
+      write(
+        'mix-main.ts',
+        "export { T } from './mix-star'\nexport * from './mix-dep'\n",
+      )
+      const lint = { ...context }
+      const star = ModuleInfo.get('./stale-dependency/mix-star', lint)!
+      const main = ModuleInfo.get('./stale-dependency/mix-main', lint)!
+      expect(star.hasExport('T')).toBe(false)
+
+      write('mix-dep.ts', 'export const other = 1\nexport type T = 1\n')
+      expect(main.hasExport('other')).toBe(true)
+      expect(getExportKind(main, 'T')).toBeNull()
+
+      expect(get('mix-main')).toBe(main)
+      expect(getExportKind(main, 'T')).toBe('type')
     })
   })
 

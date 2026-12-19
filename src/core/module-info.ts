@@ -182,9 +182,150 @@ interface CacheEntry {
    */
   mtime: number | null
   value: ModuleInfo | null
+  /** Set once the file is found changed: answers derived from it are stale. */
+  stale?: true
+  /** The snapshot the file was last found unchanged in. */
+  checked?: number
 }
 
 const moduleInfoCache = new Map<string, CacheEntry>()
+
+/** A module that memoized answers were derived from. */
+interface Dependency {
+  cacheKey: string
+  path: string
+  /**
+   * Its cache entry when analyzing it gave the cached result. `undefined` never
+   * counts as unchanged: a result that was not cached cannot be told to be the
+   * same later, and answers that read two versions of the file are stale.
+   */
+  entry: CacheEntry | undefined
+}
+
+/** The dependencies of the answers being computed, keyed by cache key. */
+let recording: Map<string, Dependency> | undefined
+
+/**
+ * Bumped when a file starts being linted (see {@link ModuleInfo.getResolved}):
+ * within one snapshot each module's dependencies are checked against the disk
+ * once.
+ */
+let snapshot = 0
+
+/** The lints a snapshot was started for, one `SourceCode` each. */
+const lints = new WeakSet<object>()
+
+function statMtime(filepath: string) {
+  try {
+    return fs.statSync(filepath).mtimeMs
+  } catch {
+    // unreadable — treated as unanalyzable
+  }
+}
+
+function isUnchanged({ path, entry }: Dependency) {
+  if (entry === undefined || entry.stale) {
+    return false
+  }
+  if (entry.mtime === null || entry.checked === snapshot) {
+    return true
+  }
+  if (statMtime(path) !== entry.mtime) {
+    entry.stale = true
+    return false
+  }
+  entry.checked = snapshot
+  return true
+}
+
+function allUnchanged(dependencies: Map<string, Dependency>) {
+  for (const dependency of dependencies.values()) {
+    if (!isUnchanged(dependency)) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
+ * Two different entries of one module mean the file changed mid-snapshot and
+ * some answers came from its old content, whichever entry is recorded first.
+ */
+function record(dependency: Dependency) {
+  if (recording === undefined) {
+    return
+  }
+  const recorded = recording.get(dependency.cacheKey)
+  if (recorded === undefined) {
+    recording.set(dependency.cacheKey, dependency)
+  } else if (recorded.entry !== dependency.entry) {
+    recording.set(dependency.cacheKey, { ...dependency, entry: undefined })
+  }
+}
+
+/** Memoized answers about one module's exports. */
+interface Memo {
+  answers: Map<string, unknown>
+  /** All modules the answers were derived from. */
+  dependencies: Map<string, Dependency>
+  /** The snapshot the dependencies were last found unchanged in. */
+  checked: number
+}
+
+const memos = new WeakMap<ModuleInfo, Memo>()
+
+/**
+ * @param key Identifies the query and its arguments.
+ * @internal Memoize an answer about `moduleInfo` that may read other modules.
+ *
+ *   Every module a computation reaches comes through {@link ModuleInfo.for},
+ *   which records it. Answers are reused only while none of those files
+ *   changed: the module's own mtime says nothing about a re-exported file, so a
+ *   long-running process (an editor server) would otherwise keep answers
+ *   derived from a dependency's old content. The modules are kept per
+ *   `moduleInfo`, not per answer, so they are checked once per snapshot
+ *   whatever the number of answers, and a change drops all its answers. An
+ *   answer computed or reused inside another computation passes the modules on
+ *   to it.
+ */
+export function memoize<T>(
+  moduleInfo: ModuleInfo,
+  key: string,
+  compute: () => T,
+): T {
+  let memo = memos.get(moduleInfo)
+  if (memo === undefined) {
+    memo = { answers: new Map(), dependencies: new Map(), checked: snapshot }
+    memos.set(moduleInfo, memo)
+  } else if (memo.checked !== snapshot) {
+    if (!allUnchanged(memo.dependencies)) {
+      memo.answers.clear()
+      memo.dependencies.clear()
+    }
+    memo.checked = snapshot
+  }
+
+  let answer: T
+  if (memo.answers.has(key)) {
+    answer = memo.answers.get(key) as T
+  } else {
+    const outer = recording
+    recording = memo.dependencies
+    try {
+      answer = compute()
+    } finally {
+      recording = outer
+    }
+    memo.answers.set(key, answer)
+  }
+
+  if (recording !== undefined && recording !== memo.dependencies) {
+    for (const dependency of memo.dependencies.values()) {
+      record(dependency)
+    }
+  }
+  return answer
+}
 
 /**
  * The module analysis core — what a rule may ask about another module, and the
@@ -202,7 +343,8 @@ const moduleInfoCache = new Map<string, CacheEntry>()
  * Contract: accessing a member may trigger computation; results are cached for
  * the lifetime of the instance, and instances are cached per settings-context
  * and invalidated by file mtime — including negative results, so a file that
- * becomes analyzable is picked up.
+ * becomes analyzable is picked up. Results that read other modules are reused
+ * only while those modules are unchanged (see {@link memoize}).
  *
  * This class carries only the queries shared by several rules. Everything
  * needed by a single rule is a standalone function instead (see
@@ -222,29 +364,56 @@ export class ModuleInfo {
     if (path == null) {
       return null
     }
+    return ModuleInfo.getResolved(path, context)
+  }
+
+  /**
+   * Analyze the module at `path`, already resolved from the file being linted.
+   * Rules fetch modules through this or {@link get}, which is where a new lint
+   * is noticed.
+   */
+  static getResolved(path: string, context: RuleContext): ModuleInfo | null {
+    // a context without `sourceCode` (a test double) stands for its own lint
+    const lint: object = context.sourceCode ?? context
+    if (!lints.has(lint)) {
+      lints.add(lint)
+      snapshot += 1
+    }
     return ModuleInfo.for(childContext(path, context))
   }
 
   /** Analyze (or return the cached analysis of) the module at `context.path`. */
   static for(context: ChildContext): ModuleInfo | null {
+    const info = ModuleInfo.analyze(context)
+    if (recording !== undefined) {
+      const { cacheKey, path } = context
+      const entry = moduleInfoCache.get(cacheKey)
+      record({
+        cacheKey,
+        path,
+        entry: entry?.value === info ? entry : undefined,
+      })
+    }
+    return info
+  }
+
+  private static analyze(context: ChildContext): ModuleInfo | null {
     const filepath = context.path
     const cacheKey = context.cacheKey
 
     let mtime: number | undefined
-    const statMtime = () => {
-      if (mtime === undefined) {
-        try {
-          mtime = fs.statSync(filepath).mtime.valueOf()
-        } catch {
-          // unreadable — treated as unanalyzable below
-        }
-      }
-      return mtime
-    }
+    const fileMtime = () => (mtime ??= statMtime(filepath))
 
     const cached = moduleInfoCache.get(cacheKey)
-    if (cached && (cached.mtime === null || cached.mtime === statMtime())) {
-      return cached.value
+    if (cached) {
+      if (cached.mtime === null) {
+        return cached.value
+      }
+      if (cached.mtime === fileMtime()) {
+        cached.checked = snapshot
+        return cached.value
+      }
+      cached.stale = true
     }
 
     /**
@@ -255,7 +424,7 @@ export class ModuleInfo {
      * there is nothing to revalidate against.
      */
     const remember = (value: ModuleInfo | null) => {
-      const stamp = statMtime()
+      const stamp = fileMtime()
       if (stamp !== undefined) {
         moduleInfoCache.set(cacheKey, { mtime: stamp, value })
       }
@@ -555,11 +724,6 @@ export class ModuleInfo {
   declare private builtFromAst?: boolean
   declare private astTwin?: ModuleInfo | null
 
-  // Lazily initialized memo caches.
-  declare private exportInfoCache?: Map<string, ExportMeta | null | undefined>
-  declare private hasExportCache?: Map<string, boolean>
-  declare private hasExportsCache?: boolean
-
   private constructor(
     /**
      * Absolute path of the analyzed module, with native path separators — the
@@ -585,8 +749,7 @@ export class ModuleInfo {
 
   /** Whether the module exports anything at all (`export *` included). */
   get hasExports(): boolean {
-    this.hasExportsCache ??= hasAnyExports(this)
-    return this.hasExportsCache
+    return memoize(this, 'hasExports', () => hasAnyExports(this))
   }
 
   /**
@@ -598,13 +761,7 @@ export class ModuleInfo {
    * `export *` graph.
    */
   hasExport(name: string): boolean {
-    this.hasExportCache ??= new Map()
-    let answer = this.hasExportCache.get(name)
-    if (answer === undefined) {
-      answer = hasExport(this, name)
-      this.hasExportCache.set(name, answer)
-    }
-    return answer
+    return memoize(this, `hasExport\0${name}`, () => hasExport(this, name))
   }
 
   /**
@@ -615,14 +772,10 @@ export class ModuleInfo {
    *   when the module does not export `name`.
    */
   getExport(name: string): ExportMeta | null | undefined {
-    this.exportInfoCache ??= new Map()
-    if (this.exportInfoCache.has(name)) {
-      return this.exportInfoCache.get(name)
-    }
-    const found = lookupExport(this, name)
-    const meta = found == null ? found : found.meta
-    this.exportInfoCache.set(name, meta)
-    return meta
+    return memoize(this, `getExport\0${name}`, () => {
+      const found = lookupExport(this, name)
+      return found == null ? found : found.meta
+    })
   }
 
   /**
