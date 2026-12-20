@@ -139,6 +139,28 @@ ruleTester.run('no-unnecessary-rename', rule, {
       filename: testFilePath('foo.vue'),
       languageOptions: vueLanguageOptions,
     }),
+    tValid({
+      code: `
+        <script setup>
+        import { UiCard as Card } from 'ui'
+        Card.install()
+        </script>
+        <template><UiCard /></template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+    }),
+    tValid({
+      code: `
+        <script setup>
+        import { parse as parseConfig } from 'config-parser'
+        parseConfig(text)
+        </script>
+        <template><li v-for="parse in parsers">{{ text }}</li></template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+    }),
   ],
 
   invalid: [
@@ -301,6 +323,26 @@ ruleTester.run('no-unnecessary-rename', rule, {
         const today = format(new Date(), 'P')
         </script>
         <template>{{ today }}</template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+      errors: [{ messageId: 'unnecessaryRename' }],
+    }),
+    // a property name in a Vue template isn't a use of the name
+    tInvalid({
+      code: `
+        <script setup>
+        import { parse as parseConfig } from 'config-parser'
+        parseConfig(text)
+        </script>
+        <template>{{ data.parse }}</template>
+      `,
+      output: `
+        <script setup>
+        import { parse } from 'config-parser'
+        parse(text)
+        </script>
+        <template>{{ data.parse }}</template>
       `,
       filename: testFilePath('foo.vue'),
       languageOptions: vueLanguageOptions,

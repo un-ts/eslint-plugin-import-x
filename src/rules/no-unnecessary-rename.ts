@@ -71,39 +71,48 @@ const TYPESCRIPT_TYPE_NAMES = new Set([
   'unknown',
 ])
 
+/** The template visitor of vue-eslint-parser, as far as this rule uses it. */
+interface VueParserServices {
+  defineTemplateBodyVisitor?(
+    templateVisitor: {
+      VElement(node: {
+        rawName: string
+        variables: Array<{ id: { name: string } }>
+      }): void
+      VExpressionContainer(node: {
+        references: Array<{ id: { name: string } }>
+      }): void
+    },
+    scriptVisitor: TSESLint.RuleListener,
+    options: { templateBodyTriggerSelector: string },
+  ): TSESLint.RuleListener
+}
+
 /**
  * Whether the file declares a binding with the given name, or references one it
- * doesn't declare, such as a global. A Vue template is searched by its tokens:
- * an identifier in an expression, or a component tag, which Vue also resolves
- * in kebab case. Tag tokens are lower-cased.
+ * doesn't declare, such as a global or a name in a Vue template.
  *
- * @param sourceCode - The file's source code.
+ * @param scopeManager - The file's scope manager.
+ * @param templateNames - The names a Vue template declares or references.
  * @param name - The name to look for.
  * @returns Whether the name is in use anywhere in the file.
  */
-function isNameUsed(sourceCode: TSESLint.SourceCode, name: string) {
-  const { scopeManager } = sourceCode
-  const tagNames = new Set([
-    name.toLowerCase(),
-    name.replaceAll(/\B([A-Z])/g, '-$1').toLowerCase(),
-  ])
+function isNameUsed(
+  scopeManager: TSESLint.Scope.ScopeManager,
+  templateNames: Set<string>,
+  name: string,
+) {
   return (
-    scopeManager!.scopes.some(scope => {
+    scopeManager.scopes.some(scope => {
       const variable = scope.set.get(name)
       return (
         variable && (variable.defs.length > 0 || variable.references.length > 0)
       )
     }) ||
-    scopeManager!.globalScope!.through.some(
+    scopeManager.globalScope!.through.some(
       reference => reference.identifier.name === name,
     ) ||
-    !!(
-      sourceCode.ast as { templateBody?: { tokens: TSESTree.Token[] } }
-    ).templateBody?.tokens.some(
-      token =>
-        (token.type === 'Identifier' && token.value === name) ||
-        ((token.type as string) === 'HTMLTagOpen' && tagNames.has(token.value)),
-    )
+    templateNames.has(name)
   )
 }
 
@@ -152,8 +161,9 @@ export default createRule<[], MessageId>({
   defaultOptions: [],
   create(context) {
     const specifiers: TSESTree.ImportSpecifier[] = []
+    const templateNames = new Set<string>()
 
-    return {
+    const scriptVisitor: TSESLint.RuleListener = {
       ImportSpecifier(node) {
         specifiers.push(node)
       },
@@ -169,7 +179,7 @@ export default createRule<[], MessageId>({
             RESERVED_NAMES.has(imported) ||
             // only the TypeScript parser and Babel set `importKind`
             (node.importKind != null && TYPESCRIPT_TYPE_NAMES.has(imported)) ||
-            isNameUsed(sourceCode, imported) ||
+            isNameUsed(sourceCode.scopeManager!, templateNames, imported) ||
             specifiers.some(
               other => other !== node && getValue(other.imported) === imported,
             )
@@ -229,5 +239,37 @@ export default createRule<[], MessageId>({
         }
       },
     }
+
+    // A Vue template is walked on entering the program, before the imports are
+    // checked. A component tag resolves to a binding of the same name, or of its
+    // camel-case or Pascal-case spelling.
+    return (
+      (
+        context.sourceCode.parserServices as VueParserServices | undefined
+      )?.defineTemplateBodyVisitor?.(
+        {
+          VElement(node) {
+            const camelName = node.rawName.replaceAll(
+              /-(\w)/g,
+              (_, char: string) => char.toUpperCase(),
+            )
+            templateNames
+              .add(node.rawName)
+              .add(camelName)
+              .add(camelName.charAt(0).toUpperCase() + camelName.slice(1))
+            for (const { id } of node.variables) {
+              templateNames.add(id.name)
+            }
+          },
+          VExpressionContainer(node) {
+            for (const { id } of node.references) {
+              templateNames.add(id.name)
+            }
+          },
+        },
+        scriptVisitor,
+        { templateBodyTriggerSelector: 'Program' },
+      ) ?? scriptVisitor
+    )
   },
 })
