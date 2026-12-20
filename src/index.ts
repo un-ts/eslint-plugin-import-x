@@ -65,6 +65,7 @@ import noRestrictedPaths from './rules/no-restricted-paths.js'
 import noSelfImport from './rules/no-self-import.js'
 import noSelfPackageImport from './rules/no-self-package-import.js'
 import noUnassignedImport from './rules/no-unassigned-import.js'
+import noUnnecessaryRename from './rules/no-unnecessary-rename.js'
 import noUnresolved from './rules/no-unresolved.js'
 import noUnusedModules from './rules/no-unused-modules.js'
 import noUselessPathSegments from './rules/no-useless-path-segments.js'
@@ -101,6 +102,7 @@ const rules = {
   'no-named-as-default-member': noNamedAsDefaultMember,
   'no-anonymous-default-export': noAnonymousDefaultExport,
   'no-rename-default': noRenameDefault,
+  'no-unnecessary-rename': noUnnecessaryRename,
   'no-unused-modules': noUnusedModules,
 
   'no-commonjs': noCommonjs,
