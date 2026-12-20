@@ -79,6 +79,7 @@ interface VueParserServices {
         rawName: string
         variables: Array<{ id: { name: string } }>
       }): void
+      VDirectiveKey(node: { name: { name: string } }): void
       VExpressionContainer(node: {
         references: Array<{ id: { name: string } }>
       }): void
@@ -89,17 +90,28 @@ interface VueParserServices {
 }
 
 /**
+ * Converts a kebab-case name to camel case, as Vue does when it resolves a
+ * component or directive to a binding.
+ *
+ * @param name - The kebab-case name.
+ * @returns The camel-case name.
+ */
+function toCamelCase(name: string) {
+  return name.replaceAll(/-(\w)/g, (_, char: string) => char.toUpperCase())
+}
+
+/**
  * Whether the file declares a binding with the given name, or references one it
- * doesn't declare, such as a global or a name in a Vue template.
+ * doesn't declare, such as a global, a JSX tag or a name in a Vue template.
  *
  * @param scopeManager - The file's scope manager.
- * @param templateNames - The names a Vue template declares or references.
+ * @param markupNames - The names JSX tags or a Vue template use.
  * @param name - The name to look for.
  * @returns Whether the name is in use anywhere in the file.
  */
 function isNameUsed(
   scopeManager: TSESLint.Scope.ScopeManager,
-  templateNames: Set<string>,
+  markupNames: Set<string>,
   name: string,
 ) {
   return (
@@ -112,7 +124,7 @@ function isNameUsed(
     scopeManager.globalScope!.through.some(
       reference => reference.identifier.name === name,
     ) ||
-    templateNames.has(name)
+    markupNames.has(name)
   )
 }
 
@@ -161,12 +173,34 @@ export default createRule<[], MessageId>({
   defaultOptions: [],
   create(context) {
     const specifiers: TSESTree.ImportSpecifier[] = []
-    const templateNames = new Set<string>()
+    const markupNames = new Set<string>()
+    // Only ESLint 10's eslint-scope and typescript-eslint list JSX tags as
+    // references, so they are resolved here for every parser.
+    const jsxIdentifiers: TSESTree.JSXIdentifier[] = []
+
+    const collectJSXTag = (
+      node: TSESTree.JSXOpeningElement | TSESTree.JSXClosingElement,
+    ) => {
+      let name = node.name
+      while (name.type === 'JSXMemberExpression') {
+        name = name.object
+      }
+      if (
+        name.type === 'JSXIdentifier' &&
+        (name !== node.name || !/^[a-z]/.test(name.name))
+      ) {
+        jsxIdentifiers.push(name)
+        markupNames.add(name.name)
+      }
+    }
 
     const scriptVisitor: TSESLint.RuleListener = {
       ImportSpecifier(node) {
         specifiers.push(node)
       },
+
+      JSXOpeningElement: collectJSXTag,
+      JSXClosingElement: collectJSXTag,
 
       'Program:exit'() {
         const { sourceCode } = context
@@ -179,7 +213,7 @@ export default createRule<[], MessageId>({
             RESERVED_NAMES.has(imported) ||
             // only the TypeScript parser and Babel set `importKind`
             (node.importKind != null && TYPESCRIPT_TYPE_NAMES.has(imported)) ||
-            isNameUsed(sourceCode.scopeManager!, templateNames, imported) ||
+            isNameUsed(sourceCode.scopeManager!, markupNames, imported) ||
             specifiers.some(
               other => other !== node && getValue(other.imported) === imported,
             )
@@ -188,9 +222,25 @@ export default createRule<[], MessageId>({
           }
 
           const [variable] = sourceCode.getDeclaredVariables(node)
+          const identifiers = new Map<number, TSESTree.Node>()
+          for (const { identifier } of variable.references) {
+            identifiers.set(identifier.range[0], identifier)
+          }
+          for (const identifier of jsxIdentifiers.filter(
+            identifier => identifier.name === local,
+          )) {
+            let scope: TSESLint.Scope.Scope | null =
+              sourceCode.getScope(identifier)
+            while (scope && !scope.set.has(local)) {
+              scope = scope.upper
+            }
+            if (scope?.set.get(local) === variable) {
+              identifiers.set(identifier.range[0], identifier)
+            }
+          }
           if (
-            variable.references.some(reference =>
-              needsAlias(reference.identifier, imported),
+            [...identifiers.values()].some(identifier =>
+              needsAlias(identifier, imported),
             )
           ) {
             continue
@@ -212,27 +262,10 @@ export default createRule<[], MessageId>({
                     node.imported.range[1],
                     node.local.range[1],
                   ])
-                  // A reference may spell the name with escapes, so its own
-                  // range is replaced. eslint-scope lists only the opening tag
-                  // of a JSX element and typescript-eslint lists both; the
-                  // closing tag's name starts with the escape-free reference.
-                  const ends = new Map<number, number>()
-                  for (const { identifier } of variable.references) {
-                    ends.set(identifier.range[0], identifier.range[1])
-                    let name: TSESTree.Node = identifier
-                    while (name.parent?.type === 'JSXMemberExpression') {
-                      name = name.parent
-                    }
-                    if (name.parent?.type === 'JSXOpeningElement') {
-                      const closing = name.parent.parent.closingElement
-                      if (closing) {
-                        const start = closing.name.range[0]
-                        ends.set(start, start + local.length)
-                      }
-                    }
-                  }
-                  for (const [start, end] of ends) {
-                    yield fixer.replaceTextRange([start, end], imported)
+                  // A reference may spell the name with escapes, so it is
+                  // replaced whole.
+                  for (const identifier of identifiers.values()) {
+                    yield fixer.replaceText(identifier, imported)
                   }
                 },
           })
@@ -242,28 +275,30 @@ export default createRule<[], MessageId>({
 
     // A Vue template is walked on entering the program, before the imports are
     // checked. A component tag resolves to a binding of the same name, or of its
-    // camel-case or Pascal-case spelling.
+    // camel-case or Pascal-case spelling, and `<Ui.Button>` to `Ui`. A custom
+    // directive `v-my-dir` resolves to `vMyDir`.
     return (
       (
         context.sourceCode.parserServices as VueParserServices | undefined
       )?.defineTemplateBodyVisitor?.(
         {
           VElement(node) {
-            const camelName = node.rawName.replaceAll(
-              /-(\w)/g,
-              (_, char: string) => char.toUpperCase(),
-            )
-            templateNames
-              .add(node.rawName)
+            const [rootName] = node.rawName.split('.', 1)
+            const camelName = toCamelCase(rootName)
+            markupNames
+              .add(rootName)
               .add(camelName)
               .add(camelName.charAt(0).toUpperCase() + camelName.slice(1))
             for (const { id } of node.variables) {
-              templateNames.add(id.name)
+              markupNames.add(id.name)
             }
+          },
+          VDirectiveKey(node) {
+            markupNames.add(toCamelCase(`v-${node.name.name}`))
           },
           VExpressionContainer(node) {
             for (const { id } of node.references) {
-              templateNames.add(id.name)
+              markupNames.add(id.name)
             }
           },
         },

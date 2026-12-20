@@ -10,9 +10,12 @@ const ruleTester = new TSESLintRuleTester()
 
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>()
 
+// Before ESLint 10, eslint-scope doesn't list JSX tags as references, and the
+// Babel parser's scope manager never does.
 const jsxParsers = [
   undefined,
   require<TSESLint.Parser.LooseParserModule>(parsers.ESPREE),
+  require<TSESLint.Parser.LooseParserModule>(parsers.BABEL),
 ].map(parser => ({
   parser,
   parserOptions: { ecmaFeatures: { jsx: true } },
@@ -153,6 +156,28 @@ ruleTester.run('no-unnecessary-rename', rule, {
     tValid({
       code: `
         <script setup>
+        import { Ui as Components } from 'ui'
+        Components.install()
+        </script>
+        <template><Ui.Button /></template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+    }),
+    tValid({
+      code: `
+        <script setup>
+        import { vMyFocus as focusDirective } from 'ui'
+        focusDirective.install()
+        </script>
+        <template><input v-my-focus /></template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+    }),
+    tValid({
+      code: `
+        <script setup>
         import { parse as parseConfig } from 'config-parser'
         parseConfig(text)
         </script>
@@ -257,6 +282,41 @@ ruleTester.run('no-unnecessary-rename', rule, {
 
     // the closing tag of a JSX element is renamed with its opening tag
     ...jsxParsers.flatMap(languageOptions => [
+      tInvalid({
+        code: `
+          import { Button as UiButton, components as ui } from 'ui'
+          export const App = () => <ui.Form><UiButton>OK</UiButton></ui.Form>
+        `,
+        output: [
+          `
+          import { Button, components as ui } from 'ui'
+          export const App = () => <ui.Form><Button>OK</Button></ui.Form>
+        `,
+          `
+          import { Button, components } from 'ui'
+          export const App = () => <components.Form><Button>OK</Button></components.Form>
+        `,
+        ],
+        languageOptions,
+        errors: [
+          { messageId: 'unnecessaryRename' },
+          { messageId: 'unnecessaryRename' },
+        ],
+      }),
+      tInvalid({
+        code: `
+          import { Button as UiButton } from 'ui'
+          export const App = () => <UiButton>OK</UiButton>
+          export const render = UiButton => <UiButton>OK</UiButton>
+        `,
+        output: `
+          import { Button } from 'ui'
+          export const App = () => <Button>OK</Button>
+          export const render = UiButton => <UiButton>OK</UiButton>
+        `,
+        languageOptions,
+        errors: [{ messageId: 'unnecessaryRename' }],
+      }),
       tInvalid({
         code: `
           import { Button as UiButton } from 'ui'
