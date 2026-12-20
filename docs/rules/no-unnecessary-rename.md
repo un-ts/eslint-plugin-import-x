@@ -15,10 +15,10 @@ This is the named-import counterpart to [`no-rename-default`](./no-rename-defaul
 An `import { a as b }` is reported unless one of these holds:
 
 1. something in the file declares `a`, in any scope, so dropping the alias can't shadow anything or be shadowed;
-2. the file references an `a` it doesn't declare, such as a global, which dropping the alias would capture;
+2. the file references an `a` it doesn't declare, such as a global or a name in a Vue template, which dropping the alias would capture;
 3. another specifier also imports an `a`, since only one of them could drop its alias;
-4. `b` is used as a shorthand property (`{ b }`) or a bare export specifier (`export { b }`), where dropping the alias would only move it there;
-5. `a` can't be a binding: a string name, a reserved word, or `default`, which is left to `no-rename-default`.
+4. `b` is used as a shorthand property (`{ b }`) or a bare export specifier (`export { b }`), where dropping the alias would only move it there, or as a JSX tag (`<B />`) while `a` starts with a lowercase letter, which would make it an intrinsic element;
+5. `a` can't be a binding: a string name, a reserved word, a TypeScript predefined type name such as `string` (in TypeScript only), or `default`, which is left to `no-rename-default`.
 
 The following patterns are considered problems:
 

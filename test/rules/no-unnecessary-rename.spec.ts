@@ -104,9 +104,73 @@ ruleTester.run('no-unnecessary-rename', rule, {
     tValid({ code: `import { delete as remove } from 'mod'` }),
     tValid({ code: `import { await as wait } from 'mod'` }),
     tValid({ code: `import { string as text } from 'mod'` }),
+
+    // a component would become an intrinsic element
+    ...jsxParsers.map(languageOptions =>
+      tValid({
+        code: `
+          import { button as Button } from 'ui'
+          export const App = () => <Button>OK</Button>
+        `,
+        languageOptions,
+      }),
+    ),
+
+    // a Vue template uses the imported name
+    tValid({
+      code: `
+        <script setup>
+        import { parse as parseConfig } from 'config-parser'
+        parseConfig(text)
+        </script>
+        <template>{{ parse(text) }}</template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+    }),
+    tValid({
+      code: `
+        <script setup>
+        import { UiCard as Card } from 'ui'
+        Card.install()
+        </script>
+        <template><ui-card /></template>
+      `,
+      filename: testFilePath('foo.vue'),
+      languageOptions: vueLanguageOptions,
+    }),
   ],
 
   invalid: [
+    // TypeScript's predefined type names are free in JavaScript
+    tInvalid({
+      code: `import { string as text } from 'mod'`,
+      output: `import { string } from 'mod'`,
+      languageOptions: {
+        parser: require<TSESLint.Parser.LooseParserModule>(parsers.ESPREE),
+      },
+      errors: [{ messageId: 'unnecessaryRename' }],
+    }),
+
+    // a reference spelled with an escape is replaced whole
+    ...[
+      undefined,
+      require<TSESLint.Parser.LooseParserModule>(parsers.ESPREE),
+    ].map(parser =>
+      tInvalid({
+        code: `
+          import { parse as alias } from 'config-parser'
+          ali\\u0061s(text)
+        `,
+        output: `
+          import { parse } from 'config-parser'
+          parse(text)
+        `,
+        languageOptions: { parser },
+        errors: [{ messageId: 'unnecessaryRename' }],
+      }),
+    ),
+
     tInvalid({
       code: `
         import { parse as parseConfig } from 'config-parser'

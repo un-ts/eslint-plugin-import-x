@@ -3,10 +3,10 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import { createRule, getValue } from '../utils/index.js'
 
 /**
- * Names that can't be the local binding of an import in a module: reserved
- * words, strict-mode restrictions, and TypeScript's predefined type names.
+ * Names that can't be a binding in a module: reserved words and strict-mode
+ * restrictions.
  */
-const UNBINDABLE_NAMES = new Set([
+const RESERVED_NAMES = new Set([
   'arguments',
   'await',
   'break',
@@ -55,7 +55,10 @@ const UNBINDABLE_NAMES = new Set([
   'while',
   'with',
   'yield',
+])
 
+/** TypeScript's predefined type names, which a TypeScript import can't bind. */
+const TYPESCRIPT_TYPE_NAMES = new Set([
   'any',
   'bigint',
   'boolean',
@@ -70,34 +73,50 @@ const UNBINDABLE_NAMES = new Set([
 
 /**
  * Whether the file declares a binding with the given name, or references one it
- * doesn't declare, such as a global.
+ * doesn't declare, such as a global. A Vue template is searched by its tokens:
+ * an identifier in an expression, or a component tag, which Vue also resolves
+ * in kebab case. Tag tokens are lower-cased.
  *
- * @param scopeManager - The file's scope manager.
+ * @param sourceCode - The file's source code.
  * @param name - The name to look for.
  * @returns Whether the name is in use anywhere in the file.
  */
-function isNameUsed(scopeManager: TSESLint.Scope.ScopeManager, name: string) {
+function isNameUsed(sourceCode: TSESLint.SourceCode, name: string) {
+  const { scopeManager } = sourceCode
+  const tagNames = new Set([
+    name.toLowerCase(),
+    name.replaceAll(/\B([A-Z])/g, '-$1').toLowerCase(),
+  ])
   return (
-    scopeManager.scopes.some(scope => {
+    scopeManager!.scopes.some(scope => {
       const variable = scope.set.get(name)
       return (
         variable && (variable.defs.length > 0 || variable.references.length > 0)
       )
     }) ||
-    scopeManager.globalScope!.through.some(
+    scopeManager!.globalScope!.through.some(
       reference => reference.identifier.name === name,
+    ) ||
+    !!(
+      sourceCode.ast as { templateBody?: { tokens: TSESTree.Token[] } }
+    ).templateBody?.tokens.some(
+      token =>
+        (token.type === 'Identifier' && token.value === name) ||
+        ((token.type as string) === 'HTMLTagOpen' && tagNames.has(token.value)),
     )
   )
 }
 
 /**
  * Whether dropping the alias would only move it to this reference: `{ b }` or
- * `export { b }`.
+ * `export { b }`, or would turn the component `<B>` into the intrinsic element
+ * `<a>`.
  *
  * @param identifier - The referencing identifier.
+ * @param imported - The imported name.
  * @returns Whether the reference relies on the local name.
  */
-function isShorthandReference(identifier: TSESTree.Node) {
+function needsAlias(identifier: TSESTree.Node, imported: string) {
   const { parent } = identifier
   return (
     (parent?.type === 'Property' &&
@@ -105,7 +124,10 @@ function isShorthandReference(identifier: TSESTree.Node) {
       parent.value === identifier) ||
     (parent?.type === 'ExportSpecifier' &&
       parent.local === identifier &&
-      parent.exported.range[0] === identifier.range[0])
+      parent.exported.range[0] === identifier.range[0]) ||
+    ((parent?.type === 'JSXOpeningElement' ||
+      parent?.type === 'JSXClosingElement') &&
+      /^[a-z]/.test(imported))
   )
 }
 
@@ -144,8 +166,10 @@ export default createRule<[], MessageId>({
           if (
             node.imported.type !== 'Identifier' ||
             imported === local ||
-            UNBINDABLE_NAMES.has(imported) ||
-            isNameUsed(sourceCode.scopeManager!, imported) ||
+            RESERVED_NAMES.has(imported) ||
+            // only the TypeScript parser and Babel set `importKind`
+            (node.importKind != null && TYPESCRIPT_TYPE_NAMES.has(imported)) ||
+            isNameUsed(sourceCode, imported) ||
             specifiers.some(
               other => other !== node && getValue(other.imported) === imported,
             )
@@ -156,7 +180,7 @@ export default createRule<[], MessageId>({
           const [variable] = sourceCode.getDeclaredVariables(node)
           if (
             variable.references.some(reference =>
-              isShorthandReference(reference.identifier),
+              needsAlias(reference.identifier, imported),
             )
           ) {
             continue
@@ -178,31 +202,27 @@ export default createRule<[], MessageId>({
                     node.imported.range[1],
                     node.local.range[1],
                   ])
-                  const renamed = new Set<number>()
+                  // A reference may spell the name with escapes, so its own
+                  // range is replaced. eslint-scope lists only the opening tag
+                  // of a JSX element and typescript-eslint lists both; the
+                  // closing tag's name starts with the escape-free reference.
+                  const ends = new Map<number, number>()
                   for (const { identifier } of variable.references) {
-                    // eslint-scope lists only the opening tag of a JSX element,
-                    // typescript-eslint lists both, and the name starts with the
-                    // reference in each of them.
+                    ends.set(identifier.range[0], identifier.range[1])
                     let name: TSESTree.Node = identifier
                     while (name.parent?.type === 'JSXMemberExpression') {
                       name = name.parent
                     }
-                    const element =
-                      name.parent?.type === 'JSXOpeningElement'
-                        ? name.parent.parent
-                        : undefined
-                    for (const start of [
-                      identifier.range[0],
-                      element?.closingElement?.name.range[0],
-                    ]) {
-                      if (start !== undefined && !renamed.has(start)) {
-                        renamed.add(start)
-                        yield fixer.replaceTextRange(
-                          [start, start + local.length],
-                          imported,
-                        )
+                    if (name.parent?.type === 'JSXOpeningElement') {
+                      const closing = name.parent.parent.closingElement
+                      if (closing) {
+                        const start = closing.name.range[0]
+                        ends.set(start, start + local.length)
                       }
                     }
+                  }
+                  for (const [start, end] of ends) {
+                    yield fixer.replaceTextRange([start, end], imported)
                   }
                 },
           })
