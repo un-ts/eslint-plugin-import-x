@@ -1,0 +1,26 @@
+diff --git a/node_modules/yarn-berry-deduplicate/dist/helpers/runYarn.js b/node_modules/yarn-berry-deduplicate/dist/helpers/runYarn.js
+index 025f799..6ae20fb 100644
+--- a/node_modules/yarn-berry-deduplicate/dist/helpers/runYarn.js
++++ b/node_modules/yarn-berry-deduplicate/dist/helpers/runYarn.js
+@@ -6,6 +6,8 @@ export const runYarn = (args, { cwd, stdio = "inherit" } = {}) => {
+         stdio,
+         encoding: "utf8",
+         env: nestedRunEnv(),
++        // Windows resolves yarn through yarn.cmd, which needs a shell.
++        shell: process.platform === "win32",
+     });
+     if (result.error) {
+         throw result.error;
+diff --git a/node_modules/yarn-berry-deduplicate/src/helpers/runYarn.ts b/node_modules/yarn-berry-deduplicate/src/helpers/runYarn.ts
+index 3cc82a7..bd2fe34 100644
+--- a/node_modules/yarn-berry-deduplicate/src/helpers/runYarn.ts
++++ b/node_modules/yarn-berry-deduplicate/src/helpers/runYarn.ts
+@@ -23,6 +23,8 @@ export const runYarn: YarnRunner = (args, { cwd, stdio = "inherit" } = {}) => {
+     stdio,
+     encoding: "utf8",
+     env: nestedRunEnv(),
++    // Windows resolves yarn through yarn.cmd, which needs a shell.
++    shell: process.platform === "win32",
+   });
+ 
+   if (result.error) {
