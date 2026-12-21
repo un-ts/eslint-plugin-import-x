@@ -35,17 +35,31 @@ export function childContext(
 
 const hashIds = new Map<string, number>()
 
+// `settings`, `parserOptions` and the parser are the same objects for every
+// file of a run, so hash each object once
+const objectHashIds = new WeakMap<object, number>()
+
 /**
  * `stableHash` returns the full text of what it hashes, and `settings` is
  * shared with other plugins, so one large value there would end up in every
  * cache key. Keep one copy of each hash here and put a short id in the keys.
  */
 export function hashId(value: unknown) {
+  const isObject = typeof value === 'object' && value !== null
+  if (isObject) {
+    const known = objectHashIds.get(value)
+    if (known !== undefined) {
+      return known
+    }
+  }
   const hash = stableHash(value)
   let id = hashIds.get(hash)
   if (id === undefined) {
     id = hashIds.size
     hashIds.set(hash, id)
+  }
+  if (isObject) {
+    objectHashIds.set(value, id)
   }
   return id
 }

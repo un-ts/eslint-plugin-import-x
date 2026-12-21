@@ -315,8 +315,7 @@ function fullResolve(
   context: ChildContext | RuleContext,
 ) {
   // check if this is a bonus core module
-  const coreSet = new Set(settings['import-x/core-modules'])
-  if (coreSet.has(modulePath)) {
+  if (settings['import-x/core-modules']?.includes(modulePath)) {
     return {
       found: true,
       path: null,
