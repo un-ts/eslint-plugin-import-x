@@ -83,6 +83,13 @@ ruleTester.run('no-unnecessary-rename', rule, {
       `,
       languageOptions: { parserOptions: { lib: ['es2015'] } },
     }),
+    tValid({
+      code: `
+        import { fetch as fetchWithRetry } from 'retry-fetch'
+        await fetch(url)
+      `,
+      languageOptions: { globals: { fetch: 'readonly' } },
+    }),
 
     // 3. another specifier imports the same name
     tValid({
@@ -119,17 +126,31 @@ ruleTester.run('no-unnecessary-rename', rule, {
     tValid({ code: `import { delete as remove } from 'mod'` }),
     tValid({ code: `import { await as wait } from 'mod'` }),
 
-    // the alias is used as a type, where the imported name is a predefined type
-    ...[undefined, babelTypeScriptLanguageOptions].map(languageOptions =>
-      tValid({
-        code: `
-          import type { string as Text } from 'mod'
-          export const text: Text = {}
+    // the alias is used as a type, where the imported name is a keyword
+    ...[
+      'string',
+      'asserts',
+      'infer',
+      'intrinsic',
+      'keyof',
+      'readonly',
+      'unique',
+    ]
+      .flatMap(name => [
+        `
+          import type { ${name} as Text } from 'mod'
+          export type Copy = Text
         `,
-        filename: testFilePath('foo.ts'),
-        languageOptions,
-      }),
-    ),
+        `
+          import type { ${name} as Text } from 'mod'
+          export const text: Text.Nested = {}
+        `,
+      ])
+      .flatMap(code =>
+        [undefined, babelTypeScriptLanguageOptions].map(languageOptions =>
+          tValid({ code, filename: testFilePath('foo.ts'), languageOptions }),
+        ),
+      ),
 
     // the Babel parser doesn't list the global type as a reference
     tValid({
@@ -167,6 +188,19 @@ ruleTester.run('no-unnecessary-rename', rule, {
         code: `
           import { button as Button } from 'ui'
           export const App = () => <Button>OK</Button>
+        `,
+        languageOptions,
+      }),
+    ),
+
+    // a JSX pragma uses the local name
+    ...jsxParsers.map(languageOptions =>
+      tValid({
+        code: `
+          /** @jsx h */
+          /** @jsxFrag Frag */
+          import { createElement as h, Fragment as Frag } from 'react'
+          export const App = () => <><br /></>
         `,
         languageOptions,
       }),
@@ -266,6 +300,29 @@ ruleTester.run('no-unnecessary-rename', rule, {
         errors: [{ messageId: 'unnecessaryRename' }],
         ...testCase,
       }),
+    ),
+
+    // a type keyword is free to use after `typeof` and in a heritage clause
+    ...[
+      'type Text = typeof text',
+      'type Text = typeof text.nested',
+      'interface Text extends text {}',
+      'class Text implements text {}',
+    ].flatMap(code =>
+      ['string', 'keyof'].map(name =>
+        tInvalid({
+          code: `
+            import { ${name} as text } from 'yup'
+            ${code}
+          `,
+          output: `
+            import { ${name} } from 'yup'
+            ${code.replace('text', name)}
+          `,
+          filename: testFilePath('foo.ts'),
+          errors: [{ messageId: 'unnecessaryRename' }],
+        }),
+      ),
     ),
 
     // a type is renamed with its import, unless the parser doesn't resolve it
@@ -458,6 +515,22 @@ ruleTester.run('no-unnecessary-rename', rule, {
         errors: [{ messageId: 'unnecessaryRename' }],
       }),
     ]),
+
+    // an intrinsic element isn't a use of the name
+    ...jsxParsers.map(languageOptions =>
+      tInvalid({
+        code: `
+          import { section as currentSection } from 'store'
+          export const App = () => <section>{currentSection}</section>
+        `,
+        output: `
+          import { section } from 'store'
+          export const App = () => <section>{section}</section>
+        `,
+        languageOptions,
+        errors: [{ messageId: 'unnecessaryRename' }],
+      }),
+    ),
 
     // a `<script setup>` binding used in the template is reported without a fix
     tInvalid({

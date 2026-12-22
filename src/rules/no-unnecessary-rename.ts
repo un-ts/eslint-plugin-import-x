@@ -58,19 +58,25 @@ const RESERVED_NAMES = new Set([
 ])
 
 /**
- * TypeScript's predefined type names. An import can bind them, but a type
- * annotation still means the predefined type.
+ * TypeScript's predefined type names and type operators. An import can bind
+ * them, but a type reference can't use them.
  */
-const TYPESCRIPT_TYPE_NAMES = new Set([
+const TYPESCRIPT_TYPE_KEYWORDS = new Set([
   'any',
+  'asserts',
   'bigint',
   'boolean',
+  'infer',
+  'intrinsic',
+  'keyof',
   'never',
   'number',
   'object',
+  'readonly',
   'string',
   'symbol',
   'undefined',
+  'unique',
   'unknown',
 ])
 
@@ -175,6 +181,21 @@ function needsAlias(identifier: TSESTree.Node, imported: string) {
   )
 }
 
+/**
+ * Whether the identifier is the name of a type reference or the root of one, as
+ * opposed to the operand of `typeof` or an `extends` or `implements` clause.
+ *
+ * @param identifier - The identifier.
+ * @returns Whether it is part of a type reference.
+ */
+function isInTypeReference(identifier: TSESTree.Identifier) {
+  let { parent } = identifier
+  while (parent.type === 'TSQualifiedName') {
+    parent = parent.parent
+  }
+  return parent.type === 'TSTypeReference'
+}
+
 export type MessageId = 'unnecessaryRename'
 
 export default createRule<[], MessageId>({
@@ -248,6 +269,15 @@ export default createRule<[], MessageId>({
 
       'Program:exit'() {
         const { sourceCode } = context
+        // `/** @jsx h */` calls `h` for every tag without a reference to it
+        const pragmaNames = new Set(
+          sourceCode
+            .getAllComments()
+            .flatMap(({ value }) => [
+              ...value.matchAll(/@jsx(?:Frag)?\s+([\w$]+)/g),
+            ])
+            .map(match => match[1]),
+        )
         for (const node of specifiers) {
           const imported = getValue(node.imported)
           const local = node.local.name
@@ -258,7 +288,9 @@ export default createRule<[], MessageId>({
             node.imported.type !== 'Identifier' ||
             imported === local ||
             RESERVED_NAMES.has(imported) ||
-            (TYPESCRIPT_TYPE_NAMES.has(imported) && localTypes.length > 0) ||
+            pragmaNames.has(local) ||
+            (TYPESCRIPT_TYPE_KEYWORDS.has(imported) &&
+              localTypes.some(isInTypeReference)) ||
             isNameUsed(sourceCode.scopeManager!, unscopedNames, imported) ||
             specifiers.some(
               other => other !== node && getValue(other.imported) === imported,

@@ -19,7 +19,8 @@ An `import { a as b }` is reported unless one of these holds:
 3. another specifier also imports an `a`, since only one of them could drop its alias;
 4. `b` is used as a shorthand property (`{ b }`) or a bare export specifier (`export { b }`), where dropping the alias would only move it there, or as a JSX tag (`<B />`) while `a` starts with a lowercase letter, which would make it an intrinsic element;
 5. `a` can't be a binding: a string name, a reserved word, or `default`, which is left to `no-rename-default`;
-6. `a` is a TypeScript predefined type name such as `string`, and `b` is used as a type, where `string` would mean the predefined type.
+6. `a` is a TypeScript type keyword such as `string` or `keyof`, and `b` is used as a type, where `a` would mean the keyword;
+7. a JSX pragma comment names `b` (`/** @jsx b */`), since the pragma isn't renamed along with the import.
 
 The following patterns are considered problems:
 
