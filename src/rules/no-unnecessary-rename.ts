@@ -228,11 +228,22 @@ export default createRule<[], MessageId>({
       JSXOpeningElement: collectJSXTag,
       JSXClosingElement: collectJSXTag,
 
-      ':matches(TSTypeReference, TSTypeQuery, TSInterfaceHeritage, TSClassImplements) > Identifier, TSQualifiedName > Identifier.left'(
+      // Babel 7 has `TSExpressionWithTypeArguments` for both kinds of heritage.
+      ':matches(TSTypeReference, TSTypeQuery, TSInterfaceHeritage, TSClassImplements, TSExpressionWithTypeArguments) > Identifier, TSQualifiedName > Identifier.left'(
         node: TSESTree.Identifier,
       ) {
         typeIdentifiers.push(node)
         unscopedNames.add(node.name)
+      },
+
+      // The Babel parser doesn't declare type parameters in a scope either. Their
+      // name is a string in Babel 7 and an identifier in every other parser.
+      'TSTypeParameter, TSTypeParameter > Identifier, TSMappedType > Identifier'(
+        node: TSESTree.Identifier | TSESTree.TSTypeParameter,
+      ) {
+        if (typeof node.name === 'string') {
+          unscopedNames.add(node.name)
+        }
       },
 
       'Program:exit'() {

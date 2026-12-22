@@ -140,6 +140,26 @@ ruleTester.run('no-unnecessary-rename', rule, {
       filename: testFilePath('foo.ts'),
       languageOptions: babelTypeScriptLanguageOptions,
     }),
+    // nor does it declare type parameters in a scope
+    ...[
+      'function load<T>() { return alias }',
+      'const load = <T,>() => alias',
+      'class Loader<T> { load = alias }',
+      'const load: { <T>(): void } = alias',
+      'const load: Loader extends infer T ? T : never = alias',
+      "const load: { [T in 'a']: string } = alias",
+    ].flatMap(code =>
+      [undefined, babelTypeScriptLanguageOptions].map(languageOptions =>
+        tValid({
+          code: `
+            import { T as alias } from 'mod'
+            ${code}
+          `,
+          filename: testFilePath('foo.ts'),
+          languageOptions,
+        }),
+      ),
+    ),
 
     // a component would become an intrinsic element
     ...jsxParsers.map(languageOptions =>
@@ -278,6 +298,22 @@ ruleTester.run('no-unnecessary-rename', rule, {
         errors: [{ messageId: 'unnecessaryRename' }],
       }),
     ]),
+
+    // a type parameter that shadows the alias is left alone
+    tInvalid({
+      code: `
+        import { Options as ParserOptions } from 'config-parser'
+        function load<ParserOptions>(options: ParserOptions) {}
+        load<ParserOptions>()
+      `,
+      output: `
+        import { Options } from 'config-parser'
+        function load<ParserOptions>(options: ParserOptions) {}
+        load<Options>()
+      `,
+      filename: testFilePath('foo.ts'),
+      errors: [{ messageId: 'unnecessaryRename' }],
+    }),
 
     // a reference spelled with an escape is replaced whole
     ...[
