@@ -80,61 +80,12 @@ const TYPESCRIPT_TYPE_KEYWORDS = new Set([
   'unknown',
 ])
 
-/** Vue's built-in directives, which never resolve to a binding. */
-const VUE_BUILT_IN_DIRECTIVES = new Set([
-  'bind',
-  'cloak',
-  'else',
-  'else-if',
-  'for',
-  'html',
-  'if',
-  'memo',
-  'model',
-  'on',
-  'once',
-  'pre',
-  'show',
-  'slot',
-  'text',
-])
-
-/** The template visitor of vue-eslint-parser, as far as this rule uses it. */
-interface VueParserServices {
-  defineTemplateBodyVisitor?(
-    templateVisitor: {
-      VElement(node: {
-        rawName: string
-        variables: Array<{ id: { name: string } }>
-      }): void
-      VDirectiveKey(node: { name: { name: string; rawName: string } }): void
-      VExpressionContainer(node: {
-        references: Array<{ id: { name: string } }>
-      }): void
-    },
-    scriptVisitor: TSESLint.RuleListener,
-    options: { templateBodyTriggerSelector: string },
-  ): TSESLint.RuleListener
-}
-
-/**
- * Converts a kebab-case name to camel case, as Vue does when it resolves a
- * component or directive to a binding.
- *
- * @param name - The kebab-case name.
- * @returns The camel-case name.
- */
-function toCamelCase(name: string) {
-  return name.replaceAll(/-(\w)/g, (_, char: string) => char.toUpperCase())
-}
-
 /**
  * Whether the file declares a binding with the given name, or references one it
- * doesn't declare, such as a global, a JSX tag, a type or a name in a Vue
- * template.
+ * doesn't declare, such as a global, a JSX tag or a type.
  *
  * @param scopeManager - The file's scope manager.
- * @param unscopedNames - The names JSX tags, types or a Vue template use.
+ * @param unscopedNames - The names JSX tags and types use.
  * @param name - The name to look for.
  * @returns Whether the name is in use anywhere in the file.
  */
@@ -241,7 +192,7 @@ export default createRule<[], MessageId>({
       }
     }
 
-    const scriptVisitor: TSESLint.RuleListener = {
+    return {
       ImportSpecifier(node) {
         specifiers.push(node)
       },
@@ -288,6 +239,7 @@ export default createRule<[], MessageId>({
             node.imported.type !== 'Identifier' ||
             imported === local ||
             RESERVED_NAMES.has(imported) ||
+            pragmaNames.has(imported) ||
             pragmaNames.has(local) ||
             (TYPESCRIPT_TYPE_KEYWORDS.has(imported) &&
               localTypes.some(isInTypeReference)) ||
@@ -328,10 +280,10 @@ export default createRule<[], MessageId>({
             node,
             messageId: 'unnecessaryRename',
             data: { imported, local },
-            // vue-eslint-parser marks a `<script setup>` binding used in the
-            // template with a reference to the declaration itself, and the
-            // template can't be renamed along with it. Nor can a type that the
-            // parser doesn't resolve, since a type parameter may shadow it.
+            // A parser may mark a binding as used with a reference to the
+            // declaration itself, which would overlap the removed range. A type
+            // that the parser doesn't resolve isn't renamed either, since a type
+            // parameter may shadow it.
             fix:
               variable.references.some(
                 reference => reference.identifier === node.local,
@@ -359,42 +311,5 @@ export default createRule<[], MessageId>({
         }
       },
     }
-
-    // A Vue template is walked on entering the program, before the imports are
-    // checked. A component tag resolves to a binding of the same name, or of its
-    // camel-case or Pascal-case spelling, and `<Ui.Button>` to `Ui`. A custom
-    // directive `v-my-dir` resolves to `vMyDir`, and `rawName` keeps the case of
-    // `v-myDir`.
-    return (
-      (
-        context.sourceCode.parserServices as VueParserServices | undefined
-      )?.defineTemplateBodyVisitor?.(
-        {
-          VElement(node) {
-            const [rootName] = node.rawName.split('.', 1)
-            const camelName = toCamelCase(rootName)
-            unscopedNames
-              .add(rootName)
-              .add(camelName)
-              .add(camelName.charAt(0).toUpperCase() + camelName.slice(1))
-            for (const { id } of node.variables) {
-              unscopedNames.add(id.name)
-            }
-          },
-          VDirectiveKey(node) {
-            if (!VUE_BUILT_IN_DIRECTIVES.has(node.name.name)) {
-              unscopedNames.add(toCamelCase(`v-${node.name.rawName}`))
-            }
-          },
-          VExpressionContainer(node) {
-            for (const { id } of node.references) {
-              unscopedNames.add(id.name)
-            }
-          },
-        },
-        scriptVisitor,
-        { templateBodyTriggerSelector: 'Program' },
-      ) ?? scriptVisitor
-    )
   },
 })

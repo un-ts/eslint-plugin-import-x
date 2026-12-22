@@ -33,11 +33,6 @@ const babelTypeScriptLanguageOptions = {
   },
 }
 
-const vueLanguageOptions = {
-  parser: require<TSESLint.Parser.LooseParserModule>('vue-eslint-parser'),
-  parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
-} as const
-
 ruleTester.run('no-unnecessary-rename', rule, {
   valid: [
     tValid({ code: `import { parse } from 'config-parser'` }),
@@ -193,6 +188,27 @@ ruleTester.run('no-unnecessary-rename', rule, {
       }),
     ),
 
+    // a JSX pragma uses the imported name
+    ...jsxParsers.flatMap(languageOptions =>
+      [
+        `
+          /** @jsx h */
+          import { h as createElement } from 'preact'
+          export const App = () => <br />
+        `,
+        `
+          /** @jsx React.createElement */
+          import { React as Library } from 'react-compat'
+          export const App = () => <br />
+        `,
+        `
+          /** @jsxFrag Frag */
+          import { Frag as Wrapper } from 'ui'
+          export const App = () => <></>
+        `,
+      ].map(code => tValid({ code, languageOptions })),
+    ),
+
     // a JSX pragma uses the local name
     ...jsxParsers.map(languageOptions =>
       tValid({
@@ -205,76 +221,6 @@ ruleTester.run('no-unnecessary-rename', rule, {
         languageOptions,
       }),
     ),
-
-    // a Vue template uses the imported name
-    tValid({
-      code: `
-        <script setup>
-        import { parse as parseConfig } from 'config-parser'
-        parseConfig(text)
-        </script>
-        <template>{{ parse(text) }}</template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-    }),
-    tValid({
-      code: `
-        <script setup>
-        import { UiCard as Card } from 'ui'
-        Card.install()
-        </script>
-        <template><ui-card /></template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-    }),
-    tValid({
-      code: `
-        <script setup>
-        import { UiCard as Card } from 'ui'
-        Card.install()
-        </script>
-        <template><UiCard /></template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-    }),
-    tValid({
-      code: `
-        <script setup>
-        import { Ui as Components } from 'ui'
-        Components.install()
-        </script>
-        <template><Ui.Button /></template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-    }),
-    ...['v-my-focus', 'v-myFocus'].map(directive =>
-      tValid({
-        code: `
-        <script setup>
-        import { vMyFocus as focusDirective } from 'ui'
-        focusDirective.install()
-        </script>
-        <template><input ${directive} /></template>
-      `,
-        filename: testFilePath('foo.vue'),
-        languageOptions: vueLanguageOptions,
-      }),
-    ),
-    tValid({
-      code: `
-        <script setup>
-        import { parse as parseConfig } from 'config-parser'
-        parseConfig(text)
-        </script>
-        <template><li v-for="parse in parsers">{{ text }}</li></template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-    }),
   ],
 
   invalid: [
@@ -531,96 +477,5 @@ ruleTester.run('no-unnecessary-rename', rule, {
         errors: [{ messageId: 'unnecessaryRename' }],
       }),
     ),
-
-    // a `<script setup>` binding used in the template is reported without a fix
-    tInvalid({
-      code: `
-        <script setup>
-        import { Button as UiButton } from 'ui'
-        </script>
-        <template><UiButton>OK</UiButton></template>
-      `,
-      output: null,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-      errors: [{ messageId: 'unnecessaryRename' }],
-    }),
-    tInvalid({
-      code: `
-        <script setup>
-        import { format as formatDate } from 'date-fns'
-        const today = formatDate(new Date(), 'P')
-        </script>
-        <template>{{ formatDate(today, 'P') }}</template>
-      `,
-      output: null,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-      errors: [{ messageId: 'unnecessaryRename' }],
-    }),
-    tInvalid({
-      code: `
-        <script setup>
-        import { format as formatDate } from 'date-fns'
-        const today = formatDate(new Date(), 'P')
-        </script>
-        <template>{{ today }}</template>
-      `,
-      output: `
-        <script setup>
-        import { format } from 'date-fns'
-        const today = format(new Date(), 'P')
-        </script>
-        <template>{{ today }}</template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-      errors: [{ messageId: 'unnecessaryRename' }],
-    }),
-    // a built-in directive isn't a use of a binding
-    ...[':id="id"', 'v-bind:id="id"', '@click="go"', 'v-else-if="id"'].map(
-      directive =>
-        tInvalid({
-          code: `
-        <script setup>
-        import { vBind as bind, vOn as on, vElseIf as elseIf } from 'helpers'
-        </script>
-        <template><p v-if="ok" /><p ${directive} /></template>
-      `,
-          output: `
-        <script setup>
-        import { vBind, vOn, vElseIf } from 'helpers'
-        </script>
-        <template><p v-if="ok" /><p ${directive} /></template>
-      `,
-          filename: testFilePath('foo.vue'),
-          languageOptions: vueLanguageOptions,
-          errors: [
-            { messageId: 'unnecessaryRename' },
-            { messageId: 'unnecessaryRename' },
-            { messageId: 'unnecessaryRename' },
-          ],
-        }),
-    ),
-    // a property name in a Vue template isn't a use of the name
-    tInvalid({
-      code: `
-        <script setup>
-        import { parse as parseConfig } from 'config-parser'
-        parseConfig(text)
-        </script>
-        <template>{{ data.parse }}</template>
-      `,
-      output: `
-        <script setup>
-        import { parse } from 'config-parser'
-        parse(text)
-        </script>
-        <template>{{ data.parse }}</template>
-      `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-      errors: [{ messageId: 'unnecessaryRename' }],
-    }),
   ],
 })
