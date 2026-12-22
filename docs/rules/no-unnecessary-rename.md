@@ -18,7 +18,8 @@ An `import { a as b }` is reported unless one of these holds:
 2. the file references an `a` it doesn't declare, such as a global or a name in a Vue template, which dropping the alias would capture;
 3. another specifier also imports an `a`, since only one of them could drop its alias;
 4. `b` is used as a shorthand property (`{ b }`) or a bare export specifier (`export { b }`), where dropping the alias would only move it there, or as a JSX tag (`<B />`) while `a` starts with a lowercase letter, which would make it an intrinsic element;
-5. `a` can't be a binding: a string name, a reserved word, a TypeScript predefined type name such as `string` (in TypeScript only), or `default`, which is left to `no-rename-default`.
+5. `a` can't be a binding: a string name, a reserved word, or `default`, which is left to `no-rename-default`;
+6. `a` is a TypeScript predefined type name such as `string`, and `b` is used as a type, where `string` would mean the predefined type.
 
 The following patterns are considered problems:
 
@@ -62,6 +63,8 @@ export const state = { current }
 The fix renames the specifier and every reference to it, including the closing tags of JSX elements.
 
 In a Vue `<script setup>` block, an import used in the template is reported without a fix, since the template isn't renamed along with the script.
+
+The same goes for an import used as a type when the parser doesn't resolve that use, such as a TypeScript type annotation parsed by `@babel/eslint-parser`.
 
 ## When Not To Use It
 

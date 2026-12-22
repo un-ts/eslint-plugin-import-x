@@ -21,6 +21,18 @@ const jsxParsers = [
   parserOptions: { ecmaFeatures: { jsx: true } },
 }))
 
+const babelTypeScriptLanguageOptions = {
+  parser: require<TSESLint.Parser.LooseParserModule>(parsers.BABEL),
+  parserOptions: {
+    requireConfigFile: false,
+    babelOptions: {
+      configFile: false,
+      babelrc: false,
+      parserOpts: { plugins: ['typescript'] },
+    },
+  },
+}
+
 const vueLanguageOptions = {
   parser: require<TSESLint.Parser.LooseParserModule>('vue-eslint-parser'),
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
@@ -106,7 +118,28 @@ ruleTester.run('no-unnecessary-rename', rule, {
     tValid({ code: `import { default as main } from 'mod'` }),
     tValid({ code: `import { delete as remove } from 'mod'` }),
     tValid({ code: `import { await as wait } from 'mod'` }),
-    tValid({ code: `import { string as text } from 'mod'` }),
+
+    // the alias is used as a type, where the imported name is a predefined type
+    ...[undefined, babelTypeScriptLanguageOptions].map(languageOptions =>
+      tValid({
+        code: `
+          import type { string as Text } from 'mod'
+          export const text: Text = {}
+        `,
+        filename: testFilePath('foo.ts'),
+        languageOptions,
+      }),
+    ),
+
+    // the Babel parser doesn't list the global type as a reference
+    tValid({
+      code: `
+        import { Map as ImmutableMap } from 'immutable'
+        const cache: Map<string, number> = new ImmutableMap()
+      `,
+      filename: testFilePath('foo.ts'),
+      languageOptions: babelTypeScriptLanguageOptions,
+    }),
 
     // a component would become an intrinsic element
     ...jsxParsers.map(languageOptions =>
@@ -164,17 +197,19 @@ ruleTester.run('no-unnecessary-rename', rule, {
       filename: testFilePath('foo.vue'),
       languageOptions: vueLanguageOptions,
     }),
-    tValid({
-      code: `
+    ...['v-my-focus', 'v-myFocus'].map(directive =>
+      tValid({
+        code: `
         <script setup>
         import { vMyFocus as focusDirective } from 'ui'
         focusDirective.install()
         </script>
-        <template><input v-my-focus /></template>
+        <template><input ${directive} /></template>
       `,
-      filename: testFilePath('foo.vue'),
-      languageOptions: vueLanguageOptions,
-    }),
+        filename: testFilePath('foo.vue'),
+        languageOptions: vueLanguageOptions,
+      }),
+    ),
     tValid({
       code: `
         <script setup>
@@ -189,15 +224,60 @@ ruleTester.run('no-unnecessary-rename', rule, {
   ],
 
   invalid: [
-    // TypeScript's predefined type names are free in JavaScript
-    tInvalid({
-      code: `import { string as text } from 'mod'`,
-      output: `import { string } from 'mod'`,
-      languageOptions: {
-        parser: require<TSESLint.Parser.LooseParserModule>(parsers.ESPREE),
+    // a value can have the name of a predefined type, also in TypeScript
+    ...[
+      {},
+      { filename: testFilePath('foo.ts') },
+      {
+        languageOptions: {
+          parser: require<TSESLint.Parser.LooseParserModule>(parsers.ESPREE),
+        },
       },
-      errors: [{ messageId: 'unnecessaryRename' }],
-    }),
+    ].map(testCase =>
+      tInvalid({
+        code: `
+          import { string as text } from 'yup'
+          text()
+        `,
+        output: `
+          import { string } from 'yup'
+          string()
+        `,
+        errors: [{ messageId: 'unnecessaryRename' }],
+        ...testCase,
+      }),
+    ),
+
+    // a type is renamed with its import, unless the parser doesn't resolve it
+    ...[
+      'const options: ParserOptions = {}',
+      'const options: ParserOptions.Nested = {}',
+      'let options: typeof ParserOptions',
+      'class Options2 implements ParserOptions {}',
+    ].flatMap(code => [
+      tInvalid({
+        code: `
+          import { Options as ParserOptions } from 'config-parser'
+          ${code}
+        `,
+        output: `
+          import { Options } from 'config-parser'
+          ${code.replace('ParserOptions', 'Options')}
+        `,
+        filename: testFilePath('foo.ts'),
+        errors: [{ messageId: 'unnecessaryRename' }],
+      }),
+      tInvalid({
+        code: `
+          import { Options as ParserOptions } from 'config-parser'
+          ${code}
+        `,
+        output: null,
+        filename: testFilePath('foo.ts'),
+        languageOptions: babelTypeScriptLanguageOptions,
+        errors: [{ messageId: 'unnecessaryRename' }],
+      }),
+    ]),
 
     // a reference spelled with an escape is replaced whole
     ...[
@@ -388,6 +468,31 @@ ruleTester.run('no-unnecessary-rename', rule, {
       languageOptions: vueLanguageOptions,
       errors: [{ messageId: 'unnecessaryRename' }],
     }),
+    // a built-in directive isn't a use of a binding
+    ...[':id="id"', 'v-bind:id="id"', '@click="go"', 'v-else-if="id"'].map(
+      directive =>
+        tInvalid({
+          code: `
+        <script setup>
+        import { vBind as bind, vOn as on, vElseIf as elseIf } from 'helpers'
+        </script>
+        <template><p v-if="ok" /><p ${directive} /></template>
+      `,
+          output: `
+        <script setup>
+        import { vBind, vOn, vElseIf } from 'helpers'
+        </script>
+        <template><p v-if="ok" /><p ${directive} /></template>
+      `,
+          filename: testFilePath('foo.vue'),
+          languageOptions: vueLanguageOptions,
+          errors: [
+            { messageId: 'unnecessaryRename' },
+            { messageId: 'unnecessaryRename' },
+            { messageId: 'unnecessaryRename' },
+          ],
+        }),
+    ),
     // a property name in a Vue template isn't a use of the name
     tInvalid({
       code: `

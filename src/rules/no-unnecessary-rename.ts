@@ -57,7 +57,10 @@ const RESERVED_NAMES = new Set([
   'yield',
 ])
 
-/** TypeScript's predefined type names, which a TypeScript import can't bind. */
+/**
+ * TypeScript's predefined type names. An import can bind them, but a type
+ * annotation still means the predefined type.
+ */
 const TYPESCRIPT_TYPE_NAMES = new Set([
   'any',
   'bigint',
@@ -71,6 +74,25 @@ const TYPESCRIPT_TYPE_NAMES = new Set([
   'unknown',
 ])
 
+/** Vue's built-in directives, which never resolve to a binding. */
+const VUE_BUILT_IN_DIRECTIVES = new Set([
+  'bind',
+  'cloak',
+  'else',
+  'else-if',
+  'for',
+  'html',
+  'if',
+  'memo',
+  'model',
+  'on',
+  'once',
+  'pre',
+  'show',
+  'slot',
+  'text',
+])
+
 /** The template visitor of vue-eslint-parser, as far as this rule uses it. */
 interface VueParserServices {
   defineTemplateBodyVisitor?(
@@ -79,7 +101,7 @@ interface VueParserServices {
         rawName: string
         variables: Array<{ id: { name: string } }>
       }): void
-      VDirectiveKey(node: { name: { name: string } }): void
+      VDirectiveKey(node: { name: { name: string; rawName: string } }): void
       VExpressionContainer(node: {
         references: Array<{ id: { name: string } }>
       }): void
@@ -102,16 +124,17 @@ function toCamelCase(name: string) {
 
 /**
  * Whether the file declares a binding with the given name, or references one it
- * doesn't declare, such as a global, a JSX tag or a name in a Vue template.
+ * doesn't declare, such as a global, a JSX tag, a type or a name in a Vue
+ * template.
  *
  * @param scopeManager - The file's scope manager.
- * @param markupNames - The names JSX tags or a Vue template use.
+ * @param unscopedNames - The names JSX tags, types or a Vue template use.
  * @param name - The name to look for.
  * @returns Whether the name is in use anywhere in the file.
  */
 function isNameUsed(
   scopeManager: TSESLint.Scope.ScopeManager,
-  markupNames: Set<string>,
+  unscopedNames: Set<string>,
   name: string,
 ) {
   return (
@@ -124,7 +147,7 @@ function isNameUsed(
     scopeManager.globalScope!.through.some(
       reference => reference.identifier.name === name,
     ) ||
-    markupNames.has(name)
+    unscopedNames.has(name)
   )
 }
 
@@ -173,10 +196,13 @@ export default createRule<[], MessageId>({
   defaultOptions: [],
   create(context) {
     const specifiers: TSESTree.ImportSpecifier[] = []
-    const markupNames = new Set<string>()
+    const unscopedNames = new Set<string>()
     // Only ESLint 10's eslint-scope and typescript-eslint list JSX tags as
     // references, so they are resolved here for every parser.
     const jsxIdentifiers: TSESTree.JSXIdentifier[] = []
+    // The Babel parser doesn't list most uses of a TypeScript type as
+    // references.
+    const typeIdentifiers: TSESTree.Identifier[] = []
 
     const collectJSXTag = (
       node: TSESTree.JSXOpeningElement | TSESTree.JSXClosingElement,
@@ -190,7 +216,7 @@ export default createRule<[], MessageId>({
         (name !== node.name || !/^[a-z]/.test(name.name))
       ) {
         jsxIdentifiers.push(name)
-        markupNames.add(name.name)
+        unscopedNames.add(name.name)
       }
     }
 
@@ -202,18 +228,27 @@ export default createRule<[], MessageId>({
       JSXOpeningElement: collectJSXTag,
       JSXClosingElement: collectJSXTag,
 
+      ':matches(TSTypeReference, TSTypeQuery, TSInterfaceHeritage, TSClassImplements) > Identifier, TSQualifiedName > Identifier.left'(
+        node: TSESTree.Identifier,
+      ) {
+        typeIdentifiers.push(node)
+        unscopedNames.add(node.name)
+      },
+
       'Program:exit'() {
         const { sourceCode } = context
         for (const node of specifiers) {
           const imported = getValue(node.imported)
           const local = node.local.name
+          const localTypes = typeIdentifiers.filter(
+            identifier => identifier.name === local,
+          )
           if (
             node.imported.type !== 'Identifier' ||
             imported === local ||
             RESERVED_NAMES.has(imported) ||
-            // only the TypeScript parser and Babel set `importKind`
-            (node.importKind != null && TYPESCRIPT_TYPE_NAMES.has(imported)) ||
-            isNameUsed(sourceCode.scopeManager!, markupNames, imported) ||
+            (TYPESCRIPT_TYPE_NAMES.has(imported) && localTypes.length > 0) ||
+            isNameUsed(sourceCode.scopeManager!, unscopedNames, imported) ||
             specifiers.some(
               other => other !== node && getValue(other.imported) === imported,
             )
@@ -252,22 +287,31 @@ export default createRule<[], MessageId>({
             data: { imported, local },
             // vue-eslint-parser marks a `<script setup>` binding used in the
             // template with a reference to the declaration itself, and the
-            // template can't be renamed along with it.
-            fix: variable.references.some(
-              reference => reference.identifier === node.local,
-            )
-              ? null
-              : function* (fixer) {
-                  yield fixer.removeRange([
-                    node.imported.range[1],
-                    node.local.range[1],
-                  ])
-                  // A reference may spell the name with escapes, so it is
-                  // replaced whole.
-                  for (const identifier of identifiers.values()) {
-                    yield fixer.replaceText(identifier, imported)
-                  }
-                },
+            // template can't be renamed along with it. Nor can a type that the
+            // parser doesn't resolve, since a type parameter may shadow it.
+            fix:
+              variable.references.some(
+                reference => reference.identifier === node.local,
+              ) ||
+              localTypes.some(identifier =>
+                sourceCode.scopeManager!.scopes.every(scope =>
+                  scope.references.every(
+                    reference => reference.identifier !== identifier,
+                  ),
+                ),
+              )
+                ? null
+                : function* (fixer) {
+                    yield fixer.removeRange([
+                      node.imported.range[1],
+                      node.local.range[1],
+                    ])
+                    // A reference may spell the name with escapes, so it is
+                    // replaced whole.
+                    for (const identifier of identifiers.values()) {
+                      yield fixer.replaceText(identifier, imported)
+                    }
+                  },
           })
         }
       },
@@ -276,7 +320,8 @@ export default createRule<[], MessageId>({
     // A Vue template is walked on entering the program, before the imports are
     // checked. A component tag resolves to a binding of the same name, or of its
     // camel-case or Pascal-case spelling, and `<Ui.Button>` to `Ui`. A custom
-    // directive `v-my-dir` resolves to `vMyDir`.
+    // directive `v-my-dir` resolves to `vMyDir`, and `rawName` keeps the case of
+    // `v-myDir`.
     return (
       (
         context.sourceCode.parserServices as VueParserServices | undefined
@@ -285,20 +330,22 @@ export default createRule<[], MessageId>({
           VElement(node) {
             const [rootName] = node.rawName.split('.', 1)
             const camelName = toCamelCase(rootName)
-            markupNames
+            unscopedNames
               .add(rootName)
               .add(camelName)
               .add(camelName.charAt(0).toUpperCase() + camelName.slice(1))
             for (const { id } of node.variables) {
-              markupNames.add(id.name)
+              unscopedNames.add(id.name)
             }
           },
           VDirectiveKey(node) {
-            markupNames.add(toCamelCase(`v-${node.name.name}`))
+            if (!VUE_BUILT_IN_DIRECTIVES.has(node.name.name)) {
+              unscopedNames.add(toCamelCase(`v-${node.name.rawName}`))
+            }
           },
           VExpressionContainer(node) {
             for (const { id } of node.references) {
-              markupNames.add(id.name)
+              unscopedNames.add(id.name)
             }
           },
         },
