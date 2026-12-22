@@ -250,8 +250,7 @@ ruleTester.run('no-duplicates', rule, {
     }),
     tInvalid({
       code: "import { b } from 'bundled/sub'; import { a } from 'bundled'; import { c } from 'bundled/sub?raw'",
-      output:
-        "import { b, c } from 'bundled/sub'; import { a } from 'bundled'; ",
+      output: null,
       settings: bundledDeclarationSettings,
       errors: [
         createDuplicatedError('bundled/sub'),
@@ -273,8 +272,7 @@ ruleTester.run('no-duplicates', rule, {
     // #505: the same entry point of a whitelisted package is still a duplicate
     tInvalid({
       code: "import { quintOut } from 'svelte/easing'; import { onMount } from 'svelte'; import { linear } from 'svelte/easing?a'",
-      output:
-        "import { quintOut, linear } from 'svelte/easing'; import { onMount } from 'svelte'; ",
+      output: null,
       options: [{ whitelist: [['svelte', 'svelte/easing']] }],
       settings: sharedDeclarationSettings,
       errors: [
@@ -437,6 +435,15 @@ ruleTester.run('no-duplicates', rule, {
     tInvalid({
       code: "import x from './bar?optionX'; import y from './bar.js?optionX';",
       options: [{ considerQueryString: true }],
+      settings: { 'import-x/resolver': 'webpack' },
+      // @ts-expect-error path ends up hardcoded
+      errors: 2,
+    }),
+
+    // a query can make a bundler load something else, so the fix doesn't drop it
+    tInvalid({
+      code: "import { x } from './bar'; import raw from './bar?raw';",
+      output: null,
       settings: { 'import-x/resolver': 'webpack' },
       // @ts-expect-error path ends up hardcoded
       errors: 2,

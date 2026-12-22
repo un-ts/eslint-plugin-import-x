@@ -87,6 +87,9 @@ function getDeclaredModules(filePath: string, context: RuleContext) {
 const getSpecifier = (node: ImportOrReexport) =>
   node.source.value.split('?', 1)[0]
 
+const getQuery = (node: ImportOrReexport) =>
+  node.source.value.slice(getSpecifier(node).length)
+
 /**
  * Splits imports that resolve to one declaration file into the entry points it
  * declares with `declare module`: `svelte` and `svelte/transition` share
@@ -167,6 +170,10 @@ function checkImports<T extends ImportOrReexport>(
       continue
     }
 
+    // A query can make a bundler load something else (`./foo?raw` gives the
+    // file as a string), so imports that differ in it are reported but not merged
+    const sameQuery = nodes.every(node => getQuery(node) === getQuery(nodes[0]))
+
     for (let i = 0, len = nodes.length; i < len; i++) {
       const node = nodes[i]
       context.report({
@@ -177,7 +184,7 @@ function checkImports<T extends ImportOrReexport>(
         },
         // Attach the autofix (if any) to the first import only
         fix:
-          i === 0
+          i === 0 && sameQuery
             ? reexports
               ? getReexportsFix(
                   nodes as Reexport[],
