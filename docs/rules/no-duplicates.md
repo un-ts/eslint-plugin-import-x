@@ -68,30 +68,30 @@ import { b } from './data' with { mode: 'strict', type: 'json' }
 
 ### Query Strings
 
-By default, this rule ignores query strings (i.e. paths followed by a question mark), and thus imports from `./mod?a` and `./mod?b` will be considered as duplicates. However you can use the option `considerQueryString` to handle them as different (primarily because browsers will resolve those imports differently).
+By default, this rule ignores query strings (i.e. paths followed by a question mark), so imports from `./mod?a` and `./mod?b` are considered duplicates and are reported. Use `considerQueryString: true` to treat them as different modules instead, as browsers and bundlers can resolve them differently.
 
-The fix does not merge imports whose query strings differ, since a query can make a bundler load something else, such as the file contents as a string with Vite's `?raw`. These duplicates are reported, but left to you:
+Because a query can make a bundler load something else, such as Vite's `?raw` returning the file contents as a string, the autofix does not merge imports when their query strings differ. With the default configuration these duplicates are still reported, but left for you to resolve; imports with the same query string are still reported and autofixed.
 
 ```js
+// Reported, but not autofixed, with the default configuration
 import { extract } from './utils'
 import utilsContent from './utils?raw'
 ```
 
-Config:
+If query strings distinguish modules in your setup, enable `considerQueryString: true`; imports that differ only in their query strings then become valid:
 
 ```json
 "import-x/no-duplicates": ["error", {"considerQueryString": true}]
 ```
 
-And then the following code becomes valid:
-
 ```js
+// Valid
 import minifiedMod from './mod?minify'
 import noCommentsMod from './mod?comments=0'
 import originalMod from './mod'
 ```
 
-It will still catch duplicates when using the same module and the exact same query string:
+It will still catch duplicates when using the same module and the exact same query string, and those can still be autofixed:
 
 ```js
 import SomeDefaultClass from './mod?minify'
