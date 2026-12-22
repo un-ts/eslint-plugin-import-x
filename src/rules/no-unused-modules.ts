@@ -35,6 +35,7 @@ import {
   createRule,
   resolve,
   getFileExtensions,
+  isInTSModuleBlock,
   isTypeOnlyImportOrExport,
   readPkgUp,
   visit,
@@ -1073,6 +1074,10 @@ export default createRule<Options[], MessageId>({
         checkExportPresence(node)
       },
       ExportDefaultDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         checkUsage(
           node,
           DEFAULT,
@@ -1080,11 +1085,15 @@ export default createRule<Options[], MessageId>({
         )
       },
       ExportAllDeclaration(node) {
-        if (node.exported) {
+        if (node.exported && !isInTSModuleBlock(node)) {
           checkUsage(node, getValue(node.exported), node.exportKind === 'type')
         }
       },
       ExportNamedDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         for (const specifier of node.specifiers) {
           const exported = getValue(specifier.exported)
           checkUsage(

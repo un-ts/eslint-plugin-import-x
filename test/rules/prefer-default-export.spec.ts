@@ -215,6 +215,18 @@ ruleTester.run('prefer-default-export', rule, {
       `,
       errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
     }),
+    // only Babel parses `export default from`
+    tInvalid({
+      code: `
+        export const foo = 'foo'
+        declare module 'bar' {
+          export default from 'baz'
+        }
+      `,
+      filename: 'foo.ts',
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [{ ...createSingleError('ExportNamedDeclaration'), line: 2 }],
+    }),
     tInvalid({
       code: `export const foo = 'foo';`,
       errors: [createSingleError('ExportNamedDeclaration')],
