@@ -86,15 +86,16 @@ export function normalizeConfigResolvers(
   return [...map.values()]
 }
 
-// The new `node` resolver goes first and `eslint-import-resolver-node` is only
-// a fallback, so it is not loaded until a lookup gets that far
+// A disabled resolver is never loaded. The new `node` resolver goes first and
+// `eslint-import-resolver-node` is only a fallback, so it is not loaded until a
+// lookup gets that far
 function resolverEntry(
   name: string,
   enable: boolean,
   options: unknown,
   sourceFile: string,
 ): Required<LegacyResolverObject> {
-  if (!LEGACY_NODE_RESOLVERS.has(name)) {
+  if (enable && !LEGACY_NODE_RESOLVERS.has(name)) {
     return {
       name,
       enable,

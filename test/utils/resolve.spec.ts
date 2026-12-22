@@ -229,6 +229,27 @@ describe('resolve', () => {
     expect(testContextReports[0].loc).toEqual({ line: 1, column: 0 })
   })
 
+  it('does not load a disabled resolver', () => {
+    for (const name of ['doesnt-exist', './load-error-resolver']) {
+      for (const [resolver, expected] of [
+        [{ [name]: false }, undefined],
+        [{ [name]: false, node: true }, testFilePath('./bar.jsx')],
+        [['node', { [name]: false }], testFilePath('./bar.jsx')],
+      ] as const) {
+        const context = testContext({ 'import-x/resolver': resolver } as never)
+
+        const testContextReports: Array<TSESLint.ReportDescriptor<string>> = []
+
+        context.report = reportInfo => {
+          testContextReports.push(reportInfo)
+        }
+
+        expect(resolve('./bar.jsx', context)).toBe(expected)
+        expect(testContextReports).toEqual([])
+      }
+    }
+  })
+
   it('ignores a `node` module beside package.json that is not a resolver', () => {
     const context = testContext()
 
