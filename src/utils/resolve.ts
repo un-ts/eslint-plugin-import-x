@@ -315,8 +315,7 @@ function fullResolve(
   context: ChildContext | RuleContext,
 ) {
   // check if this is a bonus core module
-  const coreSet = new Set(settings['import-x/core-modules'])
-  if (coreSet.has(modulePath)) {
+  if (settings['import-x/core-modules']?.includes(modulePath)) {
     return {
       found: true,
       path: null,
@@ -395,12 +394,11 @@ function fullResolve(
         : [sourceFile, context.physicalFilename]
 
     for (const sourceFile of sourceFiles) {
-      for (const {
-        enable,
-        name,
-        options,
-        resolver,
-      } of normalizeConfigResolvers(configResolvers, sourceFile)) {
+      for (const entry of normalizeConfigResolvers(
+        configResolvers,
+        sourceFile,
+      )) {
+        const { enable, name, options } = entry
         if (!enable) {
           continue
         }
@@ -427,10 +425,12 @@ function fullResolve(
             return resolved
           }
 
-          if (!resolver) {
+          if (!entry.resolver) {
             continue
           }
         }
+
+        const { resolver } = entry
 
         const resolved = setRuleContext(context, () =>
           resolveWithLegacyResolver(resolver, options, modulePath, sourceFile),

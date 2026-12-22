@@ -54,12 +54,7 @@ export function normalizeConfigResolvers(
   for (const nameOrRecordOrObject of resolverArray) {
     if (typeof nameOrRecordOrObject === 'string') {
       const name = nameOrRecordOrObject
-      map.set(name, {
-        name,
-        enable: true,
-        options: undefined,
-        resolver: requireResolver(name, sourceFile),
-      })
+      map.set(name, resolverEntry(name, true, undefined, sourceFile))
     } else if (typeof nameOrRecordOrObject === 'object') {
       if (nameOrRecordOrObject.name && nameOrRecordOrObject.resolver) {
         const object = nameOrRecordOrObject as LegacyResolverObject
@@ -68,21 +63,16 @@ export function normalizeConfigResolvers(
       } else {
         const record = nameOrRecordOrObject as LegacyResolverRecord
         for (const [name, enableOrOptions] of Object.entries(record)) {
-          const resolver = requireResolver(name, sourceFile)
           if (typeof enableOrOptions === 'boolean') {
-            map.set(name, {
+            map.set(
               name,
-              enable: enableOrOptions,
-              options: undefined,
-              resolver,
-            })
+              resolverEntry(name, enableOrOptions, undefined, sourceFile),
+            )
           } else {
-            map.set(name, {
+            map.set(
               name,
-              enable: true,
-              options: enableOrOptions,
-              resolver,
-            })
+              resolverEntry(name, true, enableOrOptions, sourceFile),
+            )
           }
         }
       }
@@ -94,6 +84,39 @@ export function normalizeConfigResolvers(
   }
 
   return [...map.values()]
+}
+
+// A disabled resolver is never loaded. The new `node` resolver goes first and
+// `eslint-import-resolver-node` is only a fallback, so it is not loaded until a
+// lookup gets that far
+function resolverEntry(
+  name: string,
+  enable: boolean,
+  options: unknown,
+  sourceFile: string,
+): Required<LegacyResolverObject> {
+  if (enable && !LEGACY_NODE_RESOLVERS.has(name)) {
+    return {
+      name,
+      enable,
+      options,
+      resolver: requireResolver(name, sourceFile),
+    }
+  }
+  let loaded: LegacyResolver | undefined
+  let isLoaded = false
+  return {
+    name,
+    enable,
+    options,
+    get resolver() {
+      if (!isLoaded) {
+        loaded = requireResolver(name, sourceFile)
+        isLoaded = true
+      }
+      return loaded!
+    },
+  }
 }
 
 export const LEGACY_NODE_RESOLVERS = new Set([

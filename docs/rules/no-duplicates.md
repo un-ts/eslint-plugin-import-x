@@ -68,23 +68,32 @@ import { b } from './data' with { mode: 'strict', type: 'json' }
 
 ### Query Strings
 
-By default, this rule ignores query strings (i.e. paths followed by a question mark), and thus imports from `./mod?a` and `./mod?b` will be considered as duplicates. However you can use the option `considerQueryString` to handle them as different (primarily because browsers will resolve those imports differently).
+Whether imports that differ only in their query string are duplicates depends on the configured resolver. With the default node resolver, the query is kept in the resolved path, so `./mod?a` and `./mod?b` resolve to different modules and are not reported. Resolvers that drop the query from the resolved path (for example, the webpack resolver or some TypeScript resolver setups) resolve both to the same path, so the rule reports them as duplicates by default. Set `considerQueryString: true` to append the query to the resolved path and treat imports with different query strings as different modules even when the resolver drops it.
 
-Config:
+Because a query can make a bundler load something else, such as Vite's `?raw` returning the file contents as a string, the autofix does not merge a duplicate group when its imports have differing query strings. If the resolver has grouped imports from `./utils` and `./utils?raw`, the default configuration reports them but leaves the group unfixed:
+
+```js
+// Reported, but not autofixed, with the default configuration
+import { extract } from './utils'
+import utilsContent from './utils?raw'
+```
+
+If the resolver drops the query and you want query-distinct imports to be valid, enable `considerQueryString: true`:
 
 ```json
 "import-x/no-duplicates": ["error", {"considerQueryString": true}]
 ```
 
-And then the following code becomes valid:
+Then imports that differ only in their query strings are valid:
 
 ```js
+// Valid
 import minifiedMod from './mod?minify'
 import noCommentsMod from './mod?comments=0'
 import originalMod from './mod'
 ```
 
-It will still catch duplicates when using the same module and the exact same query string:
+It will still catch duplicates when using the same module and the exact same query string. Same-query duplicates are autofixed only when the whole duplicate group has that same query string and the other fix preconditions are met; a differing query anywhere in the group causes the group to be reported without a fix.
 
 ```js
 import SomeDefaultClass from './mod?minify'

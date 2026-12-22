@@ -6,10 +6,19 @@ import type { RuleContext } from '../types.js'
 import { pkgDir } from './pkg-dir.js'
 import { readPkgUp } from './read-pkg-up.js'
 
+// A rule context lives for one file, so this walk up to `package.json` is
+// done once per file and rule instead of once per import
+const contextPackagePaths = new WeakMap<RuleContext, string>()
+
 export function getContextPackagePath(context: RuleContext) {
-  // With no package.json above the file, the directory ESLint runs in stands in
-  // for the root of the package, as it does when loading a legacy resolver.
-  return getFilePackagePath(context.physicalFilename) ?? context.cwd
+  let packagePath = contextPackagePaths.get(context)
+  if (packagePath === undefined) {
+    // With no package.json above the file, the directory ESLint runs in stands in
+    // for the root of the package, as it does when loading a legacy resolver.
+    packagePath = getFilePackagePath(context.physicalFilename) ?? context.cwd
+    contextPackagePaths.set(context, packagePath)
+  }
+  return packagePath
 }
 
 const realPackagePaths = new Map<string, string>()
