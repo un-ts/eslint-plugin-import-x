@@ -72,6 +72,21 @@ ruleTester.run('no-named-as-default-member', rule, {
       },
     }),
 
+    // the import is shadowed
+    tValid({
+      code: 'import bar from "./bar"; list.map(bar => bar.foo);',
+    }),
+    tValid({
+      code: 'import bar from "./bar"; function f(bar) { const { foo } = bar; }',
+    }),
+    // a computed key is not a member name
+    tValid({
+      code: 'import bar from "./bar"; const foo = "x"; bar[foo];',
+    }),
+    tValid({
+      code: 'import bar from "./bar"; const foo = "x"; const { [foo]: baz } = bar;',
+    }),
+
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
   ],
 
@@ -111,6 +126,19 @@ ruleTester.run('no-named-as-default-member', rule, {
           { objectName: 'bar', propName: 'foo', sourcePath: './bar' },
           'MemberExpression',
         ),
+      ],
+    }),
+    // only the use of the import is reported, not the shadowed one
+    tInvalid({
+      code: 'import bar from "./bar"; list.map(bar => bar.foo); function f() { return bar.foo; }',
+      errors: [
+        {
+          ...createMemberError(
+            { objectName: 'bar', propName: 'foo', sourcePath: './bar' },
+            'MemberExpression',
+          ),
+          column: 74,
+        },
       ],
     }),
     tInvalid({

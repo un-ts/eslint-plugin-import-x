@@ -3,7 +3,7 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
 import { getExportKind, hasExplicitExport, ModuleInfo } from '../core/index.js'
-import { importDeclaration, createRule } from '../utils/index.js'
+import { createRule, declaredScope, importDeclaration } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
 type MessageId = 'member'
@@ -30,17 +30,21 @@ export default createRule<[], MessageId>({
     >()
     const allPropertyLookups = new Map<
       string,
-      Array<{ node: TSESTree.Node; propName: string }>
+      Array<{
+        node: TSESTree.Node
+        object: TSESTree.Identifier
+        propName: string
+      }>
     >()
 
     function storePropertyLookup(
-      objectName: string,
+      object: TSESTree.Identifier,
       propName: string,
       node: TSESTree.Node,
     ) {
-      const lookups = allPropertyLookups.get(objectName) || []
-      lookups.push({ node, propName })
-      allPropertyLookups.set(objectName, lookups)
+      const lookups = allPropertyLookups.get(object.name) || []
+      lookups.push({ node, object, propName })
+      allPropertyLookups.set(object.name, lookups)
     }
 
     return {
@@ -63,31 +67,30 @@ export default createRule<[], MessageId>({
       },
 
       MemberExpression(node) {
-        if ('name' in node.object && 'name' in node.property) {
-          storePropertyLookup(node.object.name, node.property.name, node)
+        // `foo[bar]` doesn't access a member named `bar`
+        if (
+          !node.computed &&
+          node.object.type === 'Identifier' &&
+          node.property.type === 'Identifier'
+        ) {
+          storePropertyLookup(node.object, node.property.name, node)
         }
       },
 
       VariableDeclarator(node) {
-        const isDestructure =
-          node.id.type === 'ObjectPattern' && node.init?.type === 'Identifier'
-
         if (
-          !isDestructure ||
-          !node.init ||
-          !('name' in node.init) ||
-          !('properties' in node.id)
+          node.id.type !== 'ObjectPattern' ||
+          node.init?.type !== 'Identifier'
         ) {
           return
         }
 
-        const objectName = node.init.name
-
         for (const prop of node.id.properties) {
-          if (!('key' in prop) || !('name' in prop.key)) {
+          // true for rest properties and computed keys
+          if (!('key' in prop) || prop.computed || !('name' in prop.key)) {
             continue
-          } // true for rest properties
-          storePropertyLookup(objectName, prop.key.name, prop.key)
+          }
+          storePropertyLookup(node.init, prop.key.name, prop.key)
         }
       },
 
@@ -98,7 +101,7 @@ export default createRule<[], MessageId>({
             continue
           }
 
-          for (const { propName, node } of lookups) {
+          for (const { propName, object, node } of lookups) {
             // the default import can have a "default" property
             if (propName === 'default') {
               continue
@@ -108,6 +111,10 @@ export default createRule<[], MessageId>({
             }
             // an exported type can't be what a value member access was meant to be
             if (getExportKind(fileImport.moduleInfo, propName) === 'type') {
+              continue
+            }
+            // a parameter or local variable may shadow the import
+            if (declaredScope(context, object) !== 'module') {
               continue
             }
 
