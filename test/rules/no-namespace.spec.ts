@@ -345,5 +345,16 @@ ruleTester.run('no-namespace', rule, {
         parserOptions: { ecmaVersion: 2015, sourceType: 'module' },
       },
     }),
+    tInvalid({
+      code: "import * as foo from './foo';\nflorp(foo.bar);",
+      output: "import { bar } from './foo';\nflorp(bar);",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: { parserOptions: { sourceType: 'commonjs' } },
+    }),
+    tInvalid({
+      code: "interface foo {}\nimport * as foo from './foo';\nflorp(foo.bar);",
+      output: "interface foo {}\nimport { bar } from './foo';\nflorp(bar);",
+      errors: [NO_NAMESPACE_ERROR],
+    }),
   ],
 })
