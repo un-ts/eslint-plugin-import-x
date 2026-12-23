@@ -168,9 +168,11 @@ function inTypePosition(node: TSESTree.Node) {
 }
 
 /**
- * The type of the scope that declares `name`, as seen from `node`. ESLint only
- * records references for JSX names since v10, so `declaredScope()`, which looks
- * them up, can't be used for a `JSXIdentifier`.
+ * The type of the scope that declares the value `name`, as seen from `node`.
+ *
+ * `declaredScope()` needs a reference for the identifier, which isn't always
+ * recorded for a `JSXIdentifier`: never by `@babel/eslint-parser` or by espree
+ * before ESLint v10, and only for the opening tag by espree since v10.
  */
 function declaredScopeByName(
   context: TSESLint.RuleContext<MessageId, [Options]>,
@@ -179,7 +181,20 @@ function declaredScopeByName(
 ) {
   let scope: TSESLint.Scope.Scope | null = context.sourceCode.getScope(node)
   while (scope !== null) {
-    if (scope.set.has(name)) {
+    // a parameter default can't see what the function body declares
+    const bodyStart =
+      scope.type === 'function' && scope.block.type !== 'Program'
+        ? scope.block.body?.range[0]
+        : undefined
+    const inParams = bodyStart !== undefined && node.range[0] < bodyStart
+
+    if (
+      scope.set.get(name)?.defs.some(
+        def =>
+          // types don't shadow values
+          def.type !== 'Type' && !(inParams && def.name.range[0] >= bodyStart),
+      )
+    ) {
       return scope.type
     }
     scope = scope.upper

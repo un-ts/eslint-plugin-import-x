@@ -274,6 +274,25 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
   }),
 
+  // a parameter is visible in the default of another one
+  tValid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo(Names, el = <Names.e />) { return el }
+    `,
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  }),
+  tValid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo(Names, el = <Names.e />) { return el }
+    `,
+    languageOptions: {
+      parser: require(parsers.ESPREE),
+      parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+    },
+  }),
+
   // a parameter that shadows the namespace is not checked, even when the
   // namespace is also referenced in the same scope by a type annotation
   tValid({
@@ -614,6 +633,52 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
     code: `
       import * as Names from './named-exports'
       const Foo = ({ Other }) => <Names.e />
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: {
+      parser: require(parsers.ESPREE),
+      parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+    },
+  }),
+
+  // types don't shadow the namespace
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo() { type Names = {}; return <Names.e /> }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  }),
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo() { interface Names {} return <Names.e /> }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  }),
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo<Names>() { return <Names.e /> }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  }),
+  // a parameter default doesn't see what the function body declares
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo(el = <Names.e />) { const Names = {}; return el }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  }),
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo(el = <Names.e />) { const Names = {}; return el }
     `,
     errors: [createNotFoundInNamespaceError('e', 'Names')],
     languageOptions: {
