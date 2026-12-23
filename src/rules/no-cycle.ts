@@ -27,9 +27,20 @@ export interface Traverser {
 
 interface QueuedTraverser extends Traverser {
   path: string
+  paths: string[]
 }
 
-const traversed = new Set<string>()
+type Route = Traverser['route']
+
+interface Cycle {
+  route: Route
+  paths: string[]
+}
+
+interface RouteTail {
+  route: Route
+  start: number
+}
 
 export default createRule<[Options?], MessageId>({
   name: 'no-cycle',
@@ -86,6 +97,10 @@ export default createRule<[Options?], MessageId>({
     if (filename === '<text>') {
       return {}
     } // can't cycle-check a non-file
+
+    const traversed = new Set<string>()
+    const checkedImports = new Set<string>()
+    const routesToFilename = new Map<string, RouteTail>()
 
     const options = context.options[0] || {}
 
@@ -151,17 +166,54 @@ export default createRule<[Options?], MessageId>({
           return // no-self-import territory
         }
 
-        if (traversed.has(imported.path)) {
+        if (checkedImports.has(imported.path) || traversed.has(imported.path)) {
+          return
+        }
+
+        checkedImports.add(imported.path)
+
+        const knownTail = routesToFilename.get(imported.path)
+        if (knownTail && tailLength(knownTail) + 1 <= maxDepth) {
+          reportCycle(tailRoute(knownTail))
           return
         }
 
         traversed.add(imported.path)
+        const queued = [imported.path]
+        let truncated = false
+        let shortest: Cycle | undefined
 
         const untraversed: QueuedTraverser[] = [
-          { mget: () => imported, path: imported.path, route: [] },
+          {
+            mget: () => imported,
+            path: imported.path,
+            paths: [imported.path],
+            route: [],
+          },
         ]
 
-        function detectCycle({ mget, route }: Traverser) {
+        function reportCycle(route: Route) {
+          if (route.length > 0) {
+            context.report({
+              node: importer,
+              messageId: 'cycleSource',
+              data: {
+                source: routeString(route),
+              },
+            })
+          } else {
+            context.report({
+              node: importer,
+              messageId: 'cycle',
+            })
+          }
+        }
+
+        function detectCycle({
+          mget,
+          route,
+          paths,
+        }: QueuedTraverser): Cycle | undefined {
           const m = mget()
 
           if (m == null) {
@@ -209,51 +261,100 @@ export default createRule<[Options?], MessageId>({
              * B.ts: `import type { Bar } from './a'`
              */
             if (path === filename && toTraverse.length > 0) {
-              return true
+              return { route, paths }
             }
-            if (route.length + 1 < maxDepth) {
-              traversed.add(path)
-              untraversed.push({
-                mget,
-                path,
-                route: [...route, toTraverse[0].source],
-              })
-            }
+            followDependency(
+              { route, paths },
+              { mget, path },
+              toTraverse[0].source,
+            )
           }
         }
 
-        while (untraversed.length > 0) {
-          const next = untraversed.shift()! // bfs!
-          if (detectCycle(next)) {
-            // Pending modules may still be imported elsewhere in this file.
-            for (const { path } of untraversed) {
-              traversed.delete(path)
-            }
-            if (next.route.length > 0) {
-              context.report({
-                node: importer,
-                messageId: 'cycleSource',
-                data: {
-                  source: routeString(next.route),
-                },
-              })
-            } else {
-              context.report({
-                node: importer,
-                messageId: 'cycle',
-              })
+        function followDependency(
+          { route, paths }: Pick<QueuedTraverser, 'route' | 'paths'>,
+          { mget, path }: Pick<QueuedTraverser, 'mget' | 'path'>,
+          source: Route[number],
+        ) {
+          const knownTail = routesToFilename.get(path)
+          if (
+            knownTail &&
+            route.length + tailLength(knownTail) + 2 <= maxDepth
+          ) {
+            if (
+              !shortest ||
+              route.length + tailLength(knownTail) + 1 < shortest.route.length
+            ) {
+              shortest = {
+                route: [...route, source, ...tailRoute(knownTail)],
+                paths: [...paths, path],
+              }
             }
             return
           }
+          if (route.length + 1 < maxDepth) {
+            traversed.add(path)
+            queued.push(path)
+            untraversed.push({
+              mget,
+              path,
+              paths: [...paths, path],
+              route: [...route, source],
+            })
+          } else {
+            truncated = true
+          }
+        }
+
+        // Only a complete, cycle-free search shows its modules don't lead back.
+        function releaseQueued() {
+          for (const path of queued) {
+            traversed.delete(path)
+          }
+        }
+
+        while (
+          untraversed.length > 0 &&
+          (!shortest || untraversed[0].route.length < shortest.route.length)
+        ) {
+          const next = untraversed.shift()! // bfs!
+          const cycle = detectCycle(next)
+          if (cycle) {
+            shortest = cycle
+            break
+          }
+        }
+
+        if (shortest) {
+          releaseQueued()
+          for (const [index, path] of shortest.paths.entries()) {
+            if (!routesToFilename.has(path)) {
+              routesToFilename.set(path, {
+                route: shortest.route,
+                start: index,
+              })
+            }
+          }
+          reportCycle(shortest.route)
+          return
+        }
+
+        if (truncated) {
+          releaseQueued()
         }
       }, context.options[0]),
-      'Program:exit'() {
-        traversed.clear()
-      },
     }
   },
 })
 
 function routeString(route: Array<ModuleImportDeclaration['source']>) {
   return route.map(s => `${s.value}:${s.loc.start.line}`).join('=>')
+}
+
+function tailLength({ route, start }: RouteTail) {
+  return route.length - start
+}
+
+function tailRoute({ route, start }: RouteTail) {
+  return route.slice(start)
 }

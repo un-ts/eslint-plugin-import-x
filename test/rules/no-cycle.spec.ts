@@ -412,5 +412,45 @@ ruleTester.run('no-cycle', rule, {
         { messageId: 'cycle', line: 2 },
       ],
     }),
+    tInvalid({
+      code: [
+        'import direct from "./revisit/direct"',
+        'import viaDirect from "./revisit/via-direct"',
+      ].join('\n'),
+      errors: [
+        { messageId: 'cycle', line: 1 },
+        { ...createCycleSourceError('./direct:1'), line: 2 },
+      ],
+    }),
+    // #706's original order: the longer route is checked first, then the
+    // shorter direct import reuses the route the first search reported.
+    tInvalid({
+      code: [
+        'import viaDirect from "./revisit/via-direct"',
+        'import direct from "./revisit/direct"',
+      ].join('\n'),
+      errors: [
+        { ...createCycleSourceError('./direct:1'), line: 1 },
+        { messageId: 'cycle', line: 2 },
+      ],
+    }),
+    // A known route through `direct` is too long for maxDepth: 1, so the
+    // second import must not report it.
+    tInvalid({
+      code: [
+        'import direct from "./revisit/direct"',
+        'import viaDirect from "./revisit/via-direct"',
+      ].join('\n'),
+      options: [{ maxDepth: 1 }],
+      errors: [{ messageId: 'cycle', line: 1 }],
+    }),
+    tInvalid({
+      code: [
+        'import top from "./depth-limited/top"',
+        'import middle from "./depth-limited/middle"',
+      ].join('\n'),
+      options: [{ maxDepth: 2 }],
+      errors: [{ ...createCycleSourceError('./bottom:1'), line: 2 }],
+    }),
   ],
 })
