@@ -58,8 +58,8 @@ export default createRule<[Options?], MessageId>({
         }
 
         const scopeVariables = context.sourceCode.getScope(node).variables
-        const namespaceVariable = scopeVariables.find(
-          variable => variable.defs[0].node === node,
+        const namespaceVariable = scopeVariables.find(variable =>
+          variable.defs.some(def => def.node === node),
         )!
         const namespaceReferences = namespaceVariable.references
         const namespaceIdentifiers = namespaceReferences.map(
