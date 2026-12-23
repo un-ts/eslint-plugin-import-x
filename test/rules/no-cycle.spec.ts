@@ -412,5 +412,23 @@ ruleTester.run('no-cycle', rule, {
         { messageId: 'cycle', line: 2 },
       ],
     }),
+    tInvalid({
+      code: [
+        'import direct from "./revisit/direct"',
+        'import viaDirect from "./revisit/via-direct"',
+      ].join('\n'),
+      errors: [
+        { messageId: 'cycle', line: 1 },
+        { ...createCycleSourceError('./direct:1'), line: 2 },
+      ],
+    }),
+    tInvalid({
+      code: [
+        'import top from "./depth-limited/top"',
+        'import middle from "./depth-limited/middle"',
+      ].join('\n'),
+      options: [{ maxDepth: 2 }],
+      errors: [{ ...createCycleSourceError('./bottom:1'), line: 2 }],
+    }),
   ],
 })

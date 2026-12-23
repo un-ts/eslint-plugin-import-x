@@ -27,9 +27,19 @@ export interface Traverser {
 
 interface QueuedTraverser extends Traverser {
   path: string
+  paths: string[]
+}
+
+type Route = Traverser['route']
+
+interface Cycle {
+  route: Route
+  paths: string[]
 }
 
 const traversed = new Set<string>()
+const checkedImports = new Set<string>()
+const routesToFilename = new Map<string, Route>()
 
 export default createRule<[Options?], MessageId>({
   name: 'no-cycle',
@@ -151,17 +161,54 @@ export default createRule<[Options?], MessageId>({
           return // no-self-import territory
         }
 
-        if (traversed.has(imported.path)) {
+        if (checkedImports.has(imported.path) || traversed.has(imported.path)) {
+          return
+        }
+
+        checkedImports.add(imported.path)
+
+        const knownRoute = routesToFilename.get(imported.path)
+        if (knownRoute && knownRoute.length + 1 <= maxDepth) {
+          reportCycle(knownRoute)
           return
         }
 
         traversed.add(imported.path)
+        const queued = [imported.path]
+        let truncated = false
+        let shortest: Cycle | undefined
 
         const untraversed: QueuedTraverser[] = [
-          { mget: () => imported, path: imported.path, route: [] },
+          {
+            mget: () => imported,
+            path: imported.path,
+            paths: [imported.path],
+            route: [],
+          },
         ]
 
-        function detectCycle({ mget, route }: Traverser) {
+        function reportCycle(route: Route) {
+          if (route.length > 0) {
+            context.report({
+              node: importer,
+              messageId: 'cycleSource',
+              data: {
+                source: routeString(route),
+              },
+            })
+          } else {
+            context.report({
+              node: importer,
+              messageId: 'cycle',
+            })
+          }
+        }
+
+        function detectCycle({
+          mget,
+          route,
+          paths,
+        }: QueuedTraverser): Cycle | undefined {
           const m = mget()
 
           if (m == null) {
@@ -209,46 +256,84 @@ export default createRule<[Options?], MessageId>({
              * B.ts: `import type { Bar } from './a'`
              */
             if (path === filename && toTraverse.length > 0) {
-              return true
+              return { route, paths }
+            }
+            const knownRoute = routesToFilename.get(path)
+            if (
+              knownRoute &&
+              route.length + knownRoute.length + 2 <= maxDepth
+            ) {
+              if (
+                !shortest ||
+                route.length + knownRoute.length + 1 < shortest.route.length
+              ) {
+                shortest = {
+                  route: [...route, toTraverse[0].source, ...knownRoute],
+                  paths: [...paths, path],
+                }
+              }
+              continue
             }
             if (route.length + 1 < maxDepth) {
               traversed.add(path)
+              queued.push(path)
               untraversed.push({
                 mget,
                 path,
+                paths: [...paths, path],
                 route: [...route, toTraverse[0].source],
               })
+            } else {
+              truncated = true
             }
           }
         }
 
-        while (untraversed.length > 0) {
-          const next = untraversed.shift()! // bfs!
-          if (detectCycle(next)) {
-            // Pending modules may still be imported elsewhere in this file.
-            for (const { path } of untraversed) {
-              traversed.delete(path)
-            }
-            if (next.route.length > 0) {
-              context.report({
-                node: importer,
-                messageId: 'cycleSource',
-                data: {
-                  source: routeString(next.route),
-                },
-              })
-            } else {
-              context.report({
-                node: importer,
-                messageId: 'cycle',
-              })
-            }
-            return
+        /**
+         * Later imports in this file reuse what this search learned: modules on
+         * a reported route lead back along the rest of it, which is their
+         * shortest route too, and modules a complete search could not lead back
+         * from never will. Modules queued by a search that found a cycle or was
+         * cut short by `maxDepth` are unknown, so they are searched again.
+         */
+        function releaseQueued() {
+          for (const path of queued) {
+            traversed.delete(path)
           }
+        }
+
+        // A known route can only be beaten by one found at a shallower level.
+        while (
+          untraversed.length > 0 &&
+          (!shortest || untraversed[0].route.length < shortest.route.length)
+        ) {
+          const next = untraversed.shift()! // bfs!
+          const cycle = detectCycle(next)
+          if (cycle) {
+            shortest = cycle
+            break
+          }
+        }
+
+        if (shortest) {
+          releaseQueued()
+          for (const [index, path] of shortest.paths.entries()) {
+            if (!routesToFilename.has(path)) {
+              routesToFilename.set(path, shortest.route.slice(index))
+            }
+          }
+          reportCycle(shortest.route)
+          return
+        }
+
+        if (truncated) {
+          releaseQueued()
         }
       }, context.options[0]),
       'Program:exit'() {
         traversed.clear()
+        checkedImports.clear()
+        routesToFilename.clear()
       },
     }
   },
