@@ -666,6 +666,32 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
     errors: [createNotFoundInNamespaceError('e', 'Names')],
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
   }),
+  // neither do Flow types
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo() { type Names = {}; return <Names.e /> }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo() { interface Names {} return <Names.e /> }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
+  tInvalid({
+    code: `
+      import * as Names from './named-exports'
+      function Foo<Names>() { return <Names.e /> }
+    `,
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
+
   // a parameter default doesn't see what the function body declares
   tInvalid({
     code: `

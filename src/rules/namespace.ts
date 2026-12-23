@@ -168,6 +168,21 @@ function inTypePosition(node: TSESTree.Node) {
 }
 
 /**
+ * Types don't shadow values. `@babel/eslint-parser` defines Flow types as
+ * variables, so they are only recognized by their nodes.
+ */
+function isTypeDefinition(def: TSESLint.Scope.Definition) {
+  const defType: string = def.type
+  const nodeType: string = def.node.type
+  return (
+    defType === 'Type' ||
+    defType === 'TypeParameter' ||
+    nodeType === 'TypeAlias' ||
+    nodeType === 'InterfaceDeclaration'
+  )
+}
+
+/**
  * The type of the scope that declares the value `name`, as seen from `node`.
  *
  * `declaredScope()` needs a reference for the identifier, which isn't always
@@ -189,11 +204,13 @@ function declaredScopeByName(
     const inParams = bodyStart !== undefined && node.range[0] < bodyStart
 
     if (
-      scope.set.get(name)?.defs.some(
-        def =>
-          // types don't shadow values
-          def.type !== 'Type' && !(inParams && def.name.range[0] >= bodyStart),
-      )
+      scope.set
+        .get(name)
+        ?.defs.some(
+          def =>
+            !isTypeDefinition(def) &&
+            !(inParams && def.name.range[0] >= bodyStart),
+        )
     ) {
       return scope.type
     }
