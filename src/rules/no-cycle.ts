@@ -42,10 +42,6 @@ interface RouteTail {
   start: number
 }
 
-const traversed = new Set<string>()
-const checkedImports = new Set<string>()
-const routesToFilename = new Map<string, RouteTail>()
-
 export default createRule<[Options?], MessageId>({
   name: 'no-cycle',
   meta: {
@@ -101,6 +97,10 @@ export default createRule<[Options?], MessageId>({
     if (filename === '<text>') {
       return {}
     } // can't cycle-check a non-file
+
+    const traversed = new Set<string>()
+    const checkedImports = new Set<string>()
+    const routesToFilename = new Map<string, RouteTail>()
 
     const options = context.options[0] || {}
 
@@ -343,11 +343,6 @@ export default createRule<[Options?], MessageId>({
           releaseQueued()
         }
       }, context.options[0]),
-      'Program:exit'() {
-        traversed.clear()
-        checkedImports.clear()
-        routesToFilename.clear()
-      },
     }
   },
 })
