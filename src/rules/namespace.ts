@@ -167,6 +167,26 @@ function inTypePosition(node: TSESTree.Node) {
   )
 }
 
+/**
+ * The type of the scope that declares `name`, as seen from `node`. ESLint only
+ * records references for JSX names since v10, so `declaredScope()`, which looks
+ * them up, can't be used for a `JSXIdentifier`.
+ */
+function declaredScopeByName(
+  context: TSESLint.RuleContext<MessageId, [Options]>,
+  node: TSESTree.Node,
+  name: string,
+) {
+  let scope: TSESLint.Scope.Scope | null = context.sourceCode.getScope(node)
+  while (scope !== null) {
+    if (scope.set.has(name)) {
+      return scope.type
+    }
+    scope = scope.upper
+  }
+  return
+}
+
 function makeMessage(
   last:
     TSESTree.Identifier | TSESTree.PrivateIdentifier | TSESTree.JSXIdentifier,
@@ -446,6 +466,10 @@ export default createRule<[Options], MessageId>({
           typeof object.name !== 'string' ||
           !namespaces.has(object.name)
         ) {
+          return
+        }
+
+        if (declaredScopeByName(context, object, object.name) !== 'module') {
           return
         }
 
