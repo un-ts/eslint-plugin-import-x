@@ -37,9 +37,14 @@ interface Cycle {
   paths: string[]
 }
 
+interface RouteTail {
+  route: Route
+  start: number
+}
+
 const traversed = new Set<string>()
 const checkedImports = new Set<string>()
-const routesToFilename = new Map<string, Route>()
+const routesToFilename = new Map<string, RouteTail>()
 
 export default createRule<[Options?], MessageId>({
   name: 'no-cycle',
@@ -167,9 +172,9 @@ export default createRule<[Options?], MessageId>({
 
         checkedImports.add(imported.path)
 
-        const knownRoute = routesToFilename.get(imported.path)
-        if (knownRoute && knownRoute.length + 1 <= maxDepth) {
-          reportCycle(knownRoute)
+        const knownTail = routesToFilename.get(imported.path)
+        if (knownTail && tailLength(knownTail) + 1 <= maxDepth) {
+          reportCycle(tailRoute(knownTail))
           return
         }
 
@@ -271,14 +276,17 @@ export default createRule<[Options?], MessageId>({
           { mget, path }: Pick<QueuedTraverser, 'mget' | 'path'>,
           source: Route[number],
         ) {
-          const knownRoute = routesToFilename.get(path)
-          if (knownRoute && route.length + knownRoute.length + 2 <= maxDepth) {
+          const knownTail = routesToFilename.get(path)
+          if (
+            knownTail &&
+            route.length + tailLength(knownTail) + 2 <= maxDepth
+          ) {
             if (
               !shortest ||
-              route.length + knownRoute.length + 1 < shortest.route.length
+              route.length + tailLength(knownTail) + 1 < shortest.route.length
             ) {
               shortest = {
-                route: [...route, source, ...knownRoute],
+                route: [...route, source, ...tailRoute(knownTail)],
                 paths: [...paths, path],
               }
             }
@@ -321,7 +329,10 @@ export default createRule<[Options?], MessageId>({
           releaseQueued()
           for (const [index, path] of shortest.paths.entries()) {
             if (!routesToFilename.has(path)) {
-              routesToFilename.set(path, shortest.route.slice(index))
+              routesToFilename.set(path, {
+                route: shortest.route,
+                start: index,
+              })
             }
           }
           reportCycle(shortest.route)
@@ -343,4 +354,12 @@ export default createRule<[Options?], MessageId>({
 
 function routeString(route: Array<ModuleImportDeclaration['source']>) {
   return route.map(s => `${s.value}:${s.loc.start.line}`).join('=>')
+}
+
+function tailLength({ route, start }: RouteTail) {
+  return route.length - start
+}
+
+function tailRoute({ route, start }: RouteTail) {
+  return route.slice(start)
 }
