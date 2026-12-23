@@ -258,51 +258,53 @@ export default createRule<[Options?], MessageId>({
             if (path === filename && toTraverse.length > 0) {
               return { route, paths }
             }
-            const knownRoute = routesToFilename.get(path)
-            if (
-              knownRoute &&
-              route.length + knownRoute.length + 2 <= maxDepth
-            ) {
-              if (
-                !shortest ||
-                route.length + knownRoute.length + 1 < shortest.route.length
-              ) {
-                shortest = {
-                  route: [...route, toTraverse[0].source, ...knownRoute],
-                  paths: [...paths, path],
-                }
-              }
-              continue
-            }
-            if (route.length + 1 < maxDepth) {
-              traversed.add(path)
-              queued.push(path)
-              untraversed.push({
-                mget,
-                path,
-                paths: [...paths, path],
-                route: [...route, toTraverse[0].source],
-              })
-            } else {
-              truncated = true
-            }
+            followDependency(
+              { route, paths },
+              { mget, path },
+              toTraverse[0].source,
+            )
           }
         }
 
-        /**
-         * Later imports in this file reuse what this search learned: modules on
-         * a reported route lead back along the rest of it, which is their
-         * shortest route too, and modules a complete search could not lead back
-         * from never will. Modules queued by a search that found a cycle or was
-         * cut short by `maxDepth` are unknown, so they are searched again.
-         */
+        function followDependency(
+          { route, paths }: Pick<QueuedTraverser, 'route' | 'paths'>,
+          { mget, path }: Pick<QueuedTraverser, 'mget' | 'path'>,
+          source: Route[number],
+        ) {
+          const knownRoute = routesToFilename.get(path)
+          if (knownRoute && route.length + knownRoute.length + 2 <= maxDepth) {
+            if (
+              !shortest ||
+              route.length + knownRoute.length + 1 < shortest.route.length
+            ) {
+              shortest = {
+                route: [...route, source, ...knownRoute],
+                paths: [...paths, path],
+              }
+            }
+            return
+          }
+          if (route.length + 1 < maxDepth) {
+            traversed.add(path)
+            queued.push(path)
+            untraversed.push({
+              mget,
+              path,
+              paths: [...paths, path],
+              route: [...route, source],
+            })
+          } else {
+            truncated = true
+          }
+        }
+
+        // Only a complete, cycle-free search shows its modules don't lead back.
         function releaseQueued() {
           for (const path of queued) {
             traversed.delete(path)
           }
         }
 
-        // A known route can only be beaten by one found at a shallower level.
         while (
           untraversed.length > 0 &&
           (!shortest || untraversed[0].route.length < shortest.route.length)
