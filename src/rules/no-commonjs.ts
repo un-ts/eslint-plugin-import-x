@@ -2,7 +2,8 @@
 
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
-import { createRule } from '../utils/index.js'
+import type { RuleContext } from '../types.js'
+import { createRule, declaredScope } from '../utils/index.js'
 
 export interface NormalizedOptions {
   allowPrimitiveModules?: boolean
@@ -52,6 +53,15 @@ function isConditional(node: TSESTree.Node) {
     return isConditional(node.parent)
   }
   return false
+}
+
+/**
+ * Whether `module` or `exports` is the CommonJS one, and not an import, a
+ * variable or a parameter declared in this file.
+ */
+function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
+  const scopeType = declaredScope(context, node)
+  return scopeType === undefined || scopeType === 'global'
 }
 
 function isLiteralString(node: TSESTree.CallExpressionArgument) {
@@ -110,27 +120,27 @@ export default createRule<[Options?], MessageId>({
 
     return {
       MemberExpression(node) {
+        if (node.object.type !== 'Identifier') {
+          return
+        }
+
         // module.exports
         if (
-          'name' in node.object &&
           node.object.name === 'module' &&
           'name' in node.property &&
-          node.property.name === 'exports'
+          node.property.name === 'exports' &&
+          !allowPrimitive(node, options) &&
+          isCommonJSGlobal(context, node.object)
         ) {
-          if (allowPrimitive(node, options)) {
-            return
-          }
           context.report({ node, messageId: 'export' })
         }
 
         // exports.
-        if ('name' in node.object && node.object.name === 'exports') {
-          const isInScope = context.sourceCode
-            .getScope(node)
-            .variables.some(variable => variable.name === 'exports')
-          if (!isInScope) {
-            context.report({ node, messageId: 'export' })
-          }
+        if (
+          node.object.name === 'exports' &&
+          isCommonJSGlobal(context, node.object)
+        ) {
+          context.report({ node, messageId: 'export' })
         }
       },
       CallExpression(call) {

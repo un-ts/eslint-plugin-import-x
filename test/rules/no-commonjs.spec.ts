@@ -28,6 +28,13 @@ ruleTester.run('no-commonjs', rule, {
       code: `  function someFunc() {    const exports = someComputation();    expect(exports.someProp).toEqual({ a: 'value' });  }`,
     },
 
+    // `exports` and `module` declared in the file, used from a nested scope
+    { code: 'function f(exports) { return () => exports.x }' },
+    { code: 'function f(exports) { if (a) { const b = 1; exports.x = b } }' },
+    { code: 'const exports = {}; const f = () => exports.x' },
+    { code: 'function f(module) { return module.exports }' },
+    { code: 'import module from "x"; const f = () => module.exports' },
+
     // allowed requires
     { code: 'function a() { var x = require("y"); }' }, // nested requires allowed
     { code: 'var a = c && require("b")' }, // conditional requires allowed
@@ -145,6 +152,11 @@ ruleTester.run('no-commonjs', rule, {
       code: 'module.exports = face',
       output: null,
       errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'function f(exports, module) {} function g() { exports.x = module.exports }',
+      output: null,
+      errors: [{ messageId: EXPORT }, { messageId: EXPORT }],
     },
     {
       code: 'exports = module.exports = {}',
