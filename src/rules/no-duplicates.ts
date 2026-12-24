@@ -287,9 +287,8 @@ function getFix(
     Array<{
       importNode: TSESTree.ImportDeclaration
       identifiers: string[]
-      isEmpty: boolean
     }>
-  >((acc, node, nodeIndex) => {
+  >((acc, node) => {
     const tokens = sourceCode.getTokens(node)
     const openBrace = tokens.find(token => isSpecifierBrace(node, token, '{'))
     const closeBrace = tokens.find(token => isSpecifierBrace(node, token, '}'))
@@ -301,7 +300,6 @@ function getFix(
     acc.push({
       importNode: node,
       identifiers: splitSpecifiers(sourceCode, openBrace, closeBrace),
-      isEmpty: !restWithoutCommentsAndNamespacesHasSpecifiers[nodeIndex],
     })
 
     return acc
@@ -372,6 +370,11 @@ function getFix(
                 return [text, set]
               }
 
+              // A comment after a trailing comma, there is no specifier to separate
+              if (isOnlyComments(cur)) {
+                return [text + cur, set]
+              }
+
               const curWithType =
                 preferInline && isTypeSpecifier ? addInlineType(cur) : cur
 
@@ -383,11 +386,13 @@ function getFix(
             ['', existingIdentifiers],
           )
 
+        const hasNewSpecifiers = !isOnlyComments(specifierText)
+
         return [
-          needsComma && !specifier.isEmpty && specifierText.length > 0
+          needsComma && hasNewSpecifiers
             ? `${trimSpecifierEnd(result)},${specifierText}`
             : `${result}${specifierText}`,
-          specifier.isEmpty || specifierText.length === 0 ? needsComma : true,
+          needsComma || hasNewSpecifiers,
           updatedExistingIdentifiers,
         ]
       },
@@ -719,12 +724,19 @@ function trimSpecifierEnd(text: string) {
   return /\/\/[^\n]*$/.test(trimmed) ? text : trimmed
 }
 
-// Comments before the specifier stay in front of `type`. The text after a trailing
-// comma has no specifier, only whitespace and maybe a comment.
+// The whitespace and comments before a specifier
+function getLeadingComments(text: string) {
+  return /^(?:\s|\/\/.*|\/\*[\S\s]*?\*\/)*/.exec(text)![0]
+}
+
+function isOnlyComments(text: string) {
+  return getLeadingComments(text) === text
+}
+
+// Comments before the specifier stay in front of `type`
 function addInlineType(text: string) {
-  const [start] = /^(?:\s|\/\/.*|\/\*[\S\s]*?\*\/)*/.exec(text)!
-  const specifier = text.slice(start.length)
-  return specifier ? `${start}type ${specifier}` : text
+  const start = getLeadingComments(text)
+  return `${start}type ${text.slice(start.length)}`
 }
 
 // `x as x` binds the same name as `x`, so compare them as equal.
