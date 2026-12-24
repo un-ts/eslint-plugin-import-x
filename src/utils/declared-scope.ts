@@ -2,6 +2,58 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
 
+/**
+ * Types don't shadow values. `@babel/eslint-parser` defines Flow types as
+ * variables, so they are only recognized by their nodes.
+ */
+function isTypeDefinition(def: TSESLint.Scope.Definition) {
+  const defType: string = def.type
+  const nodeType: string = def.node.type
+  return (
+    defType === 'Type' ||
+    defType === 'TypeParameter' ||
+    nodeType === 'TypeAlias' ||
+    nodeType === 'InterfaceDeclaration'
+  )
+}
+
+/**
+ * The type of the scope that declares the value a `JSXIdentifier` names.
+ *
+ * A JSX identifier isn't always recorded as a reference: never by
+ * `@babel/eslint-parser`, and only for the opening tag by espree since ESLint
+ * v10. So this looks the name up in the enclosing scopes instead.
+ */
+function declaredScopeOfJsxIdentifier(
+  context: RuleContext,
+  identifier: TSESTree.JSXIdentifier,
+) {
+  let scope: TSESLint.Scope.Scope | null =
+    context.sourceCode.getScope(identifier)
+  while (scope !== null) {
+    // a parameter default can't see what the function body declares
+    const bodyStart =
+      scope.type === 'function' && scope.block.type !== 'Program'
+        ? scope.block.body?.range[0]
+        : undefined
+    const inParams = bodyStart !== undefined && identifier.range[0] < bodyStart
+
+    if (
+      scope.set
+        .get(identifier.name)
+        ?.defs.some(
+          def =>
+            !isTypeDefinition(def) &&
+            !(inParams && def.name.range[0] >= bodyStart),
+        )
+    ) {
+      return scope.type
+    }
+    scope = scope.upper
+  }
+  return
+}
+
 export function declaredVariable(
   context: RuleContext,
   identifier: TSESTree.Identifier,
@@ -21,7 +73,10 @@ export function declaredVariable(
 
 export function declaredScope(
   context: RuleContext,
-  identifier: TSESTree.Identifier,
+  identifier: TSESTree.Identifier | TSESTree.JSXIdentifier,
 ) {
+  if (identifier.type === 'JSXIdentifier') {
+    return declaredScopeOfJsxIdentifier(context, identifier)
+  }
   return declaredVariable(context, identifier)?.scope.type
 }

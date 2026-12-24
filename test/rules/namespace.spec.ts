@@ -621,6 +621,28 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
     },
   }),
 
+  // the closing tag mirrors the opening tag, so it is reported once
+  tInvalid({
+    code: 'import * as Names from "./named-exports"; const Foo = () => <Names.e></Names.e>',
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+    },
+  }),
+
+  // a member of a nested namespace
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; const Foo = () => <b.c.nope />',
+    errors: [createNotFoundInNamespaceDeepError('nope', 'b.c')],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+    },
+  }),
+
   tInvalid({
     code: `
       import * as Names from './named-exports'

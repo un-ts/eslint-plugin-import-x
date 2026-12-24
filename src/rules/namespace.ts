@@ -10,6 +10,7 @@ import {
   createRule,
   declaredScope,
   getValue,
+  isInJSXClosingElement,
   parse,
 } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
@@ -165,58 +166,6 @@ function inTypePosition(node: TSESTree.Node) {
     parent?.type === 'TSClassImplements' ||
     parent?.type === 'TSInterfaceHeritage'
   )
-}
-
-/**
- * Types don't shadow values. `@babel/eslint-parser` defines Flow types as
- * variables, so they are only recognized by their nodes.
- */
-function isTypeDefinition(def: TSESLint.Scope.Definition) {
-  const defType: string = def.type
-  const nodeType: string = def.node.type
-  return (
-    defType === 'Type' ||
-    defType === 'TypeParameter' ||
-    nodeType === 'TypeAlias' ||
-    nodeType === 'InterfaceDeclaration'
-  )
-}
-
-/**
- * The type of the scope that declares the value `name`, as seen from `node`.
- *
- * `declaredScope()` needs a reference for the identifier, which isn't always
- * recorded for a `JSXIdentifier`: never by `@babel/eslint-parser` or by espree
- * before ESLint v10, and only for the opening tag by espree since v10.
- */
-function declaredScopeByName(
-  context: TSESLint.RuleContext<MessageId, [Options]>,
-  node: TSESTree.Node,
-  name: string,
-) {
-  let scope: TSESLint.Scope.Scope | null = context.sourceCode.getScope(node)
-  while (scope !== null) {
-    // a parameter default can't see what the function body declares
-    const bodyStart =
-      scope.type === 'function' && scope.block.type !== 'Program'
-        ? scope.block.body?.range[0]
-        : undefined
-    const inParams = bodyStart !== undefined && node.range[0] < bodyStart
-
-    if (
-      scope.set
-        .get(name)
-        ?.defs.some(
-          def =>
-            !isTypeDefinition(def) &&
-            !(inParams && def.name.range[0] >= bodyStart),
-        )
-    ) {
-      return scope.type
-    }
-    scope = scope.upper
-  }
-  return
 }
 
 function makeMessage(
@@ -492,23 +441,44 @@ export default createRule<[Options], MessageId>({
         testKey(id, namespaces.get(init.name))
       },
 
-      JSXMemberExpression({ object, property }) {
-        if (
-          !('name' in object) ||
-          typeof object.name !== 'string' ||
-          !namespaces.has(object.name)
+      JSXMemberExpression(node) {
+        const { object } = node
+        if (object.type !== 'JSXIdentifier' || !namespaces.has(object.name)) {
+          return
+        }
+
+        if (isInJSXClosingElement(node)) {
+          return
+        }
+
+        if (declaredScope(context, object) !== 'module') {
+          return
+        }
+
+        let namespace = namespaces.get(object.name)
+        const namepath = [object.name]
+        let deref: TSESTree.Node | undefined = node
+
+        while (
+          namespace instanceof ModuleInfo &&
+          deref?.type === 'JSXMemberExpression'
         ) {
-          return
-        }
+          const { property } = deref
 
-        if (declaredScopeByName(context, object, object.name) !== 'module') {
-          return
-        }
+          if (!hasValueExport(namespace, property.name)) {
+            context.report(makeMessage(property, namepath))
+            break
+          }
 
-        const namespace = namespaces.get(object.name)!
+          const exported = namespace.getExport(property.name)
 
-        if (!hasValueExport(namespace, property.name)) {
-          context.report(makeMessage(property, [object.name]))
+          if (exported == null) {
+            return
+          }
+
+          namepath.push(property.name)
+          namespace = exported.getNamespace?.()
+          deref = deref.parent
         }
       },
     }
