@@ -211,7 +211,8 @@ export default createRule<[Options?], MessageId>({
           'typeof',
         )
         const newImports = `${typeImport}\n${typeofImport}`.trim()
-        const hasComments = sourceCode.getCommentsInside(node).length > 0
+        const hasComments = (n: TSESTree.Node) =>
+          sourceCode.getCommentsInside(n).length > 0
 
         if (
           typeSpecifiers.length + typeofSpecifiers.length ===
@@ -231,7 +232,7 @@ export default createRule<[Options?], MessageId>({
             },
             fix(fixer) {
               // Leave it to the user to handle comments, the import is rewritten.
-              if (hasComments) {
+              if (hasComments(node)) {
                 return null
               }
               return fixer.replaceText(node, newImports)
@@ -248,7 +249,12 @@ export default createRule<[Options?], MessageId>({
               },
               fix(fixer) {
                 // Without value specifiers the `{...}` goes, with any comment in it.
-                if (valueSpecifiers.length === 0 && hasComments) {
+                // Otherwise only the type specifiers go.
+                const removed =
+                  valueSpecifiers.length === 0
+                    ? [node]
+                    : [...typeSpecifiers, ...typeofSpecifiers]
+                if (removed.some(hasComments)) {
                   return null
                 }
 
