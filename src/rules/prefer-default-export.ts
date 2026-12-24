@@ -91,7 +91,7 @@ export default createRule<[Options?], MessageId>({
 
     return {
       ExportDefaultSpecifier(node: TSESTree.Node) {
-        if (!isInTSModuleBlock(node.parent!)) {
+        if (!isInTSModuleBlock(node.parent)) {
           hasDefaultExport = true
         }
       },

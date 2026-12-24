@@ -5,8 +5,8 @@ import type { TSESTree } from '@typescript-eslint/utils'
  * module` block. It exports a member of that namespace or module there, not a
  * name of the file being linted.
  */
-export const isInTSModuleBlock = (node: TSESTree.Node) =>
-  node.parent?.type === 'TSModuleBlock'
+export const isInTSModuleBlock = (node?: TSESTree.Node) =>
+  node?.parent?.type === 'TSModuleBlock'
 
 /**
  * A namespace that only declares types is not instantiated, so it occupies no

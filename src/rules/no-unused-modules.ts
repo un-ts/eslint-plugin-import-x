@@ -526,6 +526,8 @@ export default createRule<Options[], MessageId>({
         exportEqualsNames.has(namespace.id.name)
       )
     }
+    const isExportedFromFile = (node: TSESTree.Node) =>
+      !isInTSModuleBlock(node) || isExportEqualsMember(node)
 
     const resolvesToType = (specifier: string, name: string) => {
       const target = resolve(specifier, context)
@@ -1100,7 +1102,7 @@ export default createRule<Options[], MessageId>({
         checkExportPresence(node)
       },
       ExportDefaultDeclaration(node) {
-        if (isInTSModuleBlock(node) && !isExportEqualsMember(node)) {
+        if (!isExportedFromFile(node)) {
           return
         }
 
@@ -1111,15 +1113,12 @@ export default createRule<Options[], MessageId>({
         )
       },
       ExportAllDeclaration(node) {
-        if (
-          node.exported &&
-          (!isInTSModuleBlock(node) || isExportEqualsMember(node))
-        ) {
+        if (node.exported && isExportedFromFile(node)) {
           checkUsage(node, getValue(node.exported), node.exportKind === 'type')
         }
       },
       ExportNamedDeclaration(node) {
-        if (isInTSModuleBlock(node) && !isExportEqualsMember(node)) {
+        if (!isExportedFromFile(node)) {
           return
         }
 
