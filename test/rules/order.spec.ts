@@ -2566,6 +2566,44 @@ ruleTester.run('order', rule, {
       options: [{ 'newlines-between': 'always' }],
       errors: [{ messageId: 'oneLineBetweenGroups', line: 2 }],
     }),
+    // Report but do not fix line breaks between requires of one declaration
+    tInvalid({
+      code: `
+        var fs = require('fs'),
+          foo = require('./foo');
+
+        foo(fs);
+      `,
+      options: [{ 'newlines-between': 'always' }],
+      errors: [{ messageId: 'oneLineBetweenGroups', line: 2 }],
+      output: null,
+    }),
+    tInvalid({
+      code: `
+        var fs = require('fs'),
+
+          foo = require('./foo');
+      `,
+      options: [{ 'newlines-between': 'never' }],
+      errors: [{ messageId: 'noLineBetweenGroups', line: 2 }],
+      output: null,
+    }),
+    // A declaration of several requires is still separated from other imports
+    tInvalid({
+      code: `
+        var fs = require('fs'),
+          path = require('path');
+        var foo = require('./foo');
+      `,
+      options: [{ 'newlines-between': 'always' }],
+      errors: [{ messageId: 'oneLineBetweenGroups', line: 3 }],
+      output: `
+        var fs = require('fs'),
+          path = require('path');
+
+        var foo = require('./foo');
+      `,
+    }),
     // fix missing empty lines with single line comment after
     tInvalid({
       code: `
