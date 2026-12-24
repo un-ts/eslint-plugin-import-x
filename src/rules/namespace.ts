@@ -167,6 +167,58 @@ function inTypePosition(node: TSESTree.Node) {
   )
 }
 
+/**
+ * Types don't shadow values. `@babel/eslint-parser` defines Flow types as
+ * variables, so they are only recognized by their nodes.
+ */
+function isTypeDefinition(def: TSESLint.Scope.Definition) {
+  const defType: string = def.type
+  const nodeType: string = def.node.type
+  return (
+    defType === 'Type' ||
+    defType === 'TypeParameter' ||
+    nodeType === 'TypeAlias' ||
+    nodeType === 'InterfaceDeclaration'
+  )
+}
+
+/**
+ * The type of the scope that declares the value `name`, as seen from `node`.
+ *
+ * `declaredScope()` needs a reference for the identifier, which isn't always
+ * recorded for a `JSXIdentifier`: never by `@babel/eslint-parser` or by espree
+ * before ESLint v10, and only for the opening tag by espree since v10.
+ */
+function declaredScopeByName(
+  context: TSESLint.RuleContext<MessageId, [Options]>,
+  node: TSESTree.Node,
+  name: string,
+) {
+  let scope: TSESLint.Scope.Scope | null = context.sourceCode.getScope(node)
+  while (scope !== null) {
+    // a parameter default can't see what the function body declares
+    const bodyStart =
+      scope.type === 'function' && scope.block.type !== 'Program'
+        ? scope.block.body?.range[0]
+        : undefined
+    const inParams = bodyStart !== undefined && node.range[0] < bodyStart
+
+    if (
+      scope.set
+        .get(name)
+        ?.defs.some(
+          def =>
+            !isTypeDefinition(def) &&
+            !(inParams && def.name.range[0] >= bodyStart),
+        )
+    ) {
+      return scope.type
+    }
+    scope = scope.upper
+  }
+  return
+}
+
 function makeMessage(
   last:
     TSESTree.Identifier | TSESTree.PrivateIdentifier | TSESTree.JSXIdentifier,
@@ -446,6 +498,10 @@ export default createRule<[Options], MessageId>({
           typeof object.name !== 'string' ||
           !namespaces.has(object.name)
         ) {
+          return
+        }
+
+        if (declaredScopeByName(context, object, object.name) !== 'module') {
           return
         }
 
