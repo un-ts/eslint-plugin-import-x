@@ -15,6 +15,9 @@ ruleTester.run('avoid-re-export-all', rule, {
     tValid({ code: 'export type { foo } from "foo";' }),
     tValid({ code: 'export type * from "foo";' }),
     tValid({ code: 'export type * as foo from "foo";' }),
+    // a `declare module` block describes another module's exports
+    tValid({ code: `declare module 'foo' { export * from 'bar' }` }),
+    tValid({ code: `declare module 'foo' { export * as bar from 'bar' }` }),
   ],
 
   invalid: [
@@ -25,6 +28,15 @@ ruleTester.run('avoid-re-export-all', rule, {
     tInvalid({
       code: 'export * as foo from "foo";',
       errors: [{ messageId: 'avoidReExport' }],
+    }),
+    tInvalid({
+      code: `
+        export * from 'foo'
+        declare module 'foo' {
+          export * from 'bar'
+        }
+      `,
+      errors: [{ messageId: 'avoidReExport', line: 2 }],
     }),
   ],
 })

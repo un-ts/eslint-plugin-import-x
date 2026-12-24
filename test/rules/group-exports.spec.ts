@@ -343,3 +343,53 @@ ruleTester.run('group-exports', rule, {
     }),
   ],
 })
+
+describe('TypeScript', () => {
+  const tsRuleTester = new TSESLintRuleTester({
+    languageOptions: { parser: cjsRequire(parsers.TS) },
+  })
+
+  tsRuleTester.run('group-exports', rule, {
+    valid: [
+      // `export` in a namespace or in a `declare module` block doesn't export from this file
+      tValid({
+        code: `
+          export const test = true
+          namespace Foo {
+            export const foo = true
+            export const bar = true
+          }
+        `,
+        filename: 'foo.ts',
+      }),
+      tValid({
+        code: `
+          declare module 'foo' {
+            export function foo(): void
+            export function bar(): void
+            export type Baz = string
+            export type Qux = number
+            export { a } from 'quux'
+            export { b } from 'quux'
+          }
+        `,
+        filename: 'foo.d.ts',
+      }),
+    ],
+    invalid: [
+      tInvalid({
+        code: `
+          export const test = true
+          export namespace Foo {
+            export const foo = true
+          }
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'ExportNamedDeclaration', line: 2 },
+          { messageId: 'ExportNamedDeclaration', line: 3 },
+        ],
+      }),
+    ],
+  })
+})

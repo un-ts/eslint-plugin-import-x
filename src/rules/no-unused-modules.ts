@@ -35,6 +35,7 @@ import {
   createRule,
   resolve,
   getFileExtensions,
+  isInTSModuleBlock,
   isTypeOnlyImportOrExport,
   readPkgUp,
   visit,
@@ -499,6 +500,34 @@ export default createRule<Options[], MessageId>({
     }
 
     const filename = context.physicalFilename
+
+    // `export = Foo` exports every member of the top-level `namespace Foo`,
+    // so those members are exports of the file after all.
+    const exportEqualsNames = new Set<string>()
+    for (const statement of context.sourceCode.ast.body) {
+      if (
+        statement.type === 'TSExportAssignment' &&
+        statement.expression.type === 'Identifier'
+      ) {
+        exportEqualsNames.add(statement.expression.name)
+      }
+    }
+
+    const isExportEqualsMember = (node: TSESTree.Node) => {
+      const block = node.parent
+      if (block?.type !== 'TSModuleBlock') {
+        return false
+      }
+      const namespace = block.parent
+      return (
+        namespace?.type === 'TSModuleDeclaration' &&
+        namespace.parent?.type === 'Program' &&
+        namespace.id.type === 'Identifier' &&
+        exportEqualsNames.has(namespace.id.name)
+      )
+    }
+    const isExportedFromFile = (node: TSESTree.Node) =>
+      !isInTSModuleBlock(node) || isExportEqualsMember(node)
 
     const resolvesToType = (specifier: string, name: string) => {
       const target = resolve(specifier, context)
@@ -1073,6 +1102,10 @@ export default createRule<Options[], MessageId>({
         checkExportPresence(node)
       },
       ExportDefaultDeclaration(node) {
+        if (!isExportedFromFile(node)) {
+          return
+        }
+
         checkUsage(
           node,
           DEFAULT,
@@ -1080,11 +1113,15 @@ export default createRule<Options[], MessageId>({
         )
       },
       ExportAllDeclaration(node) {
-        if (node.exported) {
+        if (node.exported && isExportedFromFile(node)) {
           checkUsage(node, getValue(node.exported), node.exportKind === 'type')
         }
       },
       ExportNamedDeclaration(node) {
+        if (!isExportedFromFile(node)) {
+          return
+        }
+
         for (const specifier of node.specifiers) {
           const exported = getValue(specifier.exported)
           checkUsage(

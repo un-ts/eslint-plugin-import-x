@@ -1428,6 +1428,26 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptOptions,
           filename: testFilePath('./no-unused-modules/typescript/file-ts-e.ts'),
         }),
+        // the members of a namespace or a `declare module` block aren't exports
+        // of the file
+        tValid({
+          code: `
+        export const b = 2;
+        namespace Foo {
+          export const bar = 1;
+        }
+        declare module 'foo' {
+          export default class {}
+          export const baz: number;
+          export { qux } from 'qux';
+          export * as quux from 'quux';
+        }
+        `,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-b-used-as-type.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+        }),
         tValid({
           code: `
         import type {b} from './file-ts-b-used-as-type';
@@ -1507,6 +1527,34 @@ describe('no-unused-modules', () => {
           ),
           options: unusedExportsTypescriptOptions,
           errors: [createUnusedError('b')],
+        }),
+        tInvalid({
+          code: `
+        export const b = 2;
+        namespace Foo {
+          export const b = 1;
+        }
+        `,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-b-unused.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [{ ...createUnusedError('b'), line: 2 }],
+        }),
+        // `export = Foo` exports the members of the top-level namespace `Foo`
+        tInvalid({
+          code: `
+        namespace Foo {
+          export const bar = 1;
+          export const baz = 2;
+        }
+        export = Foo;
+        `,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-export-equals.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [{ ...createUnusedError('baz'), line: 4 }],
         }),
         tInvalid({
           code: `export interface c {};`,

@@ -1,4 +1,4 @@
-import { createRule } from '../utils/index.js'
+import { createRule, isInTSModuleBlock } from '../utils/index.js'
 
 export type MessageId = 'avoidReExport'
 
@@ -20,7 +20,7 @@ export default createRule<[], MessageId>({
   create(context) {
     return {
       ExportAllDeclaration(node) {
-        if (node.exportKind !== 'type') {
+        if (node.exportKind !== 'type' && !isInTSModuleBlock(node)) {
           context.report({
             node,
             messageId: 'avoidReExport',

@@ -2,7 +2,7 @@
 
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule } from '../utils/index.js'
+import { createRule, isInTSModuleBlock } from '../utils/index.js'
 
 const { hasOwnProperty } = Object.prototype
 
@@ -153,6 +153,10 @@ export default createRule<[Options?], MessageId>({
 
     return {
       ExportDefaultDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         const type = node.declaration
           .type as `${TSESTree.DefaultExportDeclarations['type']}`
 

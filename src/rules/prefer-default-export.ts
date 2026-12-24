@@ -1,6 +1,11 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule, getValue } from '../utils/index.js'
+import {
+  createRule,
+  getValue,
+  isInTSModuleBlock,
+  isTypeOnlyNamespace,
+} from '../utils/index.js'
 
 export interface Options {
   target?: 'single' | 'any'
@@ -85,11 +90,17 @@ export default createRule<[Options?], MessageId>({
     }
 
     return {
-      ExportDefaultSpecifier() {
-        hasDefaultExport = true
+      ExportDefaultSpecifier(node: TSESTree.Node) {
+        if (!isInTSModuleBlock(node.parent)) {
+          hasDefaultExport = true
+        }
       },
 
       ExportSpecifier(node) {
+        if (isInTSModuleBlock(node.parent)) {
+          return
+        }
+
         if (getValue(node.exported) === 'default') {
           hasDefaultExport = true
         } else {
@@ -100,7 +111,7 @@ export default createRule<[Options?], MessageId>({
 
       ExportNamedDeclaration(node) {
         // if there are specifiers, node.declaration should be null
-        if (!node.declaration) {
+        if (!node.declaration || isInTSModuleBlock(node)) {
           return
         }
 
@@ -109,6 +120,9 @@ export default createRule<[Options?], MessageId>({
         if (
           type === 'TSTypeAliasDeclaration' ||
           type === 'TSInterfaceDeclaration' ||
+          // a namespace of types can't be a default export either
+          (type === 'TSModuleDeclaration' &&
+            isTypeOnlyNamespace(node.declaration)) ||
           // @ts-expect-error - legacy parser type
           type === 'TypeAlias' ||
           // @ts-expect-error - legacy parser type
@@ -134,11 +148,17 @@ export default createRule<[Options?], MessageId>({
         namedExportNode = node
       },
 
-      ExportDefaultDeclaration() {
-        hasDefaultExport = true
+      ExportDefaultDeclaration(node) {
+        if (!isInTSModuleBlock(node)) {
+          hasDefaultExport = true
+        }
       },
 
       ExportAllDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         // `export * from` exports names the rule can't count, but
         // `export * as ns from` exports exactly one name, like `export { ns }`
         if (!node.exported) {

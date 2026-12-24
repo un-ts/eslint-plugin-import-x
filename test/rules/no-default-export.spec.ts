@@ -116,8 +116,47 @@ ruleTester.run('no-default-export', rule, {
       code: `export Memory, { MemoryValue } from './Memory'`,
       languageOptions: { parser: require(parsers.BABEL) },
     }),
+
+    // a `declare module` block describes another module's exports
+    tValid({
+      code: `
+        declare module '*.svg' {
+          const content: string
+          export default content
+        }
+      `,
+      filename: 'foo.d.ts',
+    }),
+    tValid({
+      code: `
+        export const foo = 'foo'
+        declare module 'bar' {
+          const bar: string
+          export { bar as default }
+        }
+        declare module 'baz' {
+          export * as default from 'qux'
+        }
+      `,
+    }),
   ],
   invalid: [
+    tInvalid({
+      code: `
+        declare module 'bar' {
+          const bar: string
+          export default bar
+        }
+        export default 'foo'
+      `,
+      errors: [
+        {
+          type: 'ExportDefaultDeclaration' as AST_NODE_TYPES,
+          messageId: 'preferNamed',
+          line: 6,
+        },
+      ],
+    }),
     tInvalid({
       code: 'export default function bar() {};',
       errors: [

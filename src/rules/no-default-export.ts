@@ -1,4 +1,9 @@
-import { createRule, getValue, sourceType } from '../utils/index.js'
+import {
+  createRule,
+  getValue,
+  isInTSModuleBlock,
+  sourceType,
+} from '../utils/index.js'
 
 export default createRule({
   name: 'no-default-export',
@@ -26,6 +31,10 @@ export default createRule({
 
     return {
       ExportDefaultDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         const { loc } = sourceCode.getFirstTokens(node)[1] || {}
         context.report({
           node,
@@ -35,6 +44,10 @@ export default createRule({
       },
 
       ExportAllDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         if (node.exported && getValue(node.exported) === 'default') {
           const { loc } = sourceCode.getFirstTokens(node)[1] || {}
           context.report({
@@ -46,6 +59,10 @@ export default createRule({
       },
 
       ExportNamedDeclaration(node) {
+        if (isInTSModuleBlock(node)) {
+          return
+        }
+
         for (const specifier of node.specifiers.filter(
           specifier => getValue(specifier.exported) === 'default',
         )) {
