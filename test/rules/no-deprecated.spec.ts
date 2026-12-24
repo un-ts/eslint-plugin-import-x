@@ -70,6 +70,13 @@ ruleTester.run('no-deprecated', rule, {
         const f = (depd: depd.SomeType) => depd.MY_TERRIBLE_ACTION
       `,
     }),
+    // a shadowed namespace component in JSX
+    tValid({
+      code: "import * as depd from './deprecated'; const X = ({ depd }) => <depd.MY_TERRIBLE_ACTION />",
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
 
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
   ],
@@ -168,6 +175,53 @@ ruleTester.run('no-deprecated', rule, {
         ),
       ],
     }),
+    // a deprecated binding used as a JSX component
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // a closing tag is not a second use
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <MY_TERRIBLE_ACTION></MY_TERRIBLE_ACTION>",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // attribute names are not variable references
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <div MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
 
     // don't flag other members
     tInvalid({
@@ -255,6 +309,43 @@ ruleTester.run('no-deprecated', rule, {
           'Identifier',
         ),
       ],
+    }),
+    // namespace members in JSX
+    tInvalid({
+      code: "import * as depd from './deprecated'; const X = () => <depd.MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as depd from './deprecated'; const X = () => <depd.MY_TERRIBLE_ACTION></depd.MY_TERRIBLE_ACTION>",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as deep from './deep-deprecated'; const X = () => <deep.deepDep.MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
     }),
     tInvalid({
       code: "import * as deep from './deep-deprecated'; console.log(deep.deepDep.MY_TERRIBLE_ACTION)",
