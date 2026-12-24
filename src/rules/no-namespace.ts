@@ -3,7 +3,12 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import { minimatch } from 'minimatch'
 
-import { createRule, declaredScope, visit } from '../utils/index.js'
+import {
+  createRule,
+  declaredScope,
+  isIntrinsicElementTag,
+  visit,
+} from '../utils/index.js'
 
 export type MessageId = 'noNamespace'
 
@@ -68,11 +73,15 @@ export default createRule<[Options?], MessageId>({
             reference => reference.identifier as TSESTree.Identifier,
           ),
         )
-        for (const identifier of getJSXTagIdentifiers(
-          context,
-          namespaceVariable.name,
-        )) {
-          namespaceIdentifiers.add(identifier)
+        const jsxTagRoots = getJSXTagRoots(context)
+        for (const { identifier, intrinsic } of jsxTagRoots) {
+          if (
+            !intrinsic &&
+            identifier.name === namespaceVariable.name &&
+            declaredScope(context, identifier) === 'module'
+          ) {
+            namespaceIdentifiers.add(identifier)
+          }
         }
         const identifiers = [...namespaceIdentifiers]
         const jsxImportNames = new Set<string>()
@@ -147,6 +156,10 @@ export default createRule<[Options?], MessageId>({
                   for (const variable of scope.variables) {
                     outerNames.add(variable.name)
                   }
+                }
+                // JSX tag names aren't recorded as references by all parsers
+                for (const { identifier } of jsxTagRoots) {
+                  outerNames.add(identifier.name)
                 }
 
                 // Choose new names for each import
@@ -227,22 +240,23 @@ function getMemberPropertyName(
     : (memberExpression.property as TSESTree.StringLiteral).value
 }
 
-function getJSXTagIdentifiers(
+function getJSXTagRoots(
   context: TSESLint.RuleContext<string, readonly unknown[]>,
-  name: string,
 ) {
-  const identifiers: TSESTree.JSXIdentifier[] = []
+  const roots: Array<{
+    identifier: TSESTree.JSXIdentifier
+    intrinsic: boolean
+  }> = []
   const addRoot = (tagName: TSESTree.JSXTagNameExpression) => {
     let current: TSESTree.Node = tagName
     while (current.type === 'JSXMemberExpression') {
       current = current.object
     }
-    if (
-      current.type === 'JSXIdentifier' &&
-      current.name === name &&
-      declaredScope(context, current) === 'module'
-    ) {
-      identifiers.push(current)
+    if (current.type === 'JSXIdentifier') {
+      roots.push({
+        identifier: current,
+        intrinsic: isIntrinsicElementTag(tagName),
+      })
     }
   }
 
@@ -255,7 +269,7 @@ function getJSXTagIdentifiers(
     },
   })
 
-  return identifiers
+  return roots
 }
 
 function getVariableNamesInScope(

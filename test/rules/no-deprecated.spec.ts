@@ -192,6 +192,27 @@ ruleTester.run('no-deprecated', rule, {
         parserOptions: { ecmaFeatures: { jsx: true } },
       },
     }),
+    // a lowercase bare tag is an intrinsic element, not the imported binding
+    tInvalid({
+      code: "import { fn as div } from './deprecated'; const X = () => <div />",
+      errors: [
+        createDeprecatedDescError("Please use 'x' instead.", 'ImportSpecifier'),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // a lowercase root of a member tag still references the imported binding
+    tInvalid({
+      code: "import { fn as div } from './deprecated'; const X = () => <div.Component />",
+      errors: [
+        createDeprecatedDescError("Please use 'x' instead.", 'ImportSpecifier'),
+        createDeprecatedDescError("Please use 'x' instead.", 'JSXIdentifier'),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
     // a closing tag is not a second use
     tInvalid({
       code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <MY_TERRIBLE_ACTION></MY_TERRIBLE_ACTION>",

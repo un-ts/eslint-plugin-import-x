@@ -6,6 +6,7 @@ import {
   createRule,
   declaredScope,
   getValue,
+  isIntrinsicElementTag,
   isInJSXClosingElement,
 } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
@@ -180,6 +181,14 @@ export default createRule({
         }
 
         const { parent } = node
+
+        if (
+          parent?.type === 'JSXOpeningElement' &&
+          parent.name === node &&
+          isIntrinsicElementTag(node)
+        ) {
+          return
+        }
 
         if (!(
           (parent?.type === 'JSXOpeningElement' && parent.name === node) ||

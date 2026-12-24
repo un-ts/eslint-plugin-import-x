@@ -1,7 +1,8 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 
-import { createRuleTestCaseFunctions } from '../utils.js'
+import { createRuleTestCaseFunctions, parsers } from '../utils.js'
 
+import { cjsRequire as require } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-namespace'
 
 const ruleTester = new TSESLintRuleTester()
@@ -382,10 +383,21 @@ ruleTester.run('no-namespace', rule, {
     }),
     tInvalid({
       code: "import * as ns from './named-exports'; console.log(ns.a); const el = <ns />",
-      output: null,
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = <ns />",
       errors: [NO_NAMESPACE_ERROR],
       languageOptions: {
         parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const x = <ns.a />; const y = <A />",
+      output:
+        "import { a as _ns_A } from './named-exports'; const x = <_ns_A />; const y = <A />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: { ecmaFeatures: { jsx: true } },
       },
     }),
     tInvalid({

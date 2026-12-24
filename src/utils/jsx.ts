@@ -11,3 +11,12 @@ export function isInJSXClosingElement(node: TSESTree.Node) {
   }
   return current.parent?.type === 'JSXClosingElement'
 }
+
+/**
+ * Whether a JSX tag name is an intrinsic element (`<div>`), rather than a
+ * reference to a binding. A lowercase root of a member expression
+ * (`<div.Component>`) does reference a binding.
+ */
+export function isIntrinsicElementTag(tagName: TSESTree.JSXTagNameExpression) {
+  return tagName.type === 'JSXIdentifier' && /^[a-z]/.test(tagName.name)
+}
