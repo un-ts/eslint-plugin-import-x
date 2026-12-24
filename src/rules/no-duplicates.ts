@@ -373,9 +373,7 @@ function getFix(
               }
 
               const curWithType =
-                preferInline && isTypeSpecifier
-                  ? cur.replace(/^(\s*)/, '$1type ')
-                  : cur
+                preferInline && isTypeSpecifier ? addInlineType(cur) : cur
 
               return [
                 text.length > 0 ? `${text},${curWithType}` : curWithType,
@@ -719,6 +717,14 @@ function getTypeImportFix(
 function trimSpecifierEnd(text: string) {
   const trimmed = text.trimEnd()
   return /\/\/[^\n]*$/.test(trimmed) ? text : trimmed
+}
+
+// Comments before the specifier stay in front of `type`. The text after a trailing
+// comma has no specifier, only whitespace and maybe a comment.
+function addInlineType(text: string) {
+  const [start] = /^(?:\s|\/\/.*|\/\*[\S\s]*?\*\/)*/.exec(text)!
+  const specifier = text.slice(start.length)
+  return specifier ? `${start}type ${specifier}` : text
 }
 
 // `x as x` binds the same name as `x`, so compare them as equal.

@@ -2203,6 +2203,29 @@ describe('TypeScript', () => {
               ],
             }),
           ),
+          // a comment around a type import isn't a specifier and gets no `type`
+          ...[
+            {
+              code: "import { x } from './foo';\nimport type {\n  A, // a\n} from './foo'",
+              output: "import { x,\n  type A, // a\n } from './foo';\n",
+            },
+            {
+              code: "import { x } from './foo';\nimport type {\n  A, // a\n  /* b */ B,\n} from './foo'",
+              output:
+                "import { x,\n  type A, // a\n  /* b */ type B } from './foo';\n",
+            },
+          ].map(({ code, output }) =>
+            tInvalid({
+              code,
+              ...parserConfig,
+              options: [{ 'prefer-inline': true }],
+              output,
+              errors: [
+                createDuplicatedError('./foo'),
+                createDuplicatedError('./foo'),
+              ],
+            }),
+          ),
           tInvalid({
             code: "import { type A } from './foo'; import './foo'; import D, * as NS from './foo'",
             ...parserConfig,
