@@ -51,7 +51,6 @@ function declaredScopeOfJsxIdentifier(
     }
     scope = scope.upper
   }
-  return
 }
 
 export function declaredVariable(
