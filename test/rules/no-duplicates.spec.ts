@@ -2203,6 +2203,59 @@ describe('TypeScript', () => {
               ],
             }),
           ),
+          // a comment after a trailing comma isn't a specifier, so nothing is added to it
+          ...[true, false].map(preferInline =>
+            tInvalid({
+              code: "import { x } from './foo'; import { A, /* a */ } from './foo'; import { B, // b\n} from './foo'; import { C } from './foo'",
+              ...parserConfig,
+              options: [{ 'prefer-inline': preferInline }],
+              output: "import { x, A /* a */, B // b\n, C } from './foo';   ",
+              errors: Array.from({ length: 4 }, () =>
+                createDuplicatedError('./foo'),
+              ),
+            }),
+          ),
+          tInvalid({
+            code: "import { x } from './foo'; import type { A, /* a */ } from './foo'; import { B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: "import { x, type A /* a */, B } from './foo';  ",
+            errors: Array.from({ length: 3 }, () =>
+              createDuplicatedError('./foo'),
+            ),
+          }),
+          tInvalid({
+            code: "import { x } from './foo'; import { x, // x\n} from './foo'; import { B } from './foo'",
+            ...parserConfig,
+            options: [{ 'prefer-inline': true }],
+            output: "import { x // x\n, B } from './foo';  ",
+            errors: Array.from({ length: 3 }, () =>
+              createDuplicatedError('./foo'),
+            ),
+          }),
+          // a comment around a type import isn't a specifier and gets no `type`
+          ...[
+            {
+              code: "import { x } from './foo';\nimport type {\n  A, // a\n} from './foo'",
+              output: "import { x,\n  type A // a\n } from './foo';\n",
+            },
+            {
+              code: "import { x } from './foo';\nimport type {\n  A, // a\n  /* b */ B,\n} from './foo'",
+              output:
+                "import { x,\n  type A, // a\n  /* b */ type B } from './foo';\n",
+            },
+          ].map(({ code, output }) =>
+            tInvalid({
+              code,
+              ...parserConfig,
+              options: [{ 'prefer-inline': true }],
+              output,
+              errors: [
+                createDuplicatedError('./foo'),
+                createDuplicatedError('./foo'),
+              ],
+            }),
+          ),
           tInvalid({
             code: "import { type A } from './foo'; import './foo'; import D, * as NS from './foo'",
             ...parserConfig,
