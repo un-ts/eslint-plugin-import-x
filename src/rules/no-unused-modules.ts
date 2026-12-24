@@ -501,6 +501,32 @@ export default createRule<Options[], MessageId>({
 
     const filename = context.physicalFilename
 
+    // `export = Foo` exports every member of the top-level `namespace Foo`,
+    // so those members are exports of the file after all.
+    const exportEqualsNames = new Set<string>()
+    for (const statement of context.sourceCode.ast.body) {
+      if (
+        statement.type === 'TSExportAssignment' &&
+        statement.expression.type === 'Identifier'
+      ) {
+        exportEqualsNames.add(statement.expression.name)
+      }
+    }
+
+    const isExportEqualsMember = (node: TSESTree.Node) => {
+      const block = node.parent
+      if (block?.type !== 'TSModuleBlock') {
+        return false
+      }
+      const namespace = block.parent
+      return (
+        namespace?.type === 'TSModuleDeclaration' &&
+        namespace.parent?.type === 'Program' &&
+        namespace.id.type === 'Identifier' &&
+        exportEqualsNames.has(namespace.id.name)
+      )
+    }
+
     const resolvesToType = (specifier: string, name: string) => {
       const target = resolve(specifier, context)
       if (target == null) {
@@ -1074,7 +1100,7 @@ export default createRule<Options[], MessageId>({
         checkExportPresence(node)
       },
       ExportDefaultDeclaration(node) {
-        if (isInTSModuleBlock(node)) {
+        if (isInTSModuleBlock(node) && !isExportEqualsMember(node)) {
           return
         }
 
@@ -1085,12 +1111,15 @@ export default createRule<Options[], MessageId>({
         )
       },
       ExportAllDeclaration(node) {
-        if (node.exported && !isInTSModuleBlock(node)) {
+        if (
+          node.exported &&
+          (!isInTSModuleBlock(node) || isExportEqualsMember(node))
+        ) {
           checkUsage(node, getValue(node.exported), node.exportKind === 'type')
         }
       },
       ExportNamedDeclaration(node) {
-        if (isInTSModuleBlock(node)) {
+        if (isInTSModuleBlock(node) && !isExportEqualsMember(node)) {
           return
         }
 

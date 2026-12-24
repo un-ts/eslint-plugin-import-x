@@ -1541,6 +1541,21 @@ describe('no-unused-modules', () => {
           options: unusedExportsTypescriptOptions,
           errors: [{ ...createUnusedError('b'), line: 2 }],
         }),
+        // `export = Foo` exports the members of the top-level namespace `Foo`
+        tInvalid({
+          code: `
+        namespace Foo {
+          export const bar = 1;
+          export const baz = 2;
+        }
+        export = Foo;
+        `,
+          filename: testFilePath(
+            './no-unused-modules/typescript/file-ts-export-equals.ts',
+          ),
+          options: unusedExportsTypescriptOptions,
+          errors: [{ ...createUnusedError('baz'), line: 4 }],
+        }),
         tInvalid({
           code: `export interface c {};`,
           filename: testFilePath(
