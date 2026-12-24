@@ -211,6 +211,7 @@ export default createRule<[Options?], MessageId>({
           'typeof',
         )
         const newImports = `${typeImport}\n${typeofImport}`.trim()
+        const hasComments = sourceCode.getCommentsInside(node).length > 0
 
         if (
           typeSpecifiers.length + typeofSpecifiers.length ===
@@ -229,6 +230,10 @@ export default createRule<[Options?], MessageId>({
               kind: kind.join('/'),
             },
             fix(fixer) {
+              // Leave it to the user to handle comments, the import is rewritten.
+              if (hasComments) {
+                return null
+              }
               return fixer.replaceText(node, newImports)
             },
           })
@@ -242,6 +247,11 @@ export default createRule<[Options?], MessageId>({
                 kind: specifier.importKind,
               },
               fix(fixer) {
+                // Without value specifiers the `{...}` goes, with any comment in it.
+                if (valueSpecifiers.length === 0 && hasComments) {
+                  return null
+                }
+
                 const fixes: TSESLint.RuleFix[] = []
 
                 // if there are no value specifiers, then the other report fixer will be called, not this one
