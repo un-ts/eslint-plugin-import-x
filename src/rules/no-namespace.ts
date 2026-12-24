@@ -157,9 +157,11 @@ export default createRule<[Options?], MessageId>({
                     outerNames.add(variable.name)
                   }
                 }
-                // JSX tag names aren't recorded as references by all parsers
-                for (const { identifier } of jsxTagRoots) {
-                  outerNames.add(identifier.name)
+                // non-intrinsic JSX tag names aren't recorded as references by all parsers
+                for (const { identifier, intrinsic } of jsxTagRoots) {
+                  if (!intrinsic) {
+                    outerNames.add(identifier.name)
+                  }
                 }
 
                 // Choose new names for each import

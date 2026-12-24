@@ -391,6 +391,16 @@ ruleTester.run('no-namespace', rule, {
       },
     }),
     tInvalid({
+      code: "import * as ns from './named-exports'; console.log(ns.a); const el = <a />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = <a />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
       code: "import * as ns from './named-exports'; const x = <ns.a />; const y = <A />",
       output:
         "import { a as _ns_A } from './named-exports'; const x = <_ns_A />; const y = <A />",
