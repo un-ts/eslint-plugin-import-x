@@ -356,5 +356,46 @@ ruleTester.run('no-namespace', rule, {
       output: "interface foo {}\nimport { bar } from './foo';\nflorp(bar);",
       errors: [NO_NAMESPACE_ERROR],
     }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const el = <ns.a />",
+      output: "import { a as A } from './named-exports'; const el = <A />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const el = <ns.a></ns.a>",
+      output: "import { a as A } from './named-exports'; const el = <A></A>",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const el = <ns.a.b />",
+      output: "import { a as A } from './named-exports'; const el = <A.b />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; console.log(ns.a); const el = <ns />",
+      output: null,
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; console.log(ns.a); const el = ({ ns }) => <ns />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = ({ ns }) => <ns />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
   ],
 })
