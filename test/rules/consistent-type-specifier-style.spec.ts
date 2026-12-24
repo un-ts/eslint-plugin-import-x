@@ -272,6 +272,14 @@ const COMMON_TESTS: RuleRunTests<typeof rule> = {
       options: ['prefer-top-level'],
       errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportSpecifier }],
     },
+    // comments outside of the removed braces stay in place
+    {
+      code: "import /* foo */ Foo /* foo */, { type Bar } from /* mod */ 'Foo';",
+      output:
+        "import /* foo */ Foo /* foo */ from /* mod */ 'Foo';\nimport type {Bar} from 'Foo';",
+      options: ['prefer-top-level'],
+      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportSpecifier }],
+    },
     // comments next to a value specifier stay in place
     {
       code: "import { Foo, /* bar */ type Bar } from 'Foo';",

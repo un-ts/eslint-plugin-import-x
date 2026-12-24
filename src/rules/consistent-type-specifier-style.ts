@@ -248,22 +248,18 @@ export default createRule<[Options?], MessageId>({
                 kind: specifier.importKind,
               },
               fix(fixer) {
-                // Without value specifiers the `{...}` goes, with any comment in it.
-                // Otherwise only the type specifiers go.
-                const removed =
-                  valueSpecifiers.length === 0
-                    ? [node]
-                    : [...typeSpecifiers, ...typeofSpecifiers]
-                if (removed.some(hasComments)) {
-                  return null
-                }
-
                 const fixes: TSESLint.RuleFix[] = []
 
                 // if there are no value specifiers, then the other report fixer will be called, not this one
 
                 if (valueSpecifiers.length > 0) {
                   // import { Value, type Type } from 'mod';
+
+                  if (
+                    [...typeSpecifiers, ...typeofSpecifiers].some(hasComments)
+                  ) {
+                    return null
+                  }
 
                   // we can just remove the type specifiers
                   removeSpecifiers(fixes, fixer, sourceCode, typeSpecifiers)
@@ -296,6 +292,11 @@ export default createRule<[Options?], MessageId>({
                     node.specifiers[node.specifiers.length - 1],
                     token => token.type === 'Punctuator' && token.value === '}',
                   )
+
+                  if (sourceCode.commentsExistBetween(comma!, closingBrace!)) {
+                    return null
+                  }
+
                   fixes.push(
                     fixer.removeRange([
                       comma!.range[0],
