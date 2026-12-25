@@ -3,7 +3,7 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
-import { createRule, declaredScope } from '../utils/index.js'
+import { createRule, declaredVariable } from '../utils/index.js'
 
 export interface NormalizedOptions {
   allowPrimitiveModules?: boolean
@@ -60,8 +60,11 @@ function isConditional(node: TSESTree.Node) {
  * variable or a parameter declared in this file.
  */
 function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
-  const scopeType = declaredScope(context, node)
-  return scopeType === undefined || scopeType === 'global'
+  const variable = declaredVariable(context, node)
+  return (
+    variable == null ||
+    (variable.scope.type === 'global' && variable.defs.length === 0)
+  )
 }
 
 function isLiteralString(node: TSESTree.CallExpressionArgument) {

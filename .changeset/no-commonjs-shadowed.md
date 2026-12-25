@@ -2,4 +2,4 @@
 "eslint-plugin-import-x": patch
 ---
 
-fix(no-commonjs): ignore `exports` and `module` declared in an enclosing scope
+fix(no-commonjs): ignore `exports` and `module` declared in the file

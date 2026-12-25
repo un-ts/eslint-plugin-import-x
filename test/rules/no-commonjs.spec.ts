@@ -28,12 +28,21 @@ ruleTester.run('no-commonjs', rule, {
       code: `  function someFunc() {    const exports = someComputation();    expect(exports.someProp).toEqual({ a: 'value' });  }`,
     },
 
-    // `exports` and `module` declared in the file, used from a nested scope
+    // `exports` and `module` declared in the file are not the CommonJS ones
     { code: 'function f(exports) { return () => exports.x }' },
     { code: 'function f(exports) { if (a) { const b = 1; exports.x = b } }' },
     { code: 'const exports = {}; const f = () => exports.x' },
     { code: 'function f(module) { return module.exports }' },
     { code: 'import module from "x"; const f = () => module.exports' },
+    // top-level declarations in script mode resolve to the global scope
+    {
+      code: 'const exports = {}; exports.x = 1',
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
+    {
+      code: 'const module = {}; module.exports = 1',
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
 
     // allowed requires
     { code: 'function a() { var x = require("y"); }' }, // nested requires allowed
@@ -160,6 +169,15 @@ ruleTester.run('no-commonjs', rule, {
     },
     {
       code: 'exports = module.exports = {}',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'exports.x = 1',
+      languageOptions: {
+        globals: { exports: 'writable' },
+        parserOptions: { sourceType: 'script' },
+      },
       output: null,
       errors: [{ messageId: EXPORT }],
     },
