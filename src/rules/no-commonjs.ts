@@ -39,6 +39,22 @@ function validateScope(scope: TSESLint.Scope.Scope) {
   return scope.variableScope.type === 'module'
 }
 
+function getDefinitionDeclaration(definition: TSESLint.Scope.Definition) {
+  return definition.type === 'Variable' ? definition.parent : definition.node
+}
+
+function isAmbientDefinition(definition: TSESLint.Scope.Definition) {
+  if (definition.type === 'Type' || definition.type === 'ImportBinding') {
+    return false
+  }
+  const declaration = getDefinitionDeclaration(definition)
+  return (
+    declaration != null &&
+    'declare' in declaration &&
+    declaration.declare === true
+  )
+}
+
 /**
  * Whether a scope definition creates a runtime binding. Ambient and type-only
  * declarations share the name but do not replace the CommonJS globals.
@@ -61,13 +77,27 @@ function isRuntimeDefinition(definition: TSESLint.Scope.Definition) {
     )
   }
 
-  const declaration =
-    definition.type === 'Variable' ? definition.parent : definition.node
-  return !(
-    declaration != null &&
-    'declare' in declaration &&
-    declaration.declare === true
+  return !isAmbientDefinition(definition)
+}
+
+function isExportedAmbientDefinition(definition: TSESLint.Scope.Definition) {
+  if (!isAmbientDefinition(definition)) {
+    return false
+  }
+  const parentType = getDefinitionDeclaration(definition)?.parent?.type
+  return (
+    parentType === 'ExportNamedDeclaration' ||
+    parentType === 'ExportDefaultDeclaration'
   )
+}
+
+function hasRuntimeBinding(scope: TSESLint.Scope.Scope | null, name: string) {
+  for (let current = scope; current != null; current = current.upper) {
+    if (current.set.get(name)?.defs.some(isRuntimeDefinition)) {
+      return true
+    }
+  }
+  return false
 }
 
 // https://github.com/estree/estree/blob/HEAD/es5.md
@@ -92,7 +122,23 @@ function isConditional(node: TSESTree.Node) {
  */
 function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   const variable = declaredVariable(context, node)
-  return variable == null || !variable.defs.some(isRuntimeDefinition)
+  if (variable == null) {
+    return true
+  }
+  if (variable.defs.some(isRuntimeDefinition)) {
+    return false
+  }
+  // Exported ambient members are accessed as properties of the namespace
+  // object at runtime, so they do not refer to the CommonJS globals.
+  if (
+    variable.scope.type === 'tsModule' &&
+    variable.defs.some(isExportedAmbientDefinition)
+  ) {
+    return false
+  }
+  // Other ambient and type-only declarations are erased, so an unqualified
+  // reference falls through to an enclosing runtime binding if one exists.
+  return !hasRuntimeBinding(variable.scope.upper, variable.name)
 }
 
 function isLiteralString(node: TSESTree.CallExpressionArgument) {

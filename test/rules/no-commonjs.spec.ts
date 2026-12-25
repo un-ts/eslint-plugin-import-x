@@ -35,6 +35,51 @@ ruleTester.run('no-commonjs', rule, {
     { code: 'function f(module) { return module.exports }' },
     { code: 'import module from "x"; const f = () => module.exports' },
     { code: 'function module() {}; module.exports = 1' },
+    // ambient declarations in a namespace either export a property or are erased
+    {
+      code: `
+        const module = { exports: 1 };
+        namespace N {
+          export declare const module: any;
+          export const x = module.exports;
+        }
+      `,
+    },
+    {
+      code: `
+        const exports = { x: 1 };
+        namespace N {
+          export declare const exports: any;
+          export const x = exports.x;
+        }
+      `,
+    },
+    {
+      code: `
+        namespace N {
+          export declare const module: any;
+          export const x = module.exports;
+        }
+      `,
+    },
+    {
+      code: `
+        const module = { exports: 1 };
+        namespace N {
+          declare const module: any;
+          export const x = module.exports;
+        }
+      `,
+    },
+    {
+      code: `
+        const exports = { x: 1 };
+        namespace N {
+          declare const exports: any;
+          export const x = exports.x;
+        }
+      `,
+    },
     // top-level declarations in script mode resolve to the global scope
     {
       code: 'const exports = {}; exports.x = 1',
@@ -205,6 +250,26 @@ ruleTester.run('no-commonjs', rule, {
     },
     {
       code: 'import { type module } from "x"; module.exports = 1',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          declare const module: any;
+          export const x = module.exports;
+        }
+      `,
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          declare const exports: any;
+          export const x = exports.x;
+        }
+      `,
       output: null,
       errors: [{ messageId: EXPORT }],
     },
