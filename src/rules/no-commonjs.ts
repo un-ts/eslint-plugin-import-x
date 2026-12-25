@@ -91,9 +91,35 @@ function isExportedAmbientDefinition(definition: TSESLint.Scope.Definition) {
   )
 }
 
+/**
+ * An exported variable in a runtime namespace is emitted as a property
+ * assignment (`N.module = ...`), not as a local binding in the namespace's
+ * emitted IIFE. It therefore cannot satisfy a lookup for an enclosing runtime
+ * binding.
+ */
+function isExportedNamespaceVariable(
+  scope: TSESLint.Scope.Scope,
+  definition: TSESLint.Scope.Definition,
+) {
+  return (
+    scope.type === 'tsModule' &&
+    definition.type === 'Variable' &&
+    definition.parent.parent?.type === 'ExportNamedDeclaration'
+  )
+}
+
 function hasRuntimeBinding(scope: TSESLint.Scope.Scope | null, name: string) {
   for (let current = scope; current != null; current = current.upper) {
-    if (current.set.get(name)?.defs.some(isRuntimeDefinition)) {
+    const currentScope = current
+    if (
+      currentScope.set
+        .get(name)
+        ?.defs.some(
+          definition =>
+            isRuntimeDefinition(definition) &&
+            !isExportedNamespaceVariable(currentScope, definition),
+        )
+    ) {
       return true
     }
   }

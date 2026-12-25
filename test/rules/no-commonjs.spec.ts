@@ -80,6 +80,28 @@ ruleTester.run('no-commonjs', rule, {
         }
       `,
     },
+    {
+      code: `
+        namespace N {
+          export function module() {}
+          namespace M {
+            declare const module: any;
+            export const x = module.exports;
+          }
+        }
+      `,
+    },
+    {
+      code: `
+        namespace N {
+          const module = { exports: 1 };
+          namespace M {
+            declare const module: any;
+            export const x = module.exports;
+          }
+        }
+      `,
+    },
     // top-level declarations in script mode resolve to the global scope
     {
       code: 'const exports = {}; exports.x = 1',
@@ -268,6 +290,32 @@ ruleTester.run('no-commonjs', rule, {
         namespace N {
           declare const exports: any;
           export const x = exports.x;
+        }
+      `,
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          export const module = { exports: 1 };
+          namespace M {
+            declare const module: any;
+            export const x = module.exports;
+          }
+        }
+      `,
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          export const exports = { x: 1 };
+          namespace M {
+            declare const exports: any;
+            export const x = exports.x;
+          }
         }
       `,
       output: null,
