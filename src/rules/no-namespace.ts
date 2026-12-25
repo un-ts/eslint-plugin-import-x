@@ -73,7 +73,7 @@ export default createRule<[Options?], MessageId>({
             reference => reference.identifier as TSESTree.Identifier,
           ),
         )
-        const jsxTagRoots = getJSXTagRoots(context)
+        const { roots: jsxTagRoots, hasJSX } = getJSXTagRoots(context)
         for (const { identifier, intrinsic } of jsxTagRoots) {
           if (
             !intrinsic &&
@@ -93,6 +93,9 @@ export default createRule<[Options?], MessageId>({
         }
         const canFix =
           identifiers.length > 0 &&
+          // The classic JSX factory (`React.createElement`) relies on this
+          // binding; removing it would break JSX without a global `React`.
+          !(hasJSX && namespaceVariable.name === 'React') &&
           !usesNamespaceAsObject(identifiers) &&
           identifiers.every(identifier =>
             isBindableName(
@@ -249,6 +252,7 @@ function getJSXTagRoots(
     identifier: TSESTree.JSXIdentifier
     intrinsic: boolean
   }> = []
+  let hasJSX = false
   const addRoot = (tagName: TSESTree.JSXTagNameExpression) => {
     let current: TSESTree.Node = tagName
     while (current.type === 'JSXMemberExpression') {
@@ -264,14 +268,18 @@ function getJSXTagRoots(
 
   visit(context.sourceCode.ast, context.sourceCode.visitorKeys, {
     JSXOpeningElement(node) {
+      hasJSX = true
       addRoot((node as TSESTree.JSXOpeningElement).name)
     },
     JSXClosingElement(node) {
       addRoot((node as TSESTree.JSXClosingElement).name)
     },
+    JSXFragment() {
+      hasJSX = true
+    },
   })
 
-  return roots
+  return { roots, hasJSX }
 }
 
 function getVariableNamesInScope(

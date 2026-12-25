@@ -382,6 +382,14 @@ ruleTester.run('no-namespace', rule, {
       },
     }),
     tInvalid({
+      code: "import * as React from 'react'; const el = <React.Fragment />",
+      output: null,
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
       code: "import * as ns from './named-exports'; console.log(ns.a); const el = <ns />",
       output:
         "import { a } from './named-exports'; console.log(a); const el = <ns />",
@@ -414,6 +422,15 @@ ruleTester.run('no-namespace', rule, {
       code: "import * as ns from './named-exports'; console.log(ns.a); const el = ({ ns }) => <ns />",
       output:
         "import { a } from './named-exports'; console.log(a); const el = ({ ns }) => <ns />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as Ns from './named-exports'; console.log(Ns.a); const el = ({ Ns }) => <Ns.a />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = ({ Ns }) => <Ns.a />",
       errors: [NO_NAMESPACE_ERROR],
       languageOptions: {
         parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
