@@ -1242,9 +1242,15 @@ function makeNewlinesBetweenReport(
   let previousImport = imported[0]
 
   for (const currentImport of imported.slice(1)) {
+    // The fixes work on whole statements: between the requires of
+    // `var a = require('a'), b = require('./b')` they can't change anything
+    const isSameStatement =
+      findRootNode(previousImport.node) === findRootNode(currentImport.node)
     const shouldDisableFix =
-      disableUnassignedImportFixes &&
-      (isUnassignedImport(previousImport) || isUnassignedImport(currentImport))
+      isSameStatement ||
+      (disableUnassignedImportFixes &&
+        (isUnassignedImport(previousImport) ||
+          isUnassignedImport(currentImport)))
     const emptyLinesBetween = getNumberOfEmptyLinesBetween(
       currentImport,
       previousImport,
