@@ -43,6 +43,10 @@ ruleTester.run('no-commonjs', rule, {
       code: 'const module = {}; module.exports = 1',
       languageOptions: { parserOptions: { sourceType: 'script' } },
     },
+    // an ambient declaration merged with a runtime one is still a local binding
+    {
+      code: 'declare var module: any; var module: any; declare var exports: any; var exports: any; module.exports = exports.x',
+    },
 
     // allowed requires
     { code: 'function a() { var x = require("y"); }' }, // nested requires allowed

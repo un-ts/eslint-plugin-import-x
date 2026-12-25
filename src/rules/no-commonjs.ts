@@ -61,11 +61,15 @@ function isConditional(node: TSESTree.Node) {
  */
 function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   const variable = declaredVariable(context, node)
+  if (variable == null) return true
+  if (variable.scope.type === 'global' && variable.defs.length === 0)
+    return true
+  if (variable.scope.type !== 'global' && variable.scope.type !== 'module') {
+    return false
+  }
   return (
-    variable == null ||
-    (variable.scope.type === 'global' && variable.defs.length === 0) ||
-    // `declare const module: any` only types the CommonJS one
-    variable.defs.some(
+    variable.defs.length > 0 &&
+    variable.defs.every(
       def => def.parent?.type === 'VariableDeclaration' && def.parent.declare,
     )
   )
