@@ -62,20 +62,26 @@ function getImportEqualsDeclaration(definition: TSESLint.Scope.Definition) {
     : null
 }
 
-function resolveNamespaceScope(
+function resolveNamespaceScopes(
   context: RuleContext,
   variable: TSESLint.Scope.Variable,
   seen = new Set<TSESLint.Scope.Variable>(),
-): TSESLint.Scope.Scope | null {
+): TSESLint.Scope.Scope[] {
   if (seen.has(variable)) {
-    return null
+    return []
   }
   seen.add(variable)
+  const scopes: TSESLint.Scope.Scope[] = []
+  const addScope = (scope: TSESLint.Scope.Scope) => {
+    if (!scopes.includes(scope)) {
+      scopes.push(scope)
+    }
+  }
   for (const definition of variable.defs) {
     if (definition.type === 'TSModuleName') {
       const scope = context.sourceCode.getScope(definition.node)
       if (scope.type === 'tsModule') {
-        return scope
+        addScope(scope)
       }
       continue
     }
@@ -91,14 +97,13 @@ function resolveNamespaceScope(
         seen,
       )
       if (target != null) {
-        const scope = resolveNamespaceScope(context, target, seen)
-        if (scope != null) {
-          return scope
+        for (const scope of resolveNamespaceScopes(context, target, seen)) {
+          addScope(scope)
         }
       }
     }
   }
-  return null
+  return scopes
 }
 
 function resolveEntityVariable(
@@ -121,10 +126,72 @@ function resolveEntityVariable(
   identifiers.unshift(current)
   let variable = declaredVariable(context, identifiers[0]) ?? null
   for (let index = 1; index < identifiers.length && variable != null; index++) {
-    const scope = resolveNamespaceScope(context, variable, seen)
-    variable = scope?.set.get(identifiers[index].name) ?? null
+    let match: TSESLint.Scope.Variable | null = null
+    let runtimeMatch: TSESLint.Scope.Variable | null = null
+    for (const scope of resolveNamespaceScopes(context, variable, seen)) {
+      const candidate = scope.set.get(identifiers[index].name)
+      if (candidate == null) {
+        continue
+      }
+      match ??= candidate
+      if (variableHasValueMeaning(context, candidate, new Set())) {
+        runtimeMatch = candidate
+        break
+      }
+    }
+    variable = runtimeMatch ?? match
   }
   return variable
+}
+
+function namespaceHasExecutableStatement(
+  context: RuleContext,
+  node: TSESTree.TSModuleDeclaration,
+  seen: Set<TSESLint.Scope.Variable>,
+): boolean {
+  const body = node.body
+  if (body == null) {
+    return false
+  }
+  return body.body.some(statement => {
+    switch (statement.type) {
+      case 'BlockStatement':
+      case 'DebuggerStatement':
+      case 'DoWhileStatement':
+      case 'ExpressionStatement':
+      case 'ForInStatement':
+      case 'ForOfStatement':
+      case 'ForStatement':
+      case 'IfStatement':
+      case 'LabeledStatement':
+      case 'ReturnStatement':
+      case 'SwitchStatement':
+      case 'ThrowStatement':
+      case 'TryStatement':
+      case 'WhileStatement':
+      case 'WithStatement':
+        return true
+      case 'TSModuleDeclaration':
+        return namespaceIsInstantiated(context, statement, seen)
+      default:
+        return false
+    }
+  })
+}
+
+function namespaceIsInstantiated(
+  context: RuleContext,
+  node: TSESTree.TSModuleDeclaration,
+  seen: Set<TSESLint.Scope.Variable>,
+): boolean {
+  const scope = context.sourceCode.getScope(node)
+  return (
+    (scope.type === 'tsModule' &&
+      [...scope.set.values()].some(variable =>
+        variableHasValueMeaning(context, variable, new Set(seen)),
+      )) ||
+    namespaceHasExecutableStatement(context, node, seen)
+  )
 }
 
 function variableHasValueMeaning(
@@ -150,13 +217,7 @@ function definitionHasValueMeaning(
     return false
   }
   if (definition.type === 'TSModuleName') {
-    const scope = context.sourceCode.getScope(definition.node)
-    return (
-      scope.type === 'tsModule' &&
-      [...scope.set.values()].some(variable =>
-        variableHasValueMeaning(context, variable, new Set(seen)),
-      )
-    )
+    return namespaceIsInstantiated(context, definition.node, seen)
   }
   if (definition.type !== 'ImportBinding') {
     return definition.isVariableDefinition
@@ -197,11 +258,14 @@ function isRuntimeDefinition(
     return false
   }
 
-  if (
-    definition.type === 'ImportBinding' ||
-    definition.type === 'TSModuleName'
-  ) {
+  if (definition.type === 'ImportBinding') {
     return definitionHasValueMeaning(context, definition, seen)
+  }
+  if (definition.type === 'TSModuleName') {
+    return (
+      !isAmbientDefinition(definition) &&
+      definitionHasValueMeaning(context, definition, seen)
+    )
   }
 
   return !isAmbientDefinition(definition)

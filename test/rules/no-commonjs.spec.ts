@@ -146,6 +146,47 @@ ruleTester.run('no-commonjs', rule, {
       `,
       languageOptions: { parserOptions: { sourceType: 'script' } },
     },
+    {
+      code: `
+        namespace module {
+          console.log(1);
+        }
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
+    {
+      code: `
+        namespace exports {
+          console.log(1);
+        }
+        exports.x = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
+    {
+      code: `
+        namespace N {
+          export interface T {}
+        }
+        namespace N {
+          export const T = 1;
+        }
+        import exports = N.T;
+        exports.x = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
+    {
+      code: `
+        declare namespace N {
+          export const value: any;
+        }
+        import module = N;
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
     // top-level declarations in script mode resolve to the global scope
     {
       code: 'const exports = {}; exports.x = 1',
@@ -430,6 +471,52 @@ ruleTester.run('no-commonjs', rule, {
           export interface T {}
         }
         module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace module {}
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        declare namespace module {
+          export const value: any;
+        }
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        declare namespace exports {
+          export const value: any;
+        }
+        exports.x = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          export const value = 1;
+        }
+        namespace N {
+          export interface T {}
+        }
+        import exports = N.T;
+        exports.x = 1;
       `,
       languageOptions: { parserOptions: { sourceType: 'script' } },
       output: null,
