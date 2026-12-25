@@ -67,9 +67,11 @@ function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   if (variable.scope.type !== 'global' && variable.scope.type !== 'module') {
     return false
   }
+  // Ignore type-only declarations merged into the same binding.
+  const valueDefs = variable.defs.filter(def => def.type !== 'Type')
   return (
-    variable.defs.length > 0 &&
-    variable.defs.every(
+    valueDefs.length > 0 &&
+    valueDefs.every(
       def => def.parent?.type === 'VariableDeclaration' && def.parent.declare,
     )
   )
