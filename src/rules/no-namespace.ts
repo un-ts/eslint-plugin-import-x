@@ -367,25 +367,25 @@ function generateLocalNames(
   // Names chosen for earlier imports are taken too, or two imports would
   // declare the same local name
   const usedNames = new Set(outerNames)
-  const ensureJSXComponentName = (name: string) =>
-    /^[a-z]/.test(name) ? `_${name}` : name
+  const capitalize = (name: string) =>
+    /^[a-z]/.test(name) ? `${name[0].toUpperCase()}${name.slice(1)}` : name
   for (const name of names) {
     const isTaken = (localName: string) =>
       nameConflicts[name].has(localName) || usedNames.has(localName)
     // a lowercase tag name is an intrinsic element, not the imported binding
     const isJSX = jsxImportNames.has(name)
-    const preferredName =
-      isJSX && /^[a-z]/.test(name)
-        ? `${name[0].toUpperCase()}${name.slice(1)}`
-        : name
+    const preferredName = isJSX ? capitalize(name) : name
     let localName = preferredName
     if (isTaken(preferredName)) {
-      const baseName = `${namespaceName}_${preferredName}`
-      const fallbackName = isJSX ? ensureJSXComponentName(baseName) : baseName
+      const fallbackName = isJSX
+        ? `${capitalize(namespaceName)}${preferredName}`
+        : `${namespaceName}_${preferredName}`
       if (isTaken(fallbackName)) {
         let i = 1
-        while (isTaken(`${fallbackName}_${i}`)) i++
-        localName = `${fallbackName}_${i}`
+        const numberedName = (index: number) =>
+          isJSX ? `${fallbackName}${index}` : `${fallbackName}_${index}`
+        while (isTaken(numberedName(i))) i++
+        localName = numberedName(i)
       } else {
         localName = fallbackName
       }

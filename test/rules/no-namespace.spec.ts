@@ -401,9 +401,9 @@ ruleTester.run('no-namespace', rule, {
       },
     }),
     tInvalid({
-      code: "import * as ns from './named-exports'; const x = <ns.a />; const y = <A />",
+      code: "import * as ns from './named-exports'; const x = <ns.a />; const y = <A />; const z = <NsA />",
       output:
-        "import { a as _ns_A } from './named-exports'; const x = <_ns_A />; const y = <A />",
+        "import { a as NsA1 } from './named-exports'; const x = <NsA1 />; const y = <A />; const z = <NsA />",
       errors: [NO_NAMESPACE_ERROR],
       languageOptions: {
         parser: require(parsers.BABEL),
