@@ -1,5 +1,39 @@
 # eslint-plugin-import-x
 
+## 4.20.5
+
+### Patch Changes
+
+- [#704](https://github.com/un-ts/eslint-plugin-import-x/pull/704) [`1e81503`](https://github.com/un-ts/eslint-plugin-import-x/commit/1e81503a29842c8439d0fe74f225c1d60051881e) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(avoid-re-export-all, group-exports, no-anonymous-default-export, no-default-export, no-named-export, no-unused-modules, prefer-default-export): ignore `export` statements inside TypeScript `namespace` and `declare module` blocks, which don't export from the linted file
+
+- [#701](https://github.com/un-ts/eslint-plugin-import-x/pull/701) [`eb6572f`](https://github.com/un-ts/eslint-plugin-import-x/commit/eb6572f9cd1ea7da6679eaaf39146345da88379f) Thanks [@thekhegay](https://github.com/thekhegay)! - perf: hash each settings, parser options and parser object once per run instead of on every resolve
+
+- [#700](https://github.com/un-ts/eslint-plugin-import-x/pull/700) [`c9d928e`](https://github.com/un-ts/eslint-plugin-import-x/commit/c9d928e11225551267b86eae58b13edeb2250e80) Thanks [@thekhegay](https://github.com/thekhegay)! - perf: load `eslint-import-resolver-node` only when the built-in node resolver can't resolve an import
+
+- [#709](https://github.com/un-ts/eslint-plugin-import-x/pull/709) [`8c1ef39`](https://github.com/un-ts/eslint-plugin-import-x/commit/8c1ef393c24fced73764932eb178e02c592125f6) Thanks [@acolasso](https://github.com/acolasso)! - fix(namespace): ignore JSX elements that use a variable shadowing the namespace
+
+- [#713](https://github.com/un-ts/eslint-plugin-import-x/pull/713) [`8549a75`](https://github.com/un-ts/eslint-plugin-import-x/commit/8549a75eecf6cbe4a8ce4c8117f15f9d00dbcfef) Thanks [@acolasso](https://github.com/acolasso)! - fix(no-commonjs): ignore `exports` and `module` declared in the file
+
+- [#715](https://github.com/un-ts/eslint-plugin-import-x/pull/715) [`6318b72`](https://github.com/un-ts/eslint-plugin-import-x/commit/6318b72fdb9add6a089eb84f19c138959c923499) Thanks [@KyleOps](https://github.com/KyleOps)! - perf(no-cycle): with `ignoreExternal`, resolve only bare and scoped specifiers, and each of them once per linted file
+
+- [#707](https://github.com/un-ts/eslint-plugin-import-x/pull/707) [`dd6e1ba`](https://github.com/un-ts/eslint-plugin-import-x/commit/dd6e1ba85b46f7ec198b243005e6b767b677fab1) Thanks [@Tommkruix](https://github.com/Tommkruix)! - fix(no-cycle): report an import whose cycle runs through a module that an earlier import in the same file already walked, and one that a `maxDepth`-limited search reached too deep
+
+- [#711](https://github.com/un-ts/eslint-plugin-import-x/pull/711) [`76d94a8`](https://github.com/un-ts/eslint-plugin-import-x/commit/76d94a87afa3e0724ec7f9371c63b9225f650eca) Thanks [@Kelpy2004](https://github.com/Kelpy2004)! - fix(no-duplicates): keep comments out of inline `type` markers and avoid extra commas for comments after trailing commas
+
+- [#698](https://github.com/un-ts/eslint-plugin-import-x/pull/698) [`243c0f4`](https://github.com/un-ts/eslint-plugin-import-x/commit/243c0f4003cde22ae9af59aee898d799f37ea892) Thanks [@APX403](https://github.com/APX403)! - fix(no-duplicates): don't merge imports whose query strings differ, since a query such as Vite's `?raw` can make a bundler load something else
+
+- [#705](https://github.com/un-ts/eslint-plugin-import-x/pull/705) [`d9fd2ec`](https://github.com/un-ts/eslint-plugin-import-x/commit/d9fd2ec898b6eca237ba93ec7b97e3337ce64237) Thanks [@acolasso](https://github.com/acolasso)! - fix(no-named-as-default-member): ignore variables that shadow the import and computed keys
+
+- [#708](https://github.com/un-ts/eslint-plugin-import-x/pull/708) [`2e10ecf`](https://github.com/un-ts/eslint-plugin-import-x/commit/2e10ecf6d312db3c88a9d186df3a6e52ce9ce15b) Thanks [@mekkyz](https://github.com/mekkyz)! - fix(no-namespace): don't crash on TypeScript files linted with `sourceType: 'commonjs'` or `'script'`, or when an interface with the name of the namespace comes before the import
+
+- [#714](https://github.com/un-ts/eslint-plugin-import-x/pull/714) [`bd3ee18`](https://github.com/un-ts/eslint-plugin-import-x/commit/bd3ee1846e5a325fdc7414bb11cfa47eed84a1f3) Thanks [@DaniilPak](https://github.com/DaniilPak)! - fix(order): don't add blank lines after a declaration of several requires, such as `var a = require('a'), b = require('./b')`, on every `--fix`
+
+- [#699](https://github.com/un-ts/eslint-plugin-import-x/pull/699) [`f4b8590`](https://github.com/un-ts/eslint-plugin-import-x/commit/f4b8590eeb0f5a8da770740df709f456fd1ea03e) Thanks [@thekhegay](https://github.com/thekhegay)! - perf: look up the package path once per linted file instead of once per import
+
+- [#700](https://github.com/un-ts/eslint-plugin-import-x/pull/700) [`c9d928e`](https://github.com/un-ts/eslint-plugin-import-x/commit/c9d928e11225551267b86eae58b13edeb2250e80) Thanks [@thekhegay](https://github.com/thekhegay)! - fix: don't load resolvers disabled with `false` in the `import-x/resolver` setting
+
+- [#712](https://github.com/un-ts/eslint-plugin-import-x/pull/712) [`cc16730`](https://github.com/un-ts/eslint-plugin-import-x/commit/cc16730ed3c50fb8a94003e947a6ff7bad6d09a1) Thanks [@Kelpy2004](https://github.com/Kelpy2004)! - fix(consistent-type-specifier-style): don't delete comments when hoisting type specifiers
+
 ## 4.20.4
 
 ### Patch Changes
