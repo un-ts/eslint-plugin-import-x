@@ -43,6 +43,7 @@ export default createRule<[Options?], MessageId>({
   defaultOptions: [],
   create(context) {
     let specifierExportCount = 0
+    let typeSpecifierExportCount = 0
     let hasDefaultExport = false
     let hasStarExport = false
     let hasTypeExport = false
@@ -105,6 +106,9 @@ export default createRule<[Options?], MessageId>({
           hasDefaultExport = true
         } else {
           specifierExportCount++
+          if (node.exportKind === 'type' || node.parent.exportKind === 'type') {
+            typeSpecifierExportCount++
+          }
           namedExportNode = node
         }
       },
@@ -174,7 +178,13 @@ export default createRule<[Options?], MessageId>({
       },
 
       'Program:exit'() {
-        if (hasDefaultExport || hasStarExport || hasTypeExport) {
+        if (
+          hasDefaultExport ||
+          hasStarExport ||
+          hasTypeExport ||
+          // only type specifiers, like `export type { Foo }`
+          specifierExportCount === typeSpecifierExportCount
+        ) {
           return
         }
         if (target === 'single' && specifierExportCount === 1) {
