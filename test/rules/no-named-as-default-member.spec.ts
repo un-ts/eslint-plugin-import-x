@@ -86,6 +86,13 @@ ruleTester.run('no-named-as-default-member', rule, {
     tValid({
       code: 'import bar from "./bar"; const foo = "x"; const { [foo]: baz } = bar;',
     }),
+    // the import is shadowed in JSX
+    tValid({
+      code: 'import bar from "./bar"; const X = ({ bar }) => <bar.foo />',
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
 
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
   ],
@@ -118,6 +125,30 @@ ruleTester.run('no-named-as-default-member', rule, {
           'MemberExpression',
         ),
       ],
+    }),
+    tInvalid({
+      code: 'import bar from "./bar"; const X = () => <bar.foo />',
+      errors: [
+        createMemberError(
+          { objectName: 'bar', propName: 'foo', sourcePath: './bar' },
+          'JSXMemberExpression',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: 'import bar from "./bar"; const X = () => <bar.foo></bar.foo>',
+      errors: [
+        createMemberError(
+          { objectName: 'bar', propName: 'foo', sourcePath: './bar' },
+          'JSXMemberExpression',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
     }),
     tInvalid({
       code: 'import bar from "./bar"; bar.foo();',

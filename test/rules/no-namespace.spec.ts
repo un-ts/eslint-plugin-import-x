@@ -1,7 +1,8 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 
-import { createRuleTestCaseFunctions } from '../utils.js'
+import { createRuleTestCaseFunctions, parsers } from '../utils.js'
 
+import { cjsRequire as require } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-namespace'
 
 const ruleTester = new TSESLintRuleTester()
@@ -355,6 +356,85 @@ ruleTester.run('no-namespace', rule, {
       code: "interface foo {}\nimport * as foo from './foo';\nflorp(foo.bar);",
       output: "interface foo {}\nimport { bar } from './foo';\nflorp(bar);",
       errors: [NO_NAMESPACE_ERROR],
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const el = <ns.a />",
+      output: "import { a as A } from './named-exports'; const el = <A />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const el = <ns.a></ns.a>",
+      output: "import { a as A } from './named-exports'; const el = <A></A>",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const el = <ns.a.b />",
+      output: "import { a as A } from './named-exports'; const el = <A.b />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as React from 'react'; const el = <React.Fragment />",
+      output: null,
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; console.log(ns.a); const el = <ns />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = <ns />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; console.log(ns.a); const el = <a />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = <a />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; const x = <ns.a />; const y = <A />; const z = <NsA />",
+      output:
+        "import { a as NsA1 } from './named-exports'; const x = <NsA1 />; const y = <A />; const z = <NsA />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as ns from './named-exports'; console.log(ns.a); const el = ({ ns }) => <ns />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = ({ ns }) => <ns />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as Ns from './named-exports'; console.log(Ns.a); const el = ({ Ns }) => <Ns.a />",
+      output:
+        "import { a } from './named-exports'; console.log(a); const el = ({ Ns }) => <Ns.a />",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
+      },
     }),
   ],
 })

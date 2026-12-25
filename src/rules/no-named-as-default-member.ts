@@ -3,7 +3,12 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
 import { getExportKind, hasExplicitExport, ModuleInfo } from '../core/index.js'
-import { createRule, declaredScope, importDeclaration } from '../utils/index.js'
+import {
+  createRule,
+  declaredScope,
+  importDeclaration,
+  isInJSXClosingElement,
+} from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
 type MessageId = 'member'
@@ -32,13 +37,13 @@ export default createRule<[], MessageId>({
       string,
       Array<{
         node: TSESTree.Node
-        object: TSESTree.Identifier
+        object: TSESTree.Identifier | TSESTree.JSXIdentifier
         propName: string
       }>
     >()
 
     function storePropertyLookup(
-      object: TSESTree.Identifier,
+      object: TSESTree.Identifier | TSESTree.JSXIdentifier,
       propName: string,
       node: TSESTree.Node,
     ) {
@@ -72,6 +77,15 @@ export default createRule<[], MessageId>({
           !node.computed &&
           node.object.type === 'Identifier' &&
           node.property.type === 'Identifier'
+        ) {
+          storePropertyLookup(node.object, node.property.name, node)
+        }
+      },
+
+      JSXMemberExpression(node) {
+        if (
+          node.object.type === 'JSXIdentifier' &&
+          !isInJSXClosingElement(node)
         ) {
           storePropertyLookup(node.object, node.property.name, node)
         }
