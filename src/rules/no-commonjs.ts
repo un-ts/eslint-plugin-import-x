@@ -139,7 +139,7 @@ export default createRule<[Options?], MessageId>({
         }
 
         // exports.
-        if (
+        else if (
           node.object.name === 'exports' &&
           isCommonJSGlobal(context, node.object)
         ) {
