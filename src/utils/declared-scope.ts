@@ -5,7 +5,7 @@ import type { RuleContext } from '../types.js'
 export function declaredVariable(
   context: RuleContext,
   identifier: TSESTree.Identifier,
-): TSESLint.Scope.Variable | null {
+): TSESLint.Scope.Variable | null | undefined {
   // Look up the reference for this exact identifier: another reference with
   // the same name in this scope (e.g. a type annotation that names the module
   // namespace) can resolve to a different variable. Walk up because a reference
@@ -17,7 +17,6 @@ export function declaredVariable(
     if (reference != null) return reference.resolved
     scope = scope.upper
   }
-  return null
 }
 
 export function declaredScope(
