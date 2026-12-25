@@ -63,7 +63,11 @@ function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   const variable = declaredVariable(context, node)
   return (
     variable == null ||
-    (variable.scope.type === 'global' && variable.defs.length === 0)
+    (variable.scope.type === 'global' && variable.defs.length === 0) ||
+    // `declare const module: any` only types the CommonJS one
+    variable.defs.some(
+      def => def.parent?.type === 'VariableDeclaration' && def.parent.declare,
+    )
   )
 }
 

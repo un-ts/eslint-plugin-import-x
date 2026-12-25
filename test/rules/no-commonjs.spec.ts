@@ -182,6 +182,11 @@ ruleTester.run('no-commonjs', rule, {
       errors: [{ messageId: EXPORT }],
     },
     {
+      code: 'declare const module: any; module.exports = 1',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
       code: 'var x = module.exports = {}',
       output: null,
       errors: [{ messageId: EXPORT }],
