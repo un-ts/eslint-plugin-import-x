@@ -5,6 +5,7 @@ import { ModuleInfo } from '../core/index.js'
 import type { ModuleOptions } from '../utils/index.js'
 import {
   isExternalModule,
+  isExternalLookingName,
   createRule,
   moduleVisitor,
   makeOptionsSchema,
@@ -107,9 +108,23 @@ export default createRule<[Options?], MessageId>({
     const maxDepth =
       typeof options.maxDepth === 'number' ? options.maxDepth : Infinity
 
+    // `isExternalModule` is `false` for a name that is neither bare nor scoped,
+    // whatever it resolves to, so only bare and scoped names are resolved. The
+    // traversal asks about specifiers written in other modules, the same ones
+    // many times over, and the answer for a name cannot change within one file.
+    const externalByName = new Map<string, boolean>()
     const ignoreModule = options.ignoreExternal
-      ? (name: string) =>
-          isExternalModule(name, resolve(name, context)!, context)
+      ? (name: string) => {
+          if (!isExternalLookingName(name)) {
+            return false
+          }
+          let external = externalByName.get(name)
+          if (external === undefined) {
+            external = isExternalModule(name, resolve(name, context)!, context)
+            externalByName.set(name, external)
+          }
+          return external
+        }
       : () => false
 
     return {
