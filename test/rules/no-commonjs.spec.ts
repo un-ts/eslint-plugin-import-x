@@ -34,6 +34,7 @@ ruleTester.run('no-commonjs', rule, {
     { code: 'const exports = {}; const f = () => exports.x' },
     { code: 'function f(module) { return module.exports }' },
     { code: 'import module from "x"; const f = () => module.exports' },
+    { code: 'function module() {}; module.exports = 1' },
     // top-level declarations in script mode resolve to the global scope
     {
       code: 'const exports = {}; exports.x = 1',
@@ -178,6 +179,32 @@ ruleTester.run('no-commonjs', rule, {
         globals: { exports: 'writable' },
         parserOptions: { sourceType: 'script' },
       },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    // ambient and type-only declarations do not replace the CommonJS globals
+    {
+      code: 'declare const module: any; module.exports = 1',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'declare function module(): void; module.exports = 1',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'interface module {}; module.exports = 1',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'import type module from "x"; module.exports = 1',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'import { type module } from "x"; module.exports = 1',
       output: null,
       errors: [{ messageId: EXPORT }],
     },

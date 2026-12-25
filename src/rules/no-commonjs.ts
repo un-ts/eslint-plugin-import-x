@@ -39,6 +39,37 @@ function validateScope(scope: TSESLint.Scope.Scope) {
   return scope.variableScope.type === 'module'
 }
 
+/**
+ * Whether a scope definition creates a runtime binding. Ambient and type-only
+ * declarations share the name but do not replace the CommonJS globals.
+ */
+function isRuntimeDefinition(definition: TSESLint.Scope.Definition) {
+  if (definition.type === 'Type') {
+    return false
+  }
+
+  if (definition.type === 'ImportBinding') {
+    const importKind =
+      'importKind' in definition.node ? definition.node.importKind : null
+    const parentImportKind =
+      definition.parent != null && 'importKind' in definition.parent
+        ? definition.parent.importKind
+        : null
+    return (
+      (importKind == null || importKind === 'value') &&
+      (parentImportKind == null || parentImportKind === 'value')
+    )
+  }
+
+  const declaration =
+    definition.type === 'Variable' ? definition.parent : definition.node
+  return !(
+    declaration != null &&
+    'declare' in declaration &&
+    declaration.declare === true
+  )
+}
+
 // https://github.com/estree/estree/blob/HEAD/es5.md
 function isConditional(node: TSESTree.Node) {
   if (
@@ -61,10 +92,7 @@ function isConditional(node: TSESTree.Node) {
  */
 function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   const variable = declaredVariable(context, node)
-  return (
-    variable == null ||
-    (variable.scope.type === 'global' && variable.defs.length === 0)
-  )
+  return variable == null || !variable.defs.some(isRuntimeDefinition)
 }
 
 function isLiteralString(node: TSESTree.CallExpressionArgument) {
