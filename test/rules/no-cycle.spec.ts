@@ -5,6 +5,7 @@ import { createRuleTestCaseFunctions, parsers, testFilePath } from '../utils.js'
 import type { GetRuleModuleMessageIds } from '../utils.js'
 
 import { cjsRequire as require } from 'eslint-plugin-import-x'
+import { createNodeResolver } from 'eslint-plugin-import-x/node-resolver'
 import rule from 'eslint-plugin-import-x/rules/no-cycle'
 
 const ruleTester = new TSESLintRuleTester()
@@ -12,6 +13,28 @@ const ruleTester = new TSESLintRuleTester()
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>({
   filename: testFilePath('./cycles/depth-zero.js'),
 })
+
+const nodeResolver = createNodeResolver()
+
+// `depth-zero.js` imports only `./es6/depth-one`, so this resolver fails on any
+// other specifier resolved against it, such as one written in a dependency.
+const ownImportsOnlySettings = {
+  'import-x/resolver-next': [
+    {
+      name: 'own-imports-only-resolver',
+      interfaceVersion: 3,
+      resolve(modulePath: string, sourceFile: string) {
+        if (
+          sourceFile === testFilePath('./cycles/depth-zero.js') &&
+          modulePath !== './es6/depth-one'
+        ) {
+          throw new Error(`depth-zero.js does not import ${modulePath}`)
+        }
+        return nodeResolver.resolve(modulePath, sourceFile)
+      },
+    },
+  ],
+}
 
 const createCycleSourceError = (
   source: string,
@@ -214,6 +237,15 @@ ruleTester.run('no-cycle', rule, {
         'import-x/resolver': 'webpack',
         'import-x/external-module-folders': ['cycles/external'],
       },
+    }),
+
+    // with `ignoreExternal`, a relative specifier met during the traversal is
+    // never external, so it is not resolved against the linted file
+    tInvalid({
+      code: 'import { foo } from "./es6/depth-one"',
+      options: [{ ignoreExternal: true }],
+      settings: ownImportsOnlySettings,
+      errors: [{ messageId: 'cycle' }],
     }),
 
     // Ensure behavior does not change for those tests, with or without
