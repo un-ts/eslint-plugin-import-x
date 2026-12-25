@@ -55,26 +55,153 @@ function isAmbientDefinition(definition: TSESLint.Scope.Definition) {
   )
 }
 
+function getImportEqualsDeclaration(definition: TSESLint.Scope.Definition) {
+  return definition.type === 'ImportBinding' &&
+    definition.node.type === 'TSImportEqualsDeclaration'
+    ? definition.node
+    : null
+}
+
+function resolveNamespaceScope(
+  context: RuleContext,
+  variable: TSESLint.Scope.Variable,
+  seen = new Set<TSESLint.Scope.Variable>(),
+): TSESLint.Scope.Scope | null {
+  if (seen.has(variable)) {
+    return null
+  }
+  seen.add(variable)
+  for (const definition of variable.defs) {
+    if (definition.type === 'TSModuleName') {
+      const scope = context.sourceCode.getScope(definition.node)
+      if (scope.type === 'tsModule') {
+        return scope
+      }
+      continue
+    }
+    const importEquals = getImportEqualsDeclaration(definition)
+    if (
+      importEquals != null &&
+      importEquals.importKind !== 'type' &&
+      importEquals.moduleReference.type !== 'TSExternalModuleReference'
+    ) {
+      const target = resolveEntityVariable(
+        context,
+        importEquals.moduleReference,
+        seen,
+      )
+      if (target != null) {
+        const scope = resolveNamespaceScope(context, target, seen)
+        if (scope != null) {
+          return scope
+        }
+      }
+    }
+  }
+  return null
+}
+
+function resolveEntityVariable(
+  context: RuleContext,
+  node: TSESTree.TSImportEqualsDeclaration['moduleReference'],
+  seen = new Set<TSESLint.Scope.Variable>(),
+): TSESLint.Scope.Variable | null {
+  if (node.type === 'TSExternalModuleReference') {
+    return null
+  }
+  const identifiers: TSESTree.Identifier[] = []
+  let current: TSESTree.Node = node
+  while (current.type === 'TSQualifiedName') {
+    identifiers.unshift(current.right)
+    current = current.left
+  }
+  if (current.type !== 'Identifier') {
+    return null
+  }
+  identifiers.unshift(current)
+  let variable = declaredVariable(context, identifiers[0]) ?? null
+  for (let index = 1; index < identifiers.length && variable != null; index++) {
+    const scope = resolveNamespaceScope(context, variable, seen)
+    variable = scope?.set.get(identifiers[index].name) ?? null
+  }
+  return variable
+}
+
+function variableHasValueMeaning(
+  context: RuleContext,
+  variable: TSESLint.Scope.Variable,
+  seen: Set<TSESLint.Scope.Variable>,
+): boolean {
+  if (seen.has(variable)) {
+    return false
+  }
+  seen.add(variable)
+  return variable.defs.some(definition =>
+    definitionHasValueMeaning(context, definition, seen),
+  )
+}
+
+function definitionHasValueMeaning(
+  context: RuleContext,
+  definition: TSESLint.Scope.Definition,
+  seen = new Set<TSESLint.Scope.Variable>(),
+): boolean {
+  if (definition.type === 'Type') {
+    return false
+  }
+  if (definition.type === 'TSModuleName') {
+    const scope = context.sourceCode.getScope(definition.node)
+    return (
+      scope.type === 'tsModule' &&
+      [...scope.set.values()].some(variable =>
+        variableHasValueMeaning(context, variable, new Set(seen)),
+      )
+    )
+  }
+  if (definition.type !== 'ImportBinding') {
+    return definition.isVariableDefinition
+  }
+  const importEquals = getImportEqualsDeclaration(definition)
+  if (importEquals != null) {
+    if (importEquals.importKind === 'type') {
+      return false
+    }
+    if (importEquals.moduleReference.type === 'TSExternalModuleReference') {
+      return true
+    }
+    const target = resolveEntityVariable(context, importEquals.moduleReference)
+    return target == null || variableHasValueMeaning(context, target, seen)
+  }
+  const importKind =
+    'importKind' in definition.node ? definition.node.importKind : null
+  const parentImportKind =
+    definition.parent != null && 'importKind' in definition.parent
+      ? definition.parent.importKind
+      : null
+  return (
+    (importKind == null || importKind === 'value') &&
+    (parentImportKind == null || parentImportKind === 'value')
+  )
+}
+
 /**
  * Whether a scope definition creates a runtime binding. Ambient and type-only
  * declarations share the name but do not replace the CommonJS globals.
  */
-function isRuntimeDefinition(definition: TSESLint.Scope.Definition) {
+function isRuntimeDefinition(
+  context: RuleContext,
+  definition: TSESLint.Scope.Definition,
+  seen = new Set<TSESLint.Scope.Variable>(),
+) {
   if (definition.type === 'Type') {
     return false
   }
 
-  if (definition.type === 'ImportBinding') {
-    const importKind =
-      'importKind' in definition.node ? definition.node.importKind : null
-    const parentImportKind =
-      definition.parent != null && 'importKind' in definition.parent
-        ? definition.parent.importKind
-        : null
-    return (
-      (importKind == null || importKind === 'value') &&
-      (parentImportKind == null || parentImportKind === 'value')
-    )
+  if (
+    definition.type === 'ImportBinding' ||
+    definition.type === 'TSModuleName'
+  ) {
+    return definitionHasValueMeaning(context, definition, seen)
   }
 
   return !isAmbientDefinition(definition)
@@ -92,23 +219,35 @@ function isExportedAmbientDefinition(definition: TSESLint.Scope.Definition) {
 }
 
 /**
- * An exported variable in a runtime namespace is emitted as a property
- * assignment (`N.module = ...`), not as a local binding in the namespace's
- * emitted IIFE. It therefore cannot satisfy a lookup for an enclosing runtime
- * binding.
+ * An exported variable or import-equals alias in a runtime namespace is emitted
+ * as a property assignment (`N.module = ...`), not as a local binding in the
+ * namespace's emitted IIFE. It therefore cannot satisfy a lookup for an
+ * enclosing runtime binding.
  */
-function isExportedNamespaceVariable(
+function isExportedNamespaceProperty(
   scope: TSESLint.Scope.Scope,
   definition: TSESLint.Scope.Definition,
 ) {
+  if (scope.type !== 'tsModule') {
+    return false
+  }
+  if (definition.type === 'ImportBinding') {
+    return (
+      definition.node.type === 'TSImportEqualsDeclaration' &&
+      definition.node.parent?.type === 'ExportNamedDeclaration'
+    )
+  }
   return (
-    scope.type === 'tsModule' &&
     definition.type === 'Variable' &&
     definition.parent.parent?.type === 'ExportNamedDeclaration'
   )
 }
 
-function hasRuntimeBinding(scope: TSESLint.Scope.Scope | null, name: string) {
+function hasRuntimeBinding(
+  context: RuleContext,
+  scope: TSESLint.Scope.Scope | null,
+  name: string,
+) {
   for (let current = scope; current != null; current = current.upper) {
     const currentScope = current
     if (
@@ -116,8 +255,8 @@ function hasRuntimeBinding(scope: TSESLint.Scope.Scope | null, name: string) {
         .get(name)
         ?.defs.some(
           definition =>
-            isRuntimeDefinition(definition) &&
-            !isExportedNamespaceVariable(currentScope, definition),
+            isRuntimeDefinition(context, definition) &&
+            !isExportedNamespaceProperty(currentScope, definition),
         )
     ) {
       return true
@@ -151,7 +290,9 @@ function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   if (variable == null) {
     return true
   }
-  if (variable.defs.some(isRuntimeDefinition)) {
+  if (
+    variable.defs.some(definition => isRuntimeDefinition(context, definition))
+  ) {
     return false
   }
   // Exported ambient members are accessed as properties of the namespace
@@ -164,7 +305,7 @@ function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   }
   // Other ambient and type-only declarations are erased, so an unqualified
   // reference falls through to an enclosing runtime binding if one exists.
-  return !hasRuntimeBinding(variable.scope.upper, variable.name)
+  return !hasRuntimeBinding(context, variable.scope.upper, variable.name)
 }
 
 function isLiteralString(node: TSESTree.CallExpressionArgument) {

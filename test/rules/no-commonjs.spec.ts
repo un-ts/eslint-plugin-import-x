@@ -102,6 +102,50 @@ ruleTester.run('no-commonjs', rule, {
         }
       `,
     },
+    {
+      code: `
+        namespace Q {
+          export const value = { exports: 1 };
+        }
+        namespace N {
+          export import module = Q.value;
+          export const x = module.exports;
+        }
+      `,
+    },
+    {
+      code: `
+        namespace Q {
+          export const value = { exports: 1 };
+        }
+        namespace N {
+          import module = Q.value;
+          namespace M {
+            declare const module: any;
+            export const x = module.exports;
+          }
+        }
+      `,
+    },
+    {
+      code: `
+        namespace N {
+          export const value = { exports: 1 };
+        }
+        import module = N;
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
+    {
+      code: `
+        namespace module {
+          export const value = 1;
+        }
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    },
     // top-level declarations in script mode resolve to the global scope
     {
       code: 'const exports = {}; exports.x = 1',
@@ -318,6 +362,76 @@ ruleTester.run('no-commonjs', rule, {
           }
         }
       `,
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace Q {
+          export const value = { exports: 1 };
+        }
+        namespace N {
+          export import module = Q.value;
+          namespace M {
+            declare const module: any;
+            export const x = module.exports;
+          }
+        }
+      `,
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace Q {
+          export const value = { x: 1 };
+        }
+        namespace N {
+          export import exports = Q.value;
+          namespace M {
+            declare const exports: any;
+            export const x = exports.x;
+          }
+        }
+      `,
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          export interface T {}
+        }
+        import exports = N.T;
+        namespace M {
+          declare const exports: any;
+          export const x = exports.x;
+        }
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace N {
+          export interface T {}
+        }
+        import exports = N;
+        exports.x = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: `
+        namespace module {
+          export interface T {}
+        }
+        module.exports = 1;
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
       output: null,
       errors: [{ messageId: EXPORT }],
     },
