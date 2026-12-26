@@ -3944,6 +3944,91 @@ ruleTester.run('order', rule, {
         createOrderError(['`b` export', 'before', 'export of `o`']),
       ],
     }),
+    // comments on the line of a named specifier move with it
+    tInvalid({
+      code: `
+        import {
+          b, // about b
+          a, // about a
+        } from "./Z";
+        const { // about Z
+          f, // about f
+          d, /* about d */
+          e // about e
+        } = require("./Z");
+      `,
+      output: `
+        import {
+          a, // about a
+          b, // about b
+        } from "./Z";
+        const { // about Z
+          d, /* about d */
+          e, // about e
+          f // about f
+        } = require("./Z");
+      `,
+      options: [{ named: true, alphabetize: { order: 'asc' } }],
+      errors: [
+        createOrderError(['`a` import', 'before', 'import of `b`']),
+        createOrderError(['`f` import', 'after', 'import of `e`']),
+      ],
+    }),
+    // a line comment doesn't comment out the specifier that follows it
+    tInvalid({
+      code: `
+        import { b, a // about a
+        } from "./Z";
+        const {
+          f, // about f
+          e } = require("./Z");
+        export {
+          g, // about g
+          i, h
+        } from "./Z";
+      `,
+      output: `
+        import { a, // about a
+ b
+        } from "./Z";
+        const {
+          e,
+          f // about f
+ } = require("./Z");
+        export {
+          g, // about g
+ h,
+          i
+        } from "./Z";
+      `,
+      options: [{ named: true, alphabetize: { order: 'asc' } }],
+      errors: [
+        createOrderError(['`a` import', 'before', 'import of `b`']),
+        createOrderError(['`e` import', 'before', 'import of `f`']),
+        createOrderError(['`h` export', 'before', 'export of `i`']),
+      ],
+    }),
+    // comments before the comma, or in front of a specifier on its line
+    tInvalid({
+      code: `
+        import {
+            b // about b
+          , a // about a
+        } from "./Z";
+        export { d, /* about c */ c } from "./Z";
+      `,
+      output: `
+        import { a, // about a
+            b // about b
+        } from "./Z";
+        export { /* about c */ c, d } from "./Z";
+      `,
+      options: [{ named: true, alphabetize: { order: 'asc' } }],
+      errors: [
+        createOrderError(['`a` import', 'before', 'import of `b`']),
+        createOrderError(['`c` export', 'before', 'export of `d`']),
+      ],
+    }),
     // Report without fixing when an unassigned ESM import is below an assigned import
     tInvalid({
       code: `
