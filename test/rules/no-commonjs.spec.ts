@@ -47,6 +47,13 @@ ruleTester.run('no-commonjs', rule, {
     {
       code: 'declare var module: any; var module: any; declare var exports: any; var exports: any; module.exports = exports.x',
     },
+    // a genuine (non-ambient) local binding nested in a namespace still shadows
+    {
+      code: 'namespace N { const module = { exports: {} }; export const x = module.exports }',
+    },
+    {
+      code: 'namespace N { const exports = {}; export const x = exports.foo }',
+    },
 
     // allowed requires
     { code: 'function a() { var x = require("y"); }' }, // nested requires allowed
@@ -194,6 +201,18 @@ ruleTester.run('no-commonjs', rule, {
       code: 'declare const module: any; interface module { x: number }; declare const exports: any; interface exports { x: number }; exports.x = module.exports',
       output: null,
       errors: [{ messageId: EXPORT }, { messageId: EXPORT }],
+    },
+    // a nested ambient `declare` is type-only, so the access still hits the
+    // CommonJS global (https://github.com/un-ts/eslint-plugin-import-x/issues/716)
+    {
+      code: 'namespace N {\n  declare const module: any\n  export const x = module.exports\n}',
+      output: null,
+      errors: [{ messageId: EXPORT }],
+    },
+    {
+      code: 'namespace N {\n  declare const exports: any\n  exports.foo = 1\n}',
+      output: null,
+      errors: [{ messageId: EXPORT }],
     },
     {
       code: 'var x = module.exports = {}',
