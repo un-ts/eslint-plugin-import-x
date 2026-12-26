@@ -19,6 +19,7 @@ import type {
 } from '../types.js'
 import {
   getLeadingComments,
+  getTrailingComments,
   getValue,
   importType,
   isStaticRequire,
@@ -219,30 +220,83 @@ function findStartOfLineWithComments(
   return result
 }
 
-function findSpecifierStart(
+/**
+ * The end of the `{` or `,` before a named specifier, including the comments
+ * after it on its line, unless the specifier is on that line too.
+ */
+function findSeparatorEnd(
   sourceCode: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  separator: TSESTree.Token,
 ) {
-  let token: TSESTree.Token
-
-  do {
-    token = sourceCode.getTokenBefore(node)!
-  } while (token.value !== ',' && token.value !== '{')
-
-  return token.range[1]
+  const comment = getTrailingComments(sourceCode, separator).at(-1)
+  const next = sourceCode.getTokenAfter(separator)!
+  return comment && comment.loc.end.line < next.loc.start.line
+    ? comment.range[1]
+    : separator.range[1]
 }
 
-function findSpecifierEnd(
+/** The line break a line comment needs so it doesn't comment out what follows. */
+function lineBreakAfter(comments: string, next: string) {
+  return /\/\/[^\n]*$/.test(comments) && !/^[^\S\n]*\n/.test(next) ? '\n' : ''
+}
+
+/** Moves a named specifier, with the comments on its line, past the target. */
+function makeMoveSpecifierFix(
   sourceCode: TSESLint.SourceCode,
-  node: TSESTree.Node,
-) {
-  let token: TSESTree.Token
+  target: TSESTree.Node,
+  moved: TSESTree.Node,
+  order: 'before' | 'after',
+): TSESLint.RuleFix {
+  const { text } = sourceCode
+  const parent = moved.parent as
+    | TSESTree.ExportNamedDeclaration
+    | TSESTree.ImportDeclaration
+    | TSESTree.ObjectExpression
+    | TSESTree.ObjectPattern
+  const siblings: TSESTree.Node[] =
+    'specifiers' in parent ? parent.specifiers : parent.properties
+  const [first, last] = order === 'before' ? [target, moved] : [moved, target]
+  const nodes = siblings.slice(
+    siblings.indexOf(first),
+    siblings.indexOf(last) + 1,
+  )
 
-  do {
-    token = sourceCode.getTokenAfter(node)!
-  } while (token.value !== ',' && token.value !== '}')
+  const separatorBefore = sourceCode.getTokenBefore(first)!
+  const start = findSeparatorEnd(sourceCode, separatorBefore)
+  let end = start
+  let endsWithComma = false
+  const parts = nodes.map(node => {
+    const code = text.slice(end, node.range[1])
+    const separator = sourceCode.getTokenAfter(node)!
+    endsWithComma = separator.value === ','
+    let comments: string
+    if (endsWithComma) {
+      end = findSeparatorEnd(sourceCode, separator)
+      comments =
+        text.slice(node.range[1], separator.range[0]).trimEnd() +
+        text.slice(separator.range[1], end)
+    } else {
+      end = (getTrailingComments(sourceCode, node).at(-1) ?? node).range[1]
+      comments = text.slice(node.range[1], end)
+    }
+    return { code, comments }
+  })
 
-  return token.range[0]
+  if (order === 'before') {
+    parts.unshift(parts.pop()!)
+  } else {
+    parts.push(parts.shift()!)
+  }
+
+  let result = ''
+  let previousComments = text.slice(separatorBefore.range[1], start)
+  for (const [index, { code, comments }] of parts.entries()) {
+    const comma = index < parts.length - 1 || endsWithComma ? ',' : ''
+    result += lineBreakAfter(previousComments, code) + code + comma + comments
+    previousComments = comments
+  }
+  result += lineBreakAfter(previousComments, text.slice(end))
+  return { range: [start, end], text: result }
 }
 
 function isRequireExpression(
@@ -665,31 +719,7 @@ function fixOutOfOrder(
   forceFix: boolean,
   makeFix: () => TSESLint.RuleFix | null,
 ) {
-  const isNamed = category === categories.named
   const isExports = category === categories.exports
-  const { sourceCode } = context
-
-  const { firstRoot, secondRoot } = isNamed
-    ? { firstRoot: firstNode.node, secondRoot: secondNode.node }
-    : {
-        firstRoot: findRootNode(firstNode.node),
-        secondRoot: findRootNode(secondNode.node),
-      }
-
-  const { firstRootStart, firstRootEnd, secondRootStart, secondRootEnd } =
-    isNamed
-      ? {
-          firstRootStart: findSpecifierStart(sourceCode, firstRoot),
-          firstRootEnd: findSpecifierEnd(sourceCode, firstRoot),
-          secondRootStart: findSpecifierStart(sourceCode, secondRoot),
-          secondRootEnd: findSpecifierEnd(sourceCode, secondRoot),
-        }
-      : {
-          firstRootStart: findStartOfLineWithComments(sourceCode, firstRoot),
-          firstRootEnd: findEndOfLineWithComments(sourceCode, firstRoot),
-          secondRootStart: findStartOfLineWithComments(sourceCode, secondRoot),
-          secondRootEnd: findEndOfLineWithComments(sourceCode, secondRoot),
-        }
 
   if (firstNode.displayName === secondNode.displayName) {
     if (firstNode.alias) {
@@ -722,50 +752,23 @@ function fixOutOfOrder(
     data: { firstImport, secondImport, order },
   } as const
 
-  if (isNamed) {
-    const firstCode = sourceCode.text.slice(firstRootStart, firstRoot.range[1])
-    const firstTrivia = sourceCode.text.slice(firstRoot.range[1], firstRootEnd)
-    const secondCode = sourceCode.text.slice(
-      secondRootStart,
-      secondRoot.range[1],
-    )
-    const secondTrivia = sourceCode.text.slice(
-      secondRoot.range[1],
-      secondRootEnd,
-    )
-
-    if (order === 'before') {
-      const trimmedTrivia = secondTrivia.trimEnd()
-      const gapCode = sourceCode.text.slice(firstRootEnd, secondRootStart - 1)
-      const whitespaces = secondTrivia.slice(trimmedTrivia.length)
-      context.report({
-        node: secondNode.node,
-        ...messageOptions,
-        fix: fixer =>
-          fixer.replaceTextRange(
-            [firstRootStart, secondRootEnd],
-            `${secondCode},${trimmedTrivia}${firstCode}${firstTrivia}${gapCode}${whitespaces}`,
-          ),
-      })
-    } else if (order === 'after') {
-      const trimmedTrivia = firstTrivia.trimEnd()
-      const gapCode = sourceCode.text.slice(secondRootEnd + 1, firstRootStart)
-      const whitespaces = firstTrivia.slice(trimmedTrivia.length)
-      context.report({
-        node: secondNode.node,
-        ...messageOptions,
-        fix: fixes =>
-          fixes.replaceTextRange(
-            [secondRootStart, firstRootEnd],
-            `${gapCode}${firstCode},${trimmedTrivia}${secondCode}${whitespaces}`,
-          ),
-      })
-    }
+  if (category === categories.named) {
+    context.report({
+      node: secondNode.node,
+      ...messageOptions,
+      fix: () =>
+        makeMoveSpecifierFix(
+          context.sourceCode,
+          firstNode.node,
+          secondNode.node,
+          order,
+        ),
+    })
   } else {
     const canFix = canReorderItems(
       context,
-      firstRoot,
-      secondRoot,
+      findRootNode(firstNode.node),
+      findRootNode(secondNode.node),
       forceFix,
       isExports,
     )
