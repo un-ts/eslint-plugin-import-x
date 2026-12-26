@@ -64,10 +64,10 @@ function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   if (variable == null) return true
   if (variable.scope.type === 'global' && variable.defs.length === 0)
     return true
-  if (variable.scope.type !== 'global' && variable.scope.type !== 'module') {
-    return false
-  }
-  // Ignore type-only declarations merged into the same binding.
+  // Ignore type-only declarations merged into the same binding, and ambient
+  // `declare` declarations: both are type-only and emit no runtime value, so
+  // the access still hits the CommonJS global. This holds at any scope depth,
+  // e.g. a `declare const module` nested inside a `namespace`.
   const valueDefs = variable.defs.filter(def => def.type !== 'Type')
   return (
     valueDefs.length > 0 &&
