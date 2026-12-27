@@ -1,6 +1,11 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule, isInTSModuleBlock } from '../utils/index.js'
+import type { RuleContext } from '../types.js'
+import {
+  createRule,
+  declaredVariable,
+  isInTSModuleBlock,
+} from '../utils/index.js'
 
 export type Literal = string | number | bigint | boolean | RegExp | null
 
@@ -35,6 +40,37 @@ function accessorChain(node: TSESTree.MemberExpression) {
   } while (exp.type === 'MemberExpression')
 
   return chain
+}
+
+/**
+ * Whether the accessor chain starts at the CommonJS `module` or `exports`, and
+ * not at another object (e.g. `this.exports`) or at an import, a variable or a
+ * parameter declared in this file.
+ */
+function startsAtCommonJSGlobal(
+  context: RuleContext,
+  node: TSESTree.MemberExpression,
+) {
+  let { object } = node
+
+  while (object.type === 'MemberExpression') {
+    object = object.object
+  }
+
+  if (
+    object.type !== 'Identifier' ||
+    (object.name !== 'module' && object.name !== 'exports')
+  ) {
+    return false
+  }
+
+  // Type-only and ambient (`declare`) declarations have no runtime value, so
+  // the name still refers to the CommonJS one.
+  return !declaredVariable(context, object)?.defs.some(
+    def =>
+      def.type !== 'Type' &&
+      !(def.parent?.type === 'VariableDeclaration' && def.parent.declare),
+  )
 }
 
 export type MessageId = 'ExportNamedDeclaration' | 'AssignmentExpression'
@@ -95,7 +131,10 @@ export default createRule<[], MessageId>({
       },
 
       AssignmentExpression(node) {
-        if (node.left.type !== 'MemberExpression') {
+        if (
+          node.left.type !== 'MemberExpression' ||
+          !startsAtCommonJSGlobal(context, node.left)
+        ) {
           return
         }
 

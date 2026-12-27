@@ -183,6 +183,58 @@ ruleTester.run('group-exports', rule, {
       export { method1 } from './module-1'
     `,
     }),
+
+    // `exports` and `module` declared in the file are not the CommonJS ones
+    tValid({
+      code: `
+        function setup(exports) {
+          exports.first = true
+          exports.second = true
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        function setup(module) {
+          module.exports = {}
+          return () => { module.exports.first = true }
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        import module from './module'
+        module.exports.first = true
+        module.exports.second = true
+      `,
+    }),
+    // top-level declarations in script mode resolve to the global scope
+    tValid({
+      code: `
+        const exports = {}
+        exports.first = true
+        exports.second = true
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    }),
+
+    // neither are properties of another object
+    tValid({
+      code: `
+        class Plugin {
+          constructor() {
+            this.exports.first = true
+            this.exports.second = true
+          }
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        load().module.exports = {}
+        load().module.exports.first = true
+      `,
+    }),
   ],
   invalid: [
     tInvalid({
@@ -341,6 +393,34 @@ ruleTester.run('group-exports', rule, {
         { messageId: 'ExportNamedDeclaration' },
       ],
     }),
+    tInvalid({
+      code: `
+        function setup(exports, module) {
+          exports.local = true
+          module.exports = {}
+        }
+        exports.first = true
+        module.exports.second = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 6 },
+        { messageId: 'AssignmentExpression', line: 7 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        exports.first = true
+        exports.second = true
+      `,
+      languageOptions: {
+        globals: { exports: 'writable' },
+        parserOptions: { sourceType: 'script' },
+      },
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
+    }),
   ],
 })
 
@@ -388,6 +468,19 @@ describe('TypeScript', () => {
         errors: [
           { messageId: 'ExportNamedDeclaration', line: 2 },
           { messageId: 'ExportNamedDeclaration', line: 3 },
+        ],
+      }),
+      // an ambient declaration only types the CommonJS one
+      tInvalid({
+        code: `
+          declare const module: any
+          module.exports = {}
+          module.exports.first = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 3 },
+          { messageId: 'AssignmentExpression', line: 4 },
         ],
       }),
     ],
