@@ -455,6 +455,15 @@ describe('TypeScript', () => {
         `,
         filename: 'foo.d.ts',
       }),
+      tValid({
+        code: `
+          function setup(module: unknown) {
+            (module as any).exports.first = true;
+            (module as any).exports.second = true
+          }
+        `,
+        filename: 'foo.ts',
+      }),
     ],
     invalid: [
       tInvalid({
@@ -470,19 +479,48 @@ describe('TypeScript', () => {
           { messageId: 'ExportNamedDeclaration', line: 3 },
         ],
       }),
-      // an ambient declaration only types the CommonJS one
-      tInvalid({
-        code: `
-          declare const module: any
-          module.exports = {}
-          module.exports.first = true
-        `,
-        filename: 'foo.ts',
-        errors: [
-          { messageId: 'AssignmentExpression', line: 3 },
-          { messageId: 'AssignmentExpression', line: 4 },
-        ],
-      }),
+      // ambient declarations and type-only imports only type the CommonJS one
+      ...[
+        'declare const module: any',
+        'declare function module(): void',
+        'declare class module { static exports: any }',
+        'declare enum module { exports }',
+        'declare namespace module { let exports: any }',
+        "import type module from './types'",
+        "import { type module } from './types'",
+        "import type module = require('./types')",
+      ].map(declaration =>
+        tInvalid({
+          code: `
+            ${declaration}
+            module.exports = {}
+            module.exports.first = true
+          `,
+          filename: 'foo.ts',
+          errors: [
+            { messageId: 'AssignmentExpression', line: 3 },
+            { messageId: 'AssignmentExpression', line: 4 },
+          ],
+        }),
+      ),
+      ...[
+        '(module as any)',
+        '(<any>module)',
+        '(module satisfies any)',
+        'module!',
+      ].map(object =>
+        tInvalid({
+          code: `
+              ${object}.exports.first = true;
+              ${object}.exports.second = true
+            `,
+          filename: 'foo.ts',
+          errors: [
+            { messageId: 'AssignmentExpression', line: 2 },
+            { messageId: 'AssignmentExpression', line: 3 },
+          ],
+        }),
+      ),
     ],
   })
 })

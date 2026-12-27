@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
 import {
@@ -42,6 +42,36 @@ function accessorChain(node: TSESTree.MemberExpression) {
   return chain
 }
 
+/** `module as any` => `module` */
+function unwrapTSExpression(node: TSESTree.Expression) {
+  while (
+    node.type === 'TSAsExpression' ||
+    node.type === 'TSNonNullExpression' ||
+    node.type === 'TSSatisfiesExpression' ||
+    node.type === 'TSTypeAssertion'
+  ) {
+    node = node.expression
+  }
+
+  return node
+}
+
+/**
+ * Whether the definition only exists for TypeScript: a type, a type-only import
+ * or an ambient (`declare`) declaration.
+ */
+function isTypeOnlyDefinition(def: TSESLint.Scope.Definition) {
+  return (
+    def.type === 'Type' ||
+    [def.node, def.parent].some(
+      node =>
+        node != null &&
+        (('declare' in node && node.declare) ||
+          ('importKind' in node && node.importKind === 'type')),
+    )
+  )
+}
+
 /**
  * Whether the accessor chain starts at the CommonJS `module` or `exports`, and
  * not at another object (e.g. `this.exports`) or at an import, a variable or a
@@ -51,10 +81,10 @@ function startsAtCommonJSGlobal(
   context: RuleContext,
   node: TSESTree.MemberExpression,
 ) {
-  let { object } = node
+  let object = unwrapTSExpression(node.object)
 
   while (object.type === 'MemberExpression') {
-    object = object.object
+    object = unwrapTSExpression(object.object)
   }
 
   if (
@@ -64,12 +94,10 @@ function startsAtCommonJSGlobal(
     return false
   }
 
-  // Type-only and ambient (`declare`) declarations have no runtime value, so
-  // the name still refers to the CommonJS one.
+  // Type-only definitions have no runtime value, so the name still refers to
+  // the CommonJS one.
   return !declaredVariable(context, object)?.defs.some(
-    def =>
-      def.type !== 'Type' &&
-      !(def.parent?.type === 'VariableDeclaration' && def.parent.declare),
+    def => !isTypeOnlyDefinition(def),
   )
 }
 
