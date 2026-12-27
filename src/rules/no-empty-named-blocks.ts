@@ -72,17 +72,9 @@ export default createRule({
             const nextToken = pTokens[idx + 1]
 
             if (nextToken && token.value === '{' && nextToken.value === '}') {
-              const hasOtherIdentifiers = tokens.some(
-                token =>
-                  token.type === 'Identifier' &&
-                  token.value !== 'from' &&
-                  token.value !== 'type' &&
-                  token.value !== 'typeof',
-              )
-
               // If it has no other identifiers it's the only thing in the import, so we can either remove the import
               // completely or transform it in a side-effects only import
-              if (hasOtherIdentifiers) {
+              if (node.specifiers.length > 0) {
                 context.report({
                   node,
                   messageId: 'emptyNamed',
