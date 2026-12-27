@@ -330,17 +330,22 @@ function reportIfMissing(
     return
   }
 
-  // A type-only import needs only the `@types/*` package, others need the
-  // runtime package it provides types for
   const runtimePackageName =
     !isTypeImport && realPackageName?.startsWith('@types/')
       ? runtimePackageNameFromTypesPackageName(realPackageName)
       : undefined
 
+  // Declaration files emit no JavaScript, even for a side-effect import.
+  const needsRuntimePackage =
+    runtimePackageName && !/\.d\.[cm]?ts$/.test(context.physicalFilename)
+  const packageName = needsRuntimePackage
+    ? runtimePackageName
+    : realPackageName || importPackageName
+
   if (realPackageName && realPackageName !== importPackageName) {
     declarationStatus = checkDependencyDeclaration(
       deps,
-      runtimePackageName ?? realPackageName,
+      packageName,
       declarationStatus,
     )
 
@@ -349,18 +354,15 @@ function reportIfMissing(
     }
   }
 
-  const packageName =
-    runtimePackageName ?? (realPackageName || importPackageName)
-
   if (
-    whitelist?.has(packageName) ||
-    (realPackageName && whitelist?.has(realPackageName))
+    whitelist?.has(realPackageName || importPackageName) ||
+    (runtimePackageName && whitelist?.has(runtimePackageName))
   ) {
     return
   }
 
   // What matters is the runtime package, not an alias that resolved to its types
-  if (runtimePackageName) {
+  if (needsRuntimePackage) {
     declarationStatus = checkDependencyDeclaration(deps, runtimePackageName)
   }
 
