@@ -330,17 +330,18 @@ function reportIfMissing(
     return
   }
 
+  const isDeclarationFile = /\.d\.[cm]?ts$/.test(context.physicalFilename)
   const runtimePackageName =
-    !isTypeImport && realPackageName?.startsWith('@types/')
+    (!isTypeImport || isDeclarationFile) &&
+    realPackageName?.startsWith('@types/')
       ? runtimePackageNameFromTypesPackageName(realPackageName)
       : undefined
 
   // Declaration files emit no JavaScript, even for a side-effect import.
-  const needsRuntimePackage =
-    runtimePackageName && !/\.d\.[cm]?ts$/.test(context.physicalFilename)
-  const packageName = needsRuntimePackage
-    ? runtimePackageName
-    : realPackageName || importPackageName
+  const packageName =
+    runtimePackageName && !isDeclarationFile
+      ? runtimePackageName
+      : realPackageName || importPackageName
 
   if (realPackageName && realPackageName !== importPackageName) {
     declarationStatus = checkDependencyDeclaration(
@@ -361,9 +362,21 @@ function reportIfMissing(
     return
   }
 
-  // What matters is the runtime package, not an alias that resolved to its types
-  if (needsRuntimePackage) {
-    declarationStatus = checkDependencyDeclaration(deps, runtimePackageName)
+  // A declaration file can also use the runtime package or its providers.
+  if (runtimePackageName && isDeclarationFile) {
+    for (const name of [
+      runtimePackageName,
+      ...(providers.get(runtimePackageName) ?? []),
+    ]) {
+      if (isAllowed(checkDependencyDeclaration(deps, name), depsOptions)) {
+        return
+      }
+    }
+  }
+
+  // Report only the selected package's fields, not those of its alias or runtime.
+  if (runtimePackageName) {
+    declarationStatus = checkDependencyDeclaration(deps, packageName)
   }
 
   // a package that a declared metapackage provides is declared the same way

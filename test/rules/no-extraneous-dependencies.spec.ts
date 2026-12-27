@@ -789,6 +789,12 @@ describe('no package.json above the file', () => {
 })
 
 describe('TypeScript', () => {
+  const mixedDependencies = path.join(
+    packageDirWithResolvedTypesDependencies,
+    'mixed/globals.d.ts',
+  )
+  const productionOnly = { devDependencies: false, optionalDependencies: false }
+
   const parserConfig = {
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
@@ -805,6 +811,17 @@ describe('TypeScript', () => {
             packageDirWithResolvedTypesInDependencies,
             filename,
           ),
+          ...parserConfig,
+        }),
+      ),
+
+      ...['qs', '@types/qs'].map(name =>
+        tValid({
+          code: 'import "qs";',
+          filename: mixedDependencies,
+          options: [
+            { ...productionOnly, transitiveDependencies: { express: [name] } },
+          ],
           ...parserConfig,
         }),
       ),
@@ -865,6 +882,17 @@ describe('TypeScript', () => {
       }),
     ],
     invalid: [
+      tInvalid({
+        code: 'import "qs"; import type { TransformOptions } from "@babel/core";',
+        filename: mixedDependencies,
+        options: [{ ...productionOnly, includeTypes: true }],
+        errors: [
+          { messageId: 'optDep', data: { packageName: '@types/qs' } },
+          { messageId: 'missing', data: { packageName: '@types/babel__core' } },
+        ],
+        ...parserConfig,
+      }),
+
       tInvalid({
         code: 'import "qs";',
         filename: path.join(
