@@ -656,6 +656,80 @@ describe('TypeScript', () => {
     ],
   })
 
+  ruleTester.run('export (one binding through several `export *`)', rule, {
+    valid: [
+      // re-exported by name
+      ['foo', 'barrel'],
+      ['barrel', 'foo'],
+      // re-exported by another `export *`
+      ['ordinary-star', 'mixed'],
+      ['mixed', 'ordinary-star'],
+      // imported, then exported
+      ['imported', 'foo'],
+      ['foo', 'imported'],
+    ].map(([first, second]) =>
+      tValid({
+        code: `
+          export * from "./export-type-star/${first}";
+          export * from "./export-type-star/${second}";
+        `,
+        ...parserConfig,
+      }),
+    ),
+    invalid: [
+      // different bindings
+      tInvalid({
+        code: `
+          export * from './named-export-collision/a';
+          export * from './named-export-collision/b';
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'FOO' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'FOO' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      tInvalid({
+        code: `
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/barrel";
+          export const foo = 2;
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
+      // the type side is the same class, the value side only comes from the second
+      tInvalid({
+        code: `
+          export type * from "./export-type-star/mixed";
+          export * from "./export-type-star/ordinary-star";
+          export const C = 2;
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'C' }, line: 3 },
+          { messageId: 'multiNamed', data: { name: 'C' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
+      // the same module twice
+      tInvalid({
+        code: `
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+    ],
+  })
+
   ruleTester.run('export (merged and unresolved kinds)', rule, {
     valid: ['ValueFirst', 'TypeFirst'].map(name =>
       tValid({

@@ -11,6 +11,7 @@ import {
   getExportDoc,
   getExportKind,
   getExportNames,
+  getExportOrigin,
   getModuleDoc,
   getStarExportPaths,
   mayExposeValue,
@@ -737,6 +738,27 @@ describe('ModuleInfo', () => {
         context,
       )!
       expect(getExportKind(moduleInfo, 'missing')).toBe('type')
+    })
+
+    it.each(['foo', 'barrel', 'imported', 'mixed', 'ordinary-star'])(
+      'finds the declaration of `foo` through %s',
+      source => {
+        const moduleInfo = ModuleInfo.get(
+          `./export-type-star/${source}`,
+          context,
+        )!
+        expect(getExportOrigin(moduleInfo, 'foo')).toBe(
+          `${testFilePath('export-type-star/foo.ts')}\0foo`,
+        )
+      },
+    )
+
+    it('has no declaration for a name that only imports itself', () => {
+      const moduleInfo = ModuleInfo.get(
+        './export-type-star/import-cycle',
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, 'loop')).toBeUndefined()
     })
 
     it('reads import-equals bindings, not expression names', () => {

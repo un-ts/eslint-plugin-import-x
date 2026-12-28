@@ -4,6 +4,7 @@ import {
   declarationKind,
   getExportKind,
   getExportNames,
+  getExportOrigin,
   ModuleInfo,
 } from '../core/index.js'
 import {
@@ -54,6 +55,16 @@ interface NamedExports {
    * even when the local declaration is type-only.
    */
   typeOnlyNamespaces: Set<TSESTree.Node>
+}
+
+/** Returns whether the origin is new; an unknown one always is. */
+function addOrigin(origins: Set<string>, origin: string | undefined) {
+  if (origin === undefined) {
+    return true
+  }
+  const isNew = !origins.has(origin)
+  origins.add(origin)
+  return isNew
 }
 
 function declarationType(node: TSESTree.Node) {
@@ -292,22 +303,37 @@ export default createRule<[], MessageId>({
     /**
      * Place each `export *` contribution into the spaces its kind occupies,
      * resolving the kind only when the name is exported more than once.
+     *
+     * Several modules may provide the same binding, which is one export. Only
+     * an `export *` that repeats a module still counts each time.
      */
     function placeStarExports(name: string, exports: NamedExports) {
       const { value, type, stars } = exports
       if (stars.length + value.size + type.size <= 1) {
         return
       }
+      const valueOrigins = new Set<string>()
+      const typeOrigins = new Set<string>()
       for (const { node, remote } of stars) {
         const kind = getExportKind(remote, name, node.exportKind === 'type')
         if (kind === undefined) {
           continue
         }
+        const isRepeated = stars.some(
+          star => star.node !== node && star.remote.path === remote.path,
+        )
+        const origin = getExportOrigin(remote, name)
         // unresolvable (`null`) counts as a value
-        if (kind !== 'type') {
+        if (
+          kind !== 'type' &&
+          (addOrigin(valueOrigins, origin) || isRepeated)
+        ) {
           value.add(node)
         }
-        if (kind === 'type' || kind === 'both') {
+        if (
+          (kind === 'type' || kind === 'both') &&
+          (addOrigin(typeOrigins, origin) || isRepeated)
+        ) {
           type.add(node)
         }
       }

@@ -120,6 +120,34 @@ export function lookupExport(
 }
 
 /**
+ * Where an exported name is declared: like {@link lookupExport}, but also
+ * following names that are imported and then exported.
+ *
+ * @returns `undefined` when no declaration is found, or when a module on the
+ *   way is unanalyzable.
+ */
+export function resolveExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+): string | undefined {
+  const seen = new Set<string>()
+  let found = lookupExport(moduleInfo, name)
+  while (found != null) {
+    const origin = `${found.declaring.path}\0${found.local}`
+    const { alias } = found.meta
+    if (alias === undefined) {
+      return origin
+    }
+    if (seen.has(origin)) {
+      return
+    }
+    seen.add(origin)
+    const target = alias.resolveTarget()
+    found = target && lookupExport(target, alias.local)
+  }
+}
+
+/**
  * Ensure that an exported name fully resolves through re-export chains,
  * collecting the chain of module paths followed (starting with `moduleInfo`).
  *
