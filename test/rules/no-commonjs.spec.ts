@@ -59,6 +59,13 @@ ruleTester.run('no-commonjs', rule, {
     { code: "var bar = require('./ba' + 'r');" },
     { code: 'var bar = require(`x${1}`);' },
     { code: 'var zero = require(0);' },
+    // `require` declared in the file is not the CommonJS one
+    {
+      code: 'import { createRequire } from "module"; const require = createRequire(import.meta.url); const x = require("x")',
+    },
+    {
+      code: 'function require(id: string): any; function require(id: any) { return id } require("x")',
+    },
     { code: 'require("x")', options: [{ allowRequire: true }] },
 
     // commonJS doesn't care how the path is built. You can use a function to
@@ -146,6 +153,23 @@ ruleTester.run('no-commonjs', rule, {
     {
       code: 'try { require("x") } catch (error) {}',
       options: [{ allowConditionalRequire: false }],
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    {
+      code: 'require("x")',
+      languageOptions: { globals: { require: 'readonly' } },
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    // ambient declarations only type the CommonJS `require`
+    {
+      code: 'declare const require: any; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    {
+      code: 'declare function require(id: string): any; require("x")',
       output: null,
       errors: [{ messageId: IMPORT }],
     },

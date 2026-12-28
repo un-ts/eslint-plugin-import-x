@@ -5,7 +5,8 @@
 <!-- end auto-generated rule header -->
 
 Reports `require([string])` function calls. Will not report if >1 argument,
-or single argument is not a literal string.
+or single argument is not a literal string, or if `require` is declared in the
+file, for example with `createRequire`.
 
 Reports `module.exports` or `exports.*`, also.
 

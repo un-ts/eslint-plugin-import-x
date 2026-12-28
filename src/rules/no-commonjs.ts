@@ -56,8 +56,8 @@ function isConditional(node: TSESTree.Node) {
 }
 
 /**
- * Whether `module` or `exports` is the CommonJS one, and not an import, a
- * variable or a parameter declared in this file.
+ * Whether `require`, `module` or `exports` is the CommonJS one, and not an
+ * import, a variable or a parameter declared in this file.
  */
 function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   const variable = declaredVariable(context, node)
@@ -72,7 +72,9 @@ function isCommonJSGlobal(context: RuleContext, node: TSESTree.Identifier) {
   return (
     valueDefs.length > 0 &&
     valueDefs.every(
-      def => def.parent?.type === 'VariableDeclaration' && def.parent.declare,
+      def =>
+        def.node.type === 'TSDeclareFunction' ||
+        (def.parent?.type === 'VariableDeclaration' && def.parent.declare),
     )
   )
 }
@@ -164,7 +166,10 @@ export default createRule<[Options?], MessageId>({
         if (call.callee.type !== 'Identifier') {
           return
         }
-        if (call.callee.name !== 'require') {
+        if (
+          call.callee.name !== 'require' ||
+          !isCommonJSGlobal(context, call.callee)
+        ) {
           return
         }
 
