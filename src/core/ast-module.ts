@@ -84,6 +84,11 @@ export interface AstModuleFacts {
   /** `export * from '...'` targets by resolved path. */
   starExports: Array<{ targetPath: string; typeOnly?: true }>
   /**
+   * `export =` names a variable merged with a namespace: the members of the
+   * variable come from its type, which is not followed.
+   */
+  hasUnknownMembers?: true
+  /**
    * Runtime export entries the lexer reported (own exports, `export * as ns`,
    * named re-exports, `export * from`), counted **before** the name maps dedup
    * them. Set only for a lexer-analyzed module; the AST route carries an exact
@@ -499,6 +504,14 @@ function handleTsExportAssignment(
     exportedDecls.some(decl => decl.type === 'TSModuleDeclaration')
   ) {
     addOwnExport(walk, 'default', {})
+  }
+
+  // `declare const _: _.LoDashStatic` with `declare namespace _`
+  if (
+    exportedDecls.some(decl => decl.type === 'VariableDeclaration') &&
+    exportedDecls.some(decl => decl.type === 'TSModuleDeclaration')
+  ) {
+    walk.facts.hasUnknownMembers = true
   }
 
   for (const decl of exportedDecls) {

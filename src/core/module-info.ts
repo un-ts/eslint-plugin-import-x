@@ -665,6 +665,11 @@ export class ModuleInfo {
       })
     }
 
+    if (facts.hasUnknownMembers) {
+      // like an `export *` that cannot be analyzed: it may provide any name
+      info.starExports.push({ resolveTarget: () => null })
+    }
+
     for (const [p, declarations] of facts.imports) {
       info.imports.set(p, {
         resolve: () => info.resolvePath(p),

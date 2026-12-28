@@ -92,7 +92,7 @@ function processBodyStatement(
  * from`) is erased, so accessing it is as wrong as accessing a missing name.
  */
 function hasValueExport(namespace: ModuleInfo, name: string) {
-  return namespace.hasExport(name) && mayExposeValue(namespace, name)
+  return mayExposeValue(namespace, name)
 }
 
 const TYPESCRIPT_FILE = /\.[cm]?tsx?$/
