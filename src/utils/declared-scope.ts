@@ -6,7 +6,7 @@ import type { RuleContext } from '../types.js'
  * Types don't shadow values. `@babel/eslint-parser` defines Flow types as
  * variables, so they are only recognized by their nodes.
  */
-function isTypeDefinition(def: TSESLint.Scope.Definition) {
+export function isTypeDefinition(def: TSESLint.Scope.Definition) {
   const defType: string = def.type
   const nodeType: string = def.node.type
   return (

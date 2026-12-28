@@ -1,5 +1,8 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 
+import { parsers } from '../utils.js'
+
+import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-commonjs'
 
 const EXPORT = 'export'
@@ -173,6 +176,11 @@ ruleTester.run('no-commonjs', rule, {
       output: null,
       errors: [{ messageId: IMPORT }],
     },
+    {
+      code: 'declare function require(id: string): any; declare namespace require { const cache: any } require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
 
     // exports
     {
@@ -237,4 +245,44 @@ ruleTester.run('no-commonjs', rule, {
       errors: [{ messageId: EXPORT }],
     },
   ],
+})
+
+describe('Flow', () => {
+  const flowRuleTester = new TSESLintRuleTester({
+    languageOptions: {
+      parser: cjsRequire(parsers.BABEL),
+      parserOptions: {
+        sourceType: 'module',
+        requireConfigFile: false,
+        babelOptions: {
+          configFile: false,
+          babelrc: false,
+          presets: ['@babel/flow'],
+          parserOpts: { plugins: ['flow'] },
+        },
+      },
+    },
+  })
+
+  flowRuleTester.run('no-commonjs', rule, {
+    valid: [{ code: 'const require: any = createRequire(url); require("x")' }],
+    invalid: [
+      // these only type the CommonJS `require` too
+      {
+        code: 'declare var require: any; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'declare function require(id: string): any; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'type require = string; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+    ],
+  })
 })
