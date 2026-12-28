@@ -7,6 +7,7 @@ import {
   createRule,
   declaredVariable,
   isTypeDefinition,
+  isTypeOnlyImportOrExport,
 } from '../utils/index.js'
 
 export interface NormalizedOptions {
@@ -60,8 +61,8 @@ function isConditional(node: TSESTree.Node) {
 }
 
 /**
- * Whether a definition only describes a value, like `declare const` or Flow's
- * `declare var`, and doesn't create one at runtime.
+ * Whether a definition only describes a value, like `declare const`, Flow's
+ * `declare var` or `import type`, and doesn't create one at runtime.
  */
 function isAmbientDefinition(def: TSESLint.Scope.Definition) {
   const nodeType: string = def.node.type
@@ -69,7 +70,9 @@ function isAmbientDefinition(def: TSESLint.Scope.Definition) {
   return (
     ('declare' in declaration && declaration.declare) ||
     nodeType.startsWith('Declare') ||
-    isTypeDefinition(def)
+    isTypeDefinition(def) ||
+    isTypeOnlyImportOrExport(def.node) ||
+    isTypeOnlyImportOrExport(declaration)
   )
 }
 

@@ -69,6 +69,7 @@ ruleTester.run('no-commonjs', rule, {
     {
       code: 'function require(id: string): any; function require(id: any) { return id } require("x")',
     },
+    { code: 'import { require, type Y } from "y"; require("x")' },
     { code: 'require("x")', options: [{ allowRequire: true }] },
 
     // commonJS doesn't care how the path is built. You can use a function to
@@ -181,6 +182,17 @@ ruleTester.run('no-commonjs', rule, {
       output: null,
       errors: [{ messageId: IMPORT }],
     },
+    // type-only imports are erased
+    {
+      code: 'import type require from "y"; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    {
+      code: 'import { type require, y } from "y"; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
 
     // exports
     {
@@ -280,6 +292,16 @@ describe('Flow', () => {
       },
       {
         code: 'type require = string; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'import type require from "y"; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'import { typeof require, y } from "y"; require("x")',
         output: null,
         errors: [{ messageId: IMPORT }],
       },
