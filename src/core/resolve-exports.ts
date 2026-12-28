@@ -148,7 +148,8 @@ function findExportOrigin(
   const own = moduleInfo.ownExports.get(name)
   if (own?.getNamespace && !own.isExpression) {
     const target = own.getNamespace()
-    return target ? `${target.path}\0*` : undefined
+    // without a name, as any name may be exported, even `*`
+    return target?.path
   }
   if (own !== undefined && (own.alias === undefined || own.isExpression)) {
     return `${moduleInfo.path}\0${name}`

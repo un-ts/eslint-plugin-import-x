@@ -731,6 +731,18 @@ describe('TypeScript', () => {
         ],
         ...parserConfig,
       }),
+      // an export named `*` is not the namespace of its module
+      tInvalid({
+        code: `
+          export * from "./export-type-star/star-name-barrel";
+          export * from "./export-type-star/star-name-namespace";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'ns' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'ns' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
       // the value comes from another module than the type of the same name
       tInvalid({
         code: `
