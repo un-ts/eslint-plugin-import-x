@@ -2,7 +2,13 @@ import type { TSESTree } from '@typescript-eslint/utils'
 
 import type { DocCommentBlock, DocCommentTag } from '../core/index.js'
 import { getExportDoc, getModuleDoc, ModuleInfo } from '../core/index.js'
-import { createRule, declaredScope, getValue } from '../utils/index.js'
+import {
+  createRule,
+  declaredScope,
+  getValue,
+  isIntrinsicElementTag,
+  isInJSXClosingElement,
+} from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
 /**
@@ -169,6 +175,42 @@ export default createRule({
         })
       },
 
+      JSXIdentifier(node) {
+        if (isInJSXClosingElement(node)) {
+          return
+        }
+
+        const { parent } = node
+
+        if (
+          parent?.type === 'JSXOpeningElement' &&
+          parent.name === node &&
+          isIntrinsicElementTag(node)
+        ) {
+          return
+        }
+
+        if (!(
+          (parent?.type === 'JSXOpeningElement' && parent.name === node) ||
+          (parent?.type === 'JSXMemberExpression' && parent.object === node)
+        )) {
+          return
+        }
+
+        if (!deprecated.has(node.name)) {
+          return
+        }
+
+        if (declaredScope(context, node) !== 'module') {
+          return
+        }
+
+        context.report({
+          node,
+          ...message(deprecated.get(node.name)!),
+        })
+      },
+
       MemberExpression(dereference) {
         if (dereference.object.type !== 'Identifier') {
           return
@@ -219,6 +261,48 @@ export default createRule({
           namepath.push(node.property.name)
           namespace = metadata.getNamespace?.()
           node = node.parent
+        }
+      },
+
+      JSXMemberExpression(node) {
+        const { object } = node
+        if (object.type !== 'JSXIdentifier' || !namespaces.has(object.name)) {
+          return
+        }
+
+        if (isInJSXClosingElement(node)) {
+          return
+        }
+
+        if (declaredScope(context, object) !== 'module') {
+          return
+        }
+
+        let namespace = namespaces.get(object.name)
+        let deref: TSESTree.Node | undefined = node
+
+        while (
+          namespace instanceof ModuleInfo &&
+          deref?.type === 'JSXMemberExpression'
+        ) {
+          const { property } = deref
+          const metadata = namespace.getExport(property.name)
+
+          if (!metadata) {
+            break
+          }
+
+          const deprecation = getExportDeprecation(namespace, property.name)
+
+          if (deprecation) {
+            context.report({
+              node: property,
+              ...message(deprecation),
+            })
+          }
+
+          namespace = metadata.getNamespace?.()
+          deref = deref.parent
         }
       },
     }

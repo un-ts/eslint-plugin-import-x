@@ -3,7 +3,12 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import { minimatch } from 'minimatch'
 
-import { createRule } from '../utils/index.js'
+import {
+  createRule,
+  declaredScope,
+  isIntrinsicElementTag,
+  visit,
+} from '../utils/index.js'
 
 export type MessageId = 'noNamespace'
 
@@ -61,17 +66,42 @@ export default createRule<[Options?], MessageId>({
         const namespaceVariable = scopeVariables.find(variable =>
           variable.defs.some(def => def.node === node),
         )!
-        const namespaceReferences = namespaceVariable.references
-        const namespaceIdentifiers = namespaceReferences.map(
-          reference => reference.identifier,
+        const namespaceIdentifiers = new Set<
+          TSESTree.Identifier | TSESTree.JSXIdentifier
+        >(
+          namespaceVariable.references.map(
+            reference => reference.identifier as TSESTree.Identifier,
+          ),
         )
+        const { roots: jsxTagRoots, hasJSX } = getJSXTagRoots(context)
+        for (const { identifier, intrinsic } of jsxTagRoots) {
+          if (
+            !intrinsic &&
+            identifier.name === namespaceVariable.name &&
+            declaredScope(context, identifier) === 'module'
+          ) {
+            namespaceIdentifiers.add(identifier)
+          }
+        }
+        const identifiers = [...namespaceIdentifiers]
+        const jsxImportNames = new Set<string>()
+        for (const identifier of identifiers) {
+          const parent = identifier.parent
+          if (parent?.type === 'JSXMemberExpression') {
+            jsxImportNames.add(getMemberPropertyName(parent))
+          }
+        }
         const canFix =
-          namespaceIdentifiers.length > 0 &&
-          !usesNamespaceAsObject(namespaceIdentifiers) &&
-          namespaceIdentifiers.every(identifier =>
+          identifiers.length > 0 &&
+          // The classic JSX factory (`React.createElement`) relies on this
+          // binding; removing it would break JSX without a global `React`.
+          !(hasJSX && namespaceVariable.name === 'React') &&
+          !usesNamespaceAsObject(identifiers) &&
+          identifiers.every(identifier =>
             isBindableName(
               getMemberPropertyName(
-                identifier.parent as TSESTree.MemberExpression,
+                identifier.parent as
+                  TSESTree.MemberExpression | TSESTree.JSXMemberExpression,
               ),
             ),
           )
@@ -91,9 +121,13 @@ export default createRule<[Options?], MessageId>({
                   string,
                   Set<string>
                 > = Object.create(null)
-                for (const identifier of namespaceIdentifiers) {
+                for (const identifier of identifiers) {
                   const parent = identifier.parent
-                  if (parent && parent.type === 'MemberExpression') {
+                  if (
+                    parent &&
+                    (parent.type === 'MemberExpression' ||
+                      parent.type === 'JSXMemberExpression')
+                  ) {
                     const importName = getMemberPropertyName(parent)
                     const localConflicts = getVariableNamesInScope(
                       scopeManager,
@@ -126,6 +160,12 @@ export default createRule<[Options?], MessageId>({
                     outerNames.add(variable.name)
                   }
                 }
+                // non-intrinsic JSX tag names aren't recorded as references by all parsers
+                for (const { identifier, intrinsic } of jsxTagRoots) {
+                  if (!intrinsic) {
+                    outerNames.add(identifier.name)
+                  }
+                }
 
                 // Choose new names for each import
                 const importNames = Object.keys(importNameConflicts)
@@ -134,6 +174,7 @@ export default createRule<[Options?], MessageId>({
                   importNameConflicts,
                   outerNames,
                   namespaceVariable.name,
+                  jsxImportNames,
                 )
 
                 // Replace the ImportNamespaceSpecifier with a list of ImportSpecifiers
@@ -150,9 +191,13 @@ export default createRule<[Options?], MessageId>({
                 )
 
                 // Pass 2: Replace references to the namespace with references to the named imports
-                for (const identifier of namespaceIdentifiers) {
+                for (const identifier of identifiers) {
                   const parent = identifier.parent
-                  if (parent && parent.type === 'MemberExpression') {
+                  if (
+                    parent &&
+                    (parent.type === 'MemberExpression' ||
+                      parent.type === 'JSXMemberExpression')
+                  ) {
                     const importName = getMemberPropertyName(parent)
                     fixes.push(
                       fixer.replaceText(parent, importLocalNames[importName]),
@@ -177,21 +222,64 @@ function usesNamespaceAsObject(
 
     // `namespace.x` or `namespace['x']`, but not `namespace[x]` or `x[namespace]`
     return (
-      parent &&
-      parent.type === 'MemberExpression' &&
-      parent.object === identifier &&
-      (parent.computed
-        ? parent.property.type === 'Literal' &&
-          typeof parent.property.value === 'string'
-        : parent.property.type === 'Identifier')
+      (parent &&
+        parent.type === 'MemberExpression' &&
+        parent.object === identifier &&
+        (parent.computed
+          ? parent.property.type === 'Literal' &&
+            typeof parent.property.value === 'string'
+          : parent.property.type === 'Identifier')) ||
+      (parent?.type === 'JSXMemberExpression' && parent.object === identifier)
     )
   })
 }
 
-function getMemberPropertyName(memberExpression: TSESTree.MemberExpression) {
+function getMemberPropertyName(
+  memberExpression: TSESTree.MemberExpression | TSESTree.JSXMemberExpression,
+) {
+  if (memberExpression.type === 'JSXMemberExpression') {
+    return memberExpression.property.name
+  }
   return memberExpression.property.type === 'Identifier'
     ? memberExpression.property.name
     : (memberExpression.property as TSESTree.StringLiteral).value
+}
+
+function getJSXTagRoots(
+  context: TSESLint.RuleContext<string, readonly unknown[]>,
+) {
+  const roots: Array<{
+    identifier: TSESTree.JSXIdentifier
+    intrinsic: boolean
+  }> = []
+  let hasJSX = false
+  const addRoot = (tagName: TSESTree.JSXTagNameExpression) => {
+    let current: TSESTree.Node = tagName
+    while (current.type === 'JSXMemberExpression') {
+      current = current.object
+    }
+    if (current.type === 'JSXIdentifier') {
+      roots.push({
+        identifier: current,
+        intrinsic: isIntrinsicElementTag(tagName),
+      })
+    }
+  }
+
+  visit(context.sourceCode.ast, context.sourceCode.visitorKeys, {
+    JSXOpeningElement(node) {
+      hasJSX = true
+      addRoot((node as TSESTree.JSXOpeningElement).name)
+    },
+    JSXClosingElement(node) {
+      addRoot((node as TSESTree.JSXClosingElement).name)
+    },
+    JSXFragment() {
+      hasJSX = true
+    },
+  })
+
+  return { roots, hasJSX }
 }
 
 function getVariableNamesInScope(
@@ -281,29 +369,37 @@ function generateLocalNames(
   nameConflicts: Record<string, Set<string>>,
   outerNames: Set<string>,
   namespaceName: string,
+  jsxImportNames: Set<string>,
 ) {
   const localNames: Record<string, string> = Object.create(null)
   // Names chosen for earlier imports are taken too, or two imports would
   // declare the same local name
   const usedNames = new Set(outerNames)
+  const capitalize = (name: string) =>
+    /^[a-z]/.test(name) ? `${name[0].toUpperCase()}${name.slice(1)}` : name
   for (const name of names) {
     const isTaken = (localName: string) =>
       nameConflicts[name].has(localName) || usedNames.has(localName)
-    let localName: string
-    if (!isTaken(name)) {
-      localName = name
-    } else if (isTaken(`${namespaceName}_${name}`)) {
-      for (let i = 1; i < Infinity; i++) {
-        if (!isTaken(`${namespaceName}_${name}_${i}`)) {
-          localName = `${namespaceName}_${name}_${i}`
-          break
-        }
+    // a lowercase tag name is an intrinsic element, not the imported binding
+    const isJSX = jsxImportNames.has(name)
+    const preferredName = isJSX ? capitalize(name) : name
+    let localName = preferredName
+    if (isTaken(preferredName)) {
+      const fallbackName = isJSX
+        ? `${capitalize(namespaceName)}${preferredName}`
+        : `${namespaceName}_${preferredName}`
+      if (isTaken(fallbackName)) {
+        let i = 1
+        const numberedName = (index: number) =>
+          isJSX ? `${fallbackName}${index}` : `${fallbackName}_${index}`
+        while (isTaken(numberedName(i))) i++
+        localName = numberedName(i)
+      } else {
+        localName = fallbackName
       }
-    } else {
-      localName = `${namespaceName}_${name}`
     }
-    localNames[name] = localName!
-    usedNames.add(localName!)
+    localNames[name] = localName
+    usedNames.add(localName)
   }
   return localNames
 }
