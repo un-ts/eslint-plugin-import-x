@@ -3,8 +3,9 @@ import path from 'node:path'
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 
-import { createRuleTestCaseFunctions } from '../utils.js'
+import { createRuleTestCaseFunctions, parsers } from '../utils.js'
 
+import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-import-module-exports'
 
 const ruleTester = new TSESLintRuleTester({
@@ -156,6 +157,24 @@ ruleTester.run('no-import-module-exports', rule, {
         },
       },
     }),
+    tValid({
+      code: `
+        import type { Config } from 'jest'
+        const config: Config = {}
+        module.exports = config
+      `,
+    }),
+    tValid({
+      code: `
+        import typeof Text from './Text'
+        module.exports = {
+          get Text(): Text {
+            return require('./Text').default
+          },
+        }
+      `,
+      languageOptions: { parser: cjsRequire(parsers.BABEL) },
+    }),
   ],
   invalid: [
     tInvalid({
@@ -212,6 +231,22 @@ ruleTester.run('no-import-module-exports', rule, {
           exports.ready = true
         }
         exports.thing = thing
+      `,
+      errors: [NOT_ALLOWED_ERROR],
+    }),
+    tInvalid({
+      code: `
+        import type { Config } from 'jest'
+        import { defaults } from 'jest-config'
+        module.exports = defaults as Config
+      `,
+      errors: [{ ...NOT_ALLOWED_ERROR, line: 3 }],
+    }),
+    // can be left in the output as `import {} from 'jest'`
+    tInvalid({
+      code: `
+        import { type Config } from 'jest'
+        module.exports = {} as Config
       `,
       errors: [NOT_ALLOWED_ERROR],
     }),

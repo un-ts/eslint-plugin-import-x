@@ -59,7 +59,13 @@ export default createRule<[Options?], MessageId>({
 
     return {
       ImportDeclaration(node) {
-        importDeclarations.push(node)
+        // `import type` and Flow's `import typeof` are erased at runtime.
+        // The AST types only declare `'value' | 'type'`, so widen before
+        // comparing.
+        const importKind: string | undefined = node.importKind
+        if (importKind !== 'type' && importKind !== 'typeof') {
+          importDeclarations.push(node)
+        }
       },
       MemberExpression(node) {
         if (alreadyReported) {
