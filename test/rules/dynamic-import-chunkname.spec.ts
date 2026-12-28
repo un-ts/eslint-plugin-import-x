@@ -478,6 +478,36 @@ ruleTester.run('dynamic-import-chunkname', rule, {
   invalid: [
     {
       code: `import(
+        /* webpackFetchPriority: 0, __proto__: { webpackIgnore: true } */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+      output: null,
+      errors: [
+        {
+          messageId: 'chunknameFormat',
+          type: AST_NODE_TYPES.ImportExpression,
+        },
+      ],
+    },
+    {
+      code: `import(
+        /* webpackFetchPriority: 0, get webpackIgnore() { throw new Error('boom') } */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+      output: null,
+      errors: [
+        {
+          messageId: 'chunknameFormat',
+          type: AST_NODE_TYPES.ImportExpression,
+        },
+      ],
+    },
+    {
+      code: `import(
         /* webpackExclude: /webpackIgnore: true/ */
         'someModule'
       )`,

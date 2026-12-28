@@ -118,12 +118,12 @@ export default createRule<[Options?], MessageId>({
           return
         }
 
-        let webpackOptions: { webpackIgnore?: unknown }
+        let webpackOptions: object
         try {
           // just like webpack itself does
           webpackOptions = vm.runInNewContext(
             `(function() {return {${comment.value}}})()`,
-          ) as { webpackIgnore?: unknown }
+          ) as object
         } catch {
           context.report({
             node,
@@ -148,7 +148,11 @@ export default createRule<[Options?], MessageId>({
           isChunknamePresent = true
         }
 
-        if (webpackOptions.webpackIgnore === true) {
+        // own data property only: never run a getter from the comment
+        if (
+          Object.getOwnPropertyDescriptor(webpackOptions, 'webpackIgnore')
+            ?.value === true
+        ) {
           isIgnorePresent = true
         }
       }
