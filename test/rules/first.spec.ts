@@ -236,6 +236,32 @@ describe('TypeScript', () => {
         `,
         ...parserConfig,
       }),
+      // an alias of a namespace is not hoisted, it has to come after it
+      tValid({
+        code: `
+          namespace Foo {
+            export const bar = 1;
+          }
+          import bar = Foo.bar;
+        `,
+        ...parserConfig,
+      }),
+      tValid({
+        code: `
+          import { ns } from './ns';
+          import Foo = ns.Foo;
+        `,
+        options: ['absolute-first'],
+        ...parserConfig,
+      }),
+      tValid({
+        code: `
+          import { ns } from 'ns';
+          import Foo = ns.Foo;
+          import { x } from 'foo';
+        `,
+        ...parserConfig,
+      }),
     ],
     invalid: [
       tInvalid({
