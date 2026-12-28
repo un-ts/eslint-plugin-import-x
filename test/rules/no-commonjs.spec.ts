@@ -1,5 +1,8 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 
+import { parsers } from '../utils.js'
+
+import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-commonjs'
 
 const EXPORT = 'export'
@@ -59,6 +62,14 @@ ruleTester.run('no-commonjs', rule, {
     { code: "var bar = require('./ba' + 'r');" },
     { code: 'var bar = require(`x${1}`);' },
     { code: 'var zero = require(0);' },
+    // `require` declared in the file is not the CommonJS one
+    {
+      code: 'import { createRequire } from "module"; const require = createRequire(import.meta.url); const x = require("x")',
+    },
+    {
+      code: 'function require(id: string): any; function require(id: any) { return id } require("x")',
+    },
+    { code: 'import { require, type Y } from "y"; require("x")' },
     { code: 'require("x")', options: [{ allowRequire: true }] },
 
     // commonJS doesn't care how the path is built. You can use a function to
@@ -149,6 +160,39 @@ ruleTester.run('no-commonjs', rule, {
       output: null,
       errors: [{ messageId: IMPORT }],
     },
+    {
+      code: 'require("x")',
+      languageOptions: { globals: { require: 'readonly' } },
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    // ambient declarations only type the CommonJS `require`
+    {
+      code: 'declare const require: any; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    {
+      code: 'declare function require(id: string): any; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    {
+      code: 'declare function require(id: string): any; declare namespace require { const cache: any } require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    // type-only imports are erased
+    {
+      code: 'import type require from "y"; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
+    {
+      code: 'import { type require, y } from "y"; require("x")',
+      output: null,
+      errors: [{ messageId: IMPORT }],
+    },
 
     // exports
     {
@@ -213,4 +257,54 @@ ruleTester.run('no-commonjs', rule, {
       errors: [{ messageId: EXPORT }],
     },
   ],
+})
+
+describe('Flow', () => {
+  const flowRuleTester = new TSESLintRuleTester({
+    languageOptions: {
+      parser: cjsRequire(parsers.BABEL),
+      parserOptions: {
+        sourceType: 'module',
+        requireConfigFile: false,
+        babelOptions: {
+          configFile: false,
+          babelrc: false,
+          presets: ['@babel/flow'],
+          parserOpts: { plugins: ['flow'] },
+        },
+      },
+    },
+  })
+
+  flowRuleTester.run('no-commonjs', rule, {
+    valid: [{ code: 'const require: any = createRequire(url); require("x")' }],
+    invalid: [
+      // these only type the CommonJS `require` too
+      {
+        code: 'declare var require: any; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'declare function require(id: string): any; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'type require = string; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'import type require from "y"; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+      {
+        code: 'import { typeof require, y } from "y"; require("x")',
+        output: null,
+        errors: [{ messageId: IMPORT }],
+      },
+    ],
+  })
 })
