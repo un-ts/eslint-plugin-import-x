@@ -789,6 +789,12 @@ describe('no package.json above the file', () => {
 })
 
 describe('TypeScript', () => {
+  const mixedDependencies = path.join(
+    packageDirWithResolvedTypesDependencies,
+    'mixed/globals.d.ts',
+  )
+  const productionOnly = { devDependencies: false, optionalDependencies: false }
+
   const parserConfig = {
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
@@ -798,6 +804,38 @@ describe('TypeScript', () => {
 
   ruleTester.run('no-extraneous-dependencies', rule, {
     valid: [
+      ...['globals.d.ts', 'globals.d.mts', 'globals.d.cts'].map(filename =>
+        tValid({
+          code: 'import "qs";',
+          filename: path.join(
+            packageDirWithResolvedTypesInDependencies,
+            filename,
+          ),
+          ...parserConfig,
+        }),
+      ),
+
+      ...['qs', '@types/qs'].map(name =>
+        tValid({
+          code: 'import "qs";',
+          filename: mixedDependencies,
+          options: [
+            { ...productionOnly, transitiveDependencies: { express: [name] } },
+          ],
+          ...parserConfig,
+        }),
+      ),
+
+      tValid({
+        code: 'import "qs";',
+        filename: path.join(
+          packageDirWithResolvedTypesDependencies,
+          'foo.d.ts',
+        ),
+        options: [{ devDependencies: false, whitelist: ['qs'] }],
+        ...parserConfig,
+      }),
+
       tValid({
         code: 'import type T from "a";',
         options: [
@@ -844,6 +882,40 @@ describe('TypeScript', () => {
       }),
     ],
     invalid: [
+      tInvalid({
+        code: 'import "qs"; import type { TransformOptions } from "@babel/core";',
+        filename: mixedDependencies,
+        options: [{ ...productionOnly, includeTypes: true }],
+        errors: [
+          { messageId: 'optDep', data: { packageName: '@types/qs' } },
+          { messageId: 'missing', data: { packageName: '@types/babel__core' } },
+        ],
+        ...parserConfig,
+      }),
+
+      tInvalid({
+        code: 'import "qs";',
+        filename: path.join(
+          packageDirWithResolvedTypesInDependencies,
+          'foo.ts',
+        ),
+        errors: [{ messageId: 'missing', data: { packageName: 'qs' } }],
+        ...parserConfig,
+      }),
+
+      tInvalid({
+        code: 'import "@babel/core";',
+        filename: path.join(
+          packageDirWithResolvedTypesDependencies,
+          'foo.d.ts',
+        ),
+        options: [{ devDependencies: false }],
+        errors: [
+          { messageId: 'devDep', data: { packageName: '@types/babel__core' } },
+        ],
+        ...parserConfig,
+      }),
+
       tInvalid({
         code: 'import type qs from "qs";',
         filename: path.join(packageDirWithResolvedTypesDependencies, 'foo.ts'),

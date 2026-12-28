@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "express": "*"
+  },
+  "optionalDependencies": {
+    "@types/qs": "*"
+  },
+  "devDependencies": {
+    "@babel/core": "*",
+    "qs": "*"
+  }
+}

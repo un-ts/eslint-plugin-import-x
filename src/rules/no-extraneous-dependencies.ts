@@ -330,17 +330,23 @@ function reportIfMissing(
     return
   }
 
-  // A type-only import needs only the `@types/*` package, others need the
-  // runtime package it provides types for
+  const isDeclarationFile = /\.d\.[cm]?ts$/.test(context.physicalFilename)
   const runtimePackageName =
-    !isTypeImport && realPackageName?.startsWith('@types/')
+    (!isTypeImport || isDeclarationFile) &&
+    realPackageName?.startsWith('@types/')
       ? runtimePackageNameFromTypesPackageName(realPackageName)
       : undefined
+
+  // Declaration files emit no JavaScript, even for a side-effect import.
+  const packageName =
+    runtimePackageName && !isDeclarationFile
+      ? runtimePackageName
+      : realPackageName || importPackageName
 
   if (realPackageName && realPackageName !== importPackageName) {
     declarationStatus = checkDependencyDeclaration(
       deps,
-      runtimePackageName ?? realPackageName,
+      packageName,
       declarationStatus,
     )
 
@@ -349,19 +355,28 @@ function reportIfMissing(
     }
   }
 
-  const packageName =
-    runtimePackageName ?? (realPackageName || importPackageName)
-
   if (
-    whitelist?.has(packageName) ||
-    (realPackageName && whitelist?.has(realPackageName))
+    whitelist?.has(realPackageName || importPackageName) ||
+    (runtimePackageName && whitelist?.has(runtimePackageName))
   ) {
     return
   }
 
-  // What matters is the runtime package, not an alias that resolved to its types
+  // A declaration file can also use the runtime package or its providers.
+  if (runtimePackageName && isDeclarationFile) {
+    for (const name of [
+      runtimePackageName,
+      ...(providers.get(runtimePackageName) ?? []),
+    ]) {
+      if (isAllowed(checkDependencyDeclaration(deps, name), depsOptions)) {
+        return
+      }
+    }
+  }
+
+  // Report only the selected package's fields, not those of its alias or runtime.
   if (runtimePackageName) {
-    declarationStatus = checkDependencyDeclaration(deps, runtimePackageName)
+    declarationStatus = checkDependencyDeclaration(deps, packageName)
   }
 
   // a package that a declared metapackage provides is declared the same way
