@@ -34,6 +34,9 @@ ruleTester.run('no-named-export', rule, {
     tValid({
       code: 'let foo; export { foo as default }',
     }),
+    tValid({ code: 'export {}' }),
+    tValid({ code: 'export {} from "./foo"' }),
+    tValid({ code: 'export default function bar() {}; export {}' }),
     tValid({
       code: `export * as default from './foo';`,
     }),

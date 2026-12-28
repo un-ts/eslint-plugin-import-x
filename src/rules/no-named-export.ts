@@ -44,7 +44,11 @@ export default createRule({
         }
 
         if (node.specifiers.length === 0) {
-          return context.report({ node, messageId: 'noAllowed' })
+          // `export {}` has no declaration and exports nothing
+          if (node.declaration) {
+            context.report({ node, messageId: 'noAllowed' })
+          }
+          return
         }
 
         const someNamed = node.specifiers.some(
