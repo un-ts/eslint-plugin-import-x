@@ -109,6 +109,9 @@ ruleTester.run('prefer-default-export', rule, {
     tValid({
       code: `export type * as Foo from './foo';`,
     }),
+    tValid({
+      code: `export type { Foo } from './foo';`,
+    }),
 
     // no exports at all
     tValid({
@@ -322,6 +325,10 @@ ruleTester.run('prefer-default-export', rule, {
       options: [{ target: 'any' }],
     }),
     tValid({
+      code: `export type { Foo, Bar } from './foo';`,
+      options: [{ target: 'any' }],
+    }),
+    tValid({
       code: `export Memory, { MemoryValue } from './Memory'`,
       languageOptions: { parser: require(parsers.BABEL) },
       options: [{ target: 'any' }],
@@ -364,6 +371,13 @@ ruleTester.run('prefer-default-export', rule, {
         export * as bar from './bar';`,
       options: [{ target: 'any' }],
       errors: [{ messageId: 'any' }],
+    }),
+    tInvalid({
+      code: `
+        export const foo = 'foo';
+        export type { Bar } from './bar';`,
+      options: [{ target: 'any' }],
+      errors: [{ messageId: 'any', line: 3 }],
     }),
     tInvalid({
       code: `
@@ -440,6 +454,15 @@ describe('TypeScript', () => {
         }),
         tValid({
           code: `export type foo = string /* ${parser.replace(process.cwd(), '$$PWD')}*/`,
+          ...parserConfig,
+        }),
+        tValid({
+          code: `type foo = string; export type { foo } /* ${parser.replace(process.cwd(), '$$PWD')}*/`,
+          ...parserConfig,
+        }),
+        tValid({
+          code: `type foo = string; export { type foo } /* ${parser.replace(process.cwd(), '$$PWD')}*/`,
+          filename: 'foo.ts',
           ...parserConfig,
         }),
         tValid({
