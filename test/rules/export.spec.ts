@@ -667,6 +667,8 @@ describe('TypeScript', () => {
       // imported, then exported
       ['imported', 'foo'],
       ['foo', 'imported'],
+      // one namespace, through `export * as` and an import
+      ['namespaces', 'namespace-imported'],
     ].map(([first, second]) =>
       tValid({
         code: `
@@ -711,6 +713,32 @@ describe('TypeScript', () => {
         errors: [
           { messageId: 'multiNamed', data: { name: 'C' }, line: 3 },
           { messageId: 'multiNamed', data: { name: 'C' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
+      // `export default foo` is a new binding with the value of `foo`
+      tInvalid({
+        code: `
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/default-value-barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // the value comes from another module than the type of the same name
+      tInvalid({
+        code: `
+          export * from "./export-type-star/type-and-value-stars";
+          export * from "./export-type-star/missing-type";
+          export type missing = string;
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'missing' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'missing' }, line: 3 },
+          { messageId: 'multiNamed', data: { name: 'missing' }, line: 4 },
         ],
         ...parserConfig,
       }),

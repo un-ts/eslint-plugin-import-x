@@ -753,6 +753,15 @@ describe('ModuleInfo', () => {
       },
     )
 
+    it('has no single declaration for a type and a value of two modules', () => {
+      const moduleInfo = ModuleInfo.get(
+        './export-type-star/type-and-value-stars',
+        context,
+      )!
+      expect(getExportKind(moduleInfo, 'missing')).toBe('both')
+      expect(getExportOrigin(moduleInfo, 'missing')).toBeUndefined()
+    })
+
     it('has no declaration for a name that only imports itself', () => {
       const moduleInfo = ModuleInfo.get(
         './export-type-star/import-cycle',

@@ -120,31 +120,52 @@ export function lookupExport(
 }
 
 /**
- * Where an exported name is declared: like {@link lookupExport}, but also
- * following names that are imported and then exported.
+ * Where an exported name is declared, following re-export chains and names that
+ * are imported and then exported.
  *
- * @returns `undefined` when no declaration is found, or when a module on the
- *   way is unanalyzable.
+ * @returns `undefined` when that is not one known declaration: a module on the
+ *   way is unanalyzable, or `export *` paths lead to different declarations.
  */
 export function resolveExportOrigin(
   moduleInfo: ModuleInfo,
   name: string,
+  seen = new Set<string>(),
 ): string | undefined {
-  const seen = new Set<string>()
-  let found = lookupExport(moduleInfo, name)
-  while (found != null) {
-    const origin = `${found.declaring.path}\0${found.local}`
-    const { alias } = found.meta
-    if (alias === undefined) {
-      return origin
+  const visitKey = `${moduleInfo.path}\0${name}`
+  if (seen.has(visitKey)) {
+    return
+  }
+  seen.add(visitKey)
+
+  const own = moduleInfo.ownExports.get(name)
+  if (own?.getNamespace) {
+    const target = own.getNamespace()
+    return target ? `${target.path}\0*` : undefined
+  }
+  // `export default foo` creates a binding of its own
+  if (own !== undefined && (own.alias === undefined || name === 'default')) {
+    return visitKey
+  }
+
+  const link = own?.alias ?? moduleInfo.reexports.get(name)
+  if (link !== undefined) {
+    const target = link.resolveTarget()
+    return target ? resolveExportOrigin(target, link.local, seen) : undefined
+  }
+
+  let origin: string | undefined
+  for (const star of moduleInfo.starExports) {
+    const target = star.resolveTarget()
+    if (!target?.hasExport(name)) {
+      continue
     }
-    if (seen.has(origin)) {
+    const found = resolveExportOrigin(target, name, seen)
+    if (found === undefined || (origin !== undefined && origin !== found)) {
       return
     }
-    seen.add(origin)
-    const target = alias.resolveTarget()
-    found = target && lookupExport(target, alias.local)
+    origin = found
   }
+  return origin
 }
 
 /**
