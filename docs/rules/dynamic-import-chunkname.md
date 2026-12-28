@@ -97,6 +97,12 @@ import(
   /* webpackChunkName: 'someModule' */
   'someModule'
 )
+
+// webpack does not touch the import, so there is no chunk to name
+import(
+  /* webpackIgnore: true */
+  'someModule'
+)
 ```
 
 ### `allowEmpty: true`

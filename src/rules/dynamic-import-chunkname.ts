@@ -84,6 +84,7 @@ export default createRule<[Options?], MessageId>({
     const chunkSubstrRegex = new RegExp(chunkSubstrFormat)
     const eagerModeFormat = `webpackMode: ["']eager["'],?`
     const eagerModeRegex = new RegExp(eagerModeFormat)
+    const ignoreRegex = /webpackIgnore: true/
 
     function run(node: TSESTree.Node, arg: TSESTree.Node) {
       const { sourceCode } = context
@@ -99,6 +100,7 @@ export default createRule<[Options?], MessageId>({
 
       let isChunknamePresent = false
       let isEagerModePresent = false
+      let isIgnorePresent = false
 
       for (const comment of leadingComments) {
         if (comment.type !== 'Block') {
@@ -142,6 +144,10 @@ export default createRule<[Options?], MessageId>({
 
         if (chunkSubstrRegex.test(comment.value)) {
           isChunknamePresent = true
+        }
+
+        if (ignoreRegex.test(comment.value)) {
+          isIgnorePresent = true
         }
       }
 
@@ -212,7 +218,13 @@ export default createRule<[Options?], MessageId>({
         })
       }
 
-      if (!isChunknamePresent && !allowEmpty && !isEagerModePresent) {
+      // webpack leaves a `webpackIgnore: true` import alone, so there is no chunk to name
+      if (
+        !isChunknamePresent &&
+        !allowEmpty &&
+        !isEagerModePresent &&
+        !isIgnorePresent
+      ) {
         context.report({
           node,
           messageId: 'chunknameFormat',

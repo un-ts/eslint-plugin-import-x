@@ -348,6 +348,22 @@ ruleTester.run('dynamic-import-chunkname', rule, {
     },
     {
       code: `import(
+        /* webpackIgnore: true */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+    },
+    {
+      code: `import(
+        /* webpackIgnore: true, webpackPrefetch: true */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+    },
+    {
+      code: `import(
         /* webpackChunkName: "someModule" */
         /* webpackMode: "lazy" */
         'someModule'
