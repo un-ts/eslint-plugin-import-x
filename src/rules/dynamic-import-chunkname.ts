@@ -84,7 +84,6 @@ export default createRule<[Options?], MessageId>({
     const chunkSubstrRegex = new RegExp(chunkSubstrFormat)
     const eagerModeFormat = `webpackMode: ["']eager["'],?`
     const eagerModeRegex = new RegExp(eagerModeFormat)
-    const ignoreRegex = /webpackIgnore: true/
 
     function run(node: TSESTree.Node, arg: TSESTree.Node) {
       const { sourceCode } = context
@@ -119,9 +118,12 @@ export default createRule<[Options?], MessageId>({
           return
         }
 
+        let webpackOptions: { webpackIgnore?: unknown }
         try {
           // just like webpack itself does
-          vm.runInNewContext(`(function() {return {${comment.value}}})()`)
+          webpackOptions = vm.runInNewContext(
+            `(function() {return {${comment.value}}})()`,
+          ) as { webpackIgnore?: unknown }
         } catch {
           context.report({
             node,
@@ -146,7 +148,7 @@ export default createRule<[Options?], MessageId>({
           isChunknamePresent = true
         }
 
-        if (ignoreRegex.test(comment.value)) {
+        if (webpackOptions.webpackIgnore === true) {
           isIgnorePresent = true
         }
       }
