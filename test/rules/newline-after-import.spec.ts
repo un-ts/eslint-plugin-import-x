@@ -72,6 +72,8 @@ ruleTester.run('newline-after-import', rule, {
     },
     `var path = require('path');\nvar foo = require('foo');\n`,
     `require('foo');`,
+    `class Logo {\n  static image = require('./logo.png')\n}\nfoo()`,
+    `class Logo {\n  static {\n    require('./setup')\n  }\n}\nfoo()`,
     `switch ('foo') { case 'bar': require('baz'); }`,
     {
       code: `
@@ -933,6 +935,17 @@ ruleTester.run('newline-after-import', rule, {
       errors: [
         {
           line: 6,
+          column: 1,
+          ...REQUIRE_ERROR,
+        },
+      ],
+    },
+    {
+      code: `var foo = require('foo');\nclass Logo {\n  image = require('./logo.png')\n}`,
+      output: `var foo = require('foo');\n\nclass Logo {\n  image = require('./logo.png')\n}`,
+      errors: [
+        {
+          line: 1,
           column: 1,
           ...REQUIRE_ERROR,
         },
