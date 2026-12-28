@@ -407,7 +407,7 @@ export default createRule<[], MessageId>({
         }
 
         const remoteExports = ModuleInfo.get(node.source.value, context)
-        if (remoteExports == null) {
+        if (remoteExports == null || remoteExports.hasUnknownExports) {
           return
         }
 
