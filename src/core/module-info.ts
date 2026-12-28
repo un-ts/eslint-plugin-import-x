@@ -142,6 +142,11 @@ export interface ExportMeta {
    * './x'; export { a }`): where that binding comes from.
    */
   alias?: ModuleReexportRecord
+  /**
+   * `export default a`: a new binding with the value of `a`, unlike `export { a
+   * as default }`.
+   */
+  isExpression?: true
 }
 
 /**
@@ -627,6 +632,7 @@ export class ModuleInfo {
             targetPath == null ? null : info.resolvePath(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
+        ...(own.isExpression && { isExpression: true }),
         ...(own.typeOnly && { typeOnly: true }),
         ...(alias && {
           // resolved only when followed: just kind lookups do

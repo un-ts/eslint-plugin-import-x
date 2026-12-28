@@ -61,6 +61,8 @@ export interface AstOwnExport {
    * `typeOnly` for `import type { a }`, `import { type a }`.
    */
   alias?: { local: string; specifier: string; typeOnly?: true }
+  /** See `ExportMeta#isExpression`. */
+  isExpression?: true
 }
 
 /** A link to what the module at `targetPath` exports as `local`. */
@@ -322,6 +324,7 @@ function handleExportDefault(walk: Walk, n: TSESTree.ExportDefaultDeclaration) {
       ? {
           namespaceTargetPath: namespaceTargetOf(walk, n.declaration.name),
           ...walk.bindings().get(n.declaration.name),
+          isExpression: true,
         }
       : { kind: declarationKind(n.declaration) }),
   })

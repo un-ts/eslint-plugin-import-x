@@ -664,6 +664,9 @@ describe('TypeScript', () => {
       // re-exported by another `export *`
       ['ordinary-star', 'mixed'],
       ['mixed', 'ordinary-star'],
+      // two paths to one module
+      ['diamond', 'foo'],
+      ['foo', 'diamond'],
       // imported, then exported
       ['imported', 'foo'],
       ['foo', 'imported'],

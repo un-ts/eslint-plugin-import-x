@@ -129,22 +129,29 @@ export function lookupExport(
 export function resolveExportOrigin(
   moduleInfo: ModuleInfo,
   name: string,
-  seen = new Set<string>(),
+  seen = new Map<string, string | undefined>(),
 ): string | undefined {
   const visitKey = `${moduleInfo.path}\0${name}`
-  if (seen.has(visitKey)) {
-    return
+  // `undefined` while it is being resolved, so a cycle has no origin
+  if (!seen.has(visitKey)) {
+    seen.set(visitKey, undefined)
+    seen.set(visitKey, findExportOrigin(moduleInfo, name, seen))
   }
-  seen.add(visitKey)
+  return seen.get(visitKey)
+}
 
+function findExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+  seen: Map<string, string | undefined>,
+): string | undefined {
   const own = moduleInfo.ownExports.get(name)
-  if (own?.getNamespace) {
+  if (own?.getNamespace && !own.isExpression) {
     const target = own.getNamespace()
     return target ? `${target.path}\0*` : undefined
   }
-  // `export default foo` creates a binding of its own
-  if (own !== undefined && (own.alias === undefined || name === 'default')) {
-    return visitKey
+  if (own !== undefined && (own.alias === undefined || own.isExpression)) {
+    return `${moduleInfo.path}\0${name}`
   }
 
   const link = own?.alias ?? moduleInfo.reexports.get(name)
@@ -153,13 +160,18 @@ export function resolveExportOrigin(
     return target ? resolveExportOrigin(target, link.local, seen) : undefined
   }
 
+  // default exports must be explicitly re-exported
+  if (name === 'default') {
+    return
+  }
+
   let origin: string | undefined
   for (const star of moduleInfo.starExports) {
     const target = star.resolveTarget()
-    if (!target?.hasExport(name)) {
+    if (target?.hasExport(name) === false) {
       continue
     }
-    const found = resolveExportOrigin(target, name, seen)
+    const found = target ? resolveExportOrigin(target, name, seen) : undefined
     if (found === undefined || (origin !== undefined && origin !== found)) {
       return
     }

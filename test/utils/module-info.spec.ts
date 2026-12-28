@@ -740,18 +740,50 @@ describe('ModuleInfo', () => {
       expect(getExportKind(moduleInfo, 'missing')).toBe('type')
     })
 
-    it.each(['foo', 'barrel', 'imported', 'mixed', 'ordinary-star'])(
-      'finds the declaration of `foo` through %s',
+    it.each([
+      ['foo', 'foo'],
+      ['barrel', 'foo'],
+      ['imported', 'foo'],
+      ['mixed', 'foo'],
+      ['ordinary-star', 'foo'],
+      ['diamond', 'foo'],
+      // `export { foo as default }`
+      ['default-specifier', 'default'],
+    ])('finds the declaration of `foo` through %s', (source, name) => {
+      const moduleInfo = ModuleInfo.get(
+        `./export-type-star/${source}`,
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, name)).toBe(
+        `${testFilePath('export-type-star/foo.ts')}\0foo`,
+      )
+    })
+
+    it.each(['default-value', 'default-namespace'])(
+      'takes `export default foo` for a declaration in %s',
       source => {
         const moduleInfo = ModuleInfo.get(
           `./export-type-star/${source}`,
           context,
         )!
-        expect(getExportOrigin(moduleInfo, 'foo')).toBe(
-          `${testFilePath('export-type-star/foo.ts')}\0foo`,
+        expect(getExportOrigin(moduleInfo, 'default')).toBe(
+          `${testFilePath(`export-type-star/${source}.ts`)}\0default`,
         )
       },
     )
+
+    it.each([
+      // `export *` does not export a default
+      ['ordinary-star', 'default'],
+      // the CommonJS module may export the name too
+      ['unresolved-star', 'missing'],
+    ])('has no known declaration in %s for `%s`', (source, name) => {
+      const moduleInfo = ModuleInfo.get(
+        `./export-type-star/${source}`,
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, name)).toBeUndefined()
+    })
 
     it('has no single declaration for a type and a value of two modules', () => {
       const moduleInfo = ModuleInfo.get(
