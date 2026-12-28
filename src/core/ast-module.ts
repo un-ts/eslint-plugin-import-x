@@ -143,7 +143,8 @@ interface Walk {
   /** See {@link collectBindings}. */
   bindings(): Map<string, LocalBinding>
   remotePath(specifier: string): string | null
-  isEsModuleInteropTrue(): boolean
+  /** Whether tsconfig lets an `export =` namespace be imported by default. */
+  allowsSyntheticDefault(): boolean
   ast: TSESTree.Program
 }
 
@@ -240,11 +241,12 @@ export function analyzeAstModule(
     bindings: lazy(() => collectBindings(ast.body)),
     remotePath: specifier =>
       relative(specifier, filepath, context.settings, context) ?? null,
-    isEsModuleInteropTrue: lazy(
-      () =>
-        getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ??
-        false,
-    ),
+    allowsSyntheticDefault: lazy(() => {
+      const options = getTsconfigWithContext(context)?.compilerOptions
+      return Boolean(
+        options?.esModuleInterop || options?.allowSyntheticDefaultImports,
+      )
+    }),
     ast,
   }
 
@@ -492,7 +494,7 @@ function handleTsExportAssignment(
   // a namespace adds no default of its own, so the synthesized one carries
   // its value side; any other declaration provides the default itself
   if (
-    walk.isEsModuleInteropTrue() &&
+    walk.allowsSyntheticDefault() &&
     !walk.facts.ownExports.has('default') &&
     exportedDecls.some(decl => decl.type === 'TSModuleDeclaration')
   ) {
