@@ -120,6 +120,68 @@ export function lookupExport(
 }
 
 /**
+ * Where an exported name is declared, following re-export chains and names that
+ * are imported and then exported.
+ *
+ * @returns `undefined` when that is not one known declaration: a module on the
+ *   way is unanalyzable, or `export *` paths lead to different declarations.
+ */
+export function resolveExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+  seen = new Map<string, string | undefined>(),
+): string | undefined {
+  const visitKey = `${moduleInfo.path}\0${name}`
+  // `undefined` while it is being resolved, so a cycle has no origin
+  if (!seen.has(visitKey)) {
+    seen.set(visitKey, undefined)
+    seen.set(visitKey, findExportOrigin(moduleInfo, name, seen))
+  }
+  return seen.get(visitKey)
+}
+
+function findExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+  seen: Map<string, string | undefined>,
+): string | undefined {
+  const own = moduleInfo.ownExports.get(name)
+  if (own?.getNamespace && !own.isExpression) {
+    const target = own.getNamespace()
+    // without a name, as any name may be exported, even `*`
+    return target?.path
+  }
+  if (own !== undefined && (own.alias === undefined || own.isExpression)) {
+    return `${moduleInfo.path}\0${name}`
+  }
+
+  const link = own?.alias ?? moduleInfo.reexports.get(name)
+  if (link !== undefined) {
+    const target = link.resolveTarget()
+    return target ? resolveExportOrigin(target, link.local, seen) : undefined
+  }
+
+  // default exports must be explicitly re-exported
+  if (name === 'default') {
+    return
+  }
+
+  let origin: string | undefined
+  for (const star of moduleInfo.starExports) {
+    const target = star.resolveTarget()
+    if (target?.hasExport(name) === false) {
+      continue
+    }
+    const found = target ? resolveExportOrigin(target, name, seen) : undefined
+    if (found === undefined || (origin !== undefined && origin !== found)) {
+      return
+    }
+    origin = found
+  }
+  return origin
+}
+
+/**
  * Ensure that an exported name fully resolves through re-export chains,
  * collecting the chain of module paths followed (starting with `moduleInfo`).
  *

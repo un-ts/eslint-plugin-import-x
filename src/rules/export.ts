@@ -4,6 +4,7 @@ import {
   declarationKind,
   getExportKind,
   getExportNames,
+  getExportOrigin,
   ModuleInfo,
 } from '../core/index.js'
 import {
@@ -54,6 +55,16 @@ interface NamedExports {
    * even when the local declaration is type-only.
    */
   typeOnlyNamespaces: Set<TSESTree.Node>
+}
+
+/** Returns whether the origin is new; an unknown one always is. */
+function addOrigin(origins: Set<string>, origin: string | undefined) {
+  if (origin === undefined) {
+    return true
+  }
+  const isNew = !origins.has(origin)
+  origins.add(origin)
+  return isNew
 }
 
 function declarationType(node: TSESTree.Node) {
@@ -292,22 +303,49 @@ export default createRule<[], MessageId>({
     /**
      * Place each `export *` contribution into the spaces its kind occupies,
      * resolving the kind only when the name is exported more than once.
+     *
+     * Several modules may provide the same binding, which is one export. Only
+     * an `export *` that repeats a module still counts each time.
      */
     function placeStarExports(name: string, exports: NamedExports) {
       const { value, type, stars } = exports
       if (stars.length + value.size + type.size <= 1) {
         return
       }
-      for (const { node, remote } of stars) {
+      const paths = new Set<string>()
+      const repeatedPaths = new Set<string>()
+      for (const { remote } of stars) {
+        if (paths.has(remote.path)) {
+          repeatedPaths.add(remote.path)
+        }
+        paths.add(remote.path)
+      }
+      const isRepeated = ({ remote }: (typeof stars)[number]) =>
+        repeatedPaths.has(remote.path)
+      const valueOrigins = new Set<string>()
+      const typeOrigins = new Set<string>()
+      // repeated modules first, so the order of the statements doesn't matter
+      for (const star of [
+        ...stars.filter(isRepeated),
+        ...stars.filter(star => !isRepeated(star)),
+      ]) {
+        const { node, remote } = star
         const kind = getExportKind(remote, name, node.exportKind === 'type')
         if (kind === undefined) {
           continue
         }
+        const origin = getExportOrigin(remote, name)
         // unresolvable (`null`) counts as a value
-        if (kind !== 'type') {
+        if (
+          kind !== 'type' &&
+          (addOrigin(valueOrigins, origin) || isRepeated(star))
+        ) {
           value.add(node)
         }
-        if (kind === 'type' || kind === 'both') {
+        if (
+          (kind === 'type' || kind === 'both') &&
+          (addOrigin(typeOrigins, origin) || isRepeated(star))
+        ) {
           type.add(node)
         }
       }

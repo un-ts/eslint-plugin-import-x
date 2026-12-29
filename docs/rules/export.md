@@ -36,6 +36,21 @@ as at least `n-1` of them are clearly mistakes, but it is not clear which one
 (if any) is intended. Could be the result of copy/paste, code duplication with
 intent to rename, etc.
 
+Several modules may provide the same declaration through `export *`. As in
+JavaScript, that is not a conflict:
+
+```js
+// colors.js
+export const RED = '#f00'
+
+// constants.js
+export { RED } from './colors'
+
+// index.js
+export * from './colors'
+export * from './constants'
+```
+
 ### TypeScript
 
 A type and a value may share a name, so types and values are checked
