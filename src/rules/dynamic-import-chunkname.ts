@@ -99,7 +99,7 @@ export default createRule<[Options?], MessageId>({
 
       let isChunknamePresent = false
       let isEagerModePresent = false
-      let isIgnorePresent = false
+      const webpackOptions: { webpackIgnore?: unknown } = {}
 
       for (const comment of leadingComments) {
         if (comment.type !== 'Block') {
@@ -118,12 +118,12 @@ export default createRule<[Options?], MessageId>({
           return
         }
 
-        let webpackOptions: object
         try {
           // just like webpack itself does
-          webpackOptions = vm.runInNewContext(
-            `(function() {return {${comment.value}}})()`,
-          ) as object
+          Object.assign(
+            webpackOptions,
+            vm.runInNewContext(`(function() {return {${comment.value}}})()`),
+          )
         } catch {
           context.report({
             node,
@@ -146,16 +146,6 @@ export default createRule<[Options?], MessageId>({
 
         if (chunkSubstrRegex.test(comment.value)) {
           isChunknamePresent = true
-        }
-
-        // own data property only: never run a getter from the comment
-        const webpackIgnore = Object.getOwnPropertyDescriptor(
-          webpackOptions,
-          'webpackIgnore',
-        )
-        if (webpackIgnore) {
-          // like in webpack, the last comment wins
-          isIgnorePresent = webpackIgnore.value === true
         }
       }
 
@@ -231,7 +221,7 @@ export default createRule<[Options?], MessageId>({
         !isChunknamePresent &&
         !allowEmpty &&
         !isEagerModePresent &&
-        !isIgnorePresent
+        webpackOptions.webpackIgnore !== true
       ) {
         context.report({
           node,
