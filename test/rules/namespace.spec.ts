@@ -61,6 +61,10 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     code: 'import { ns } from "./dynamic-import-cjs-reexports"; console.log(ns.p);',
   }),
   tValid({
+    code: 'export defport, * as names from "./dynamic-import-in-commonjs"',
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
+  tValid({
     code: 'import * as names from "./named-exports"; console.log((names.b).c); ',
   }),
 

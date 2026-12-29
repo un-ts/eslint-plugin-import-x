@@ -248,7 +248,7 @@ export default createRule<[Options], MessageId>({
         )
 
         const imports = ModuleInfo.get(declaration.source.value, context)
-        if (imports == null) {
+        if (imports == null || imports.hasUnknownExports) {
           return null
         }
 
