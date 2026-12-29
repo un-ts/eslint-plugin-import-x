@@ -6,7 +6,7 @@
 
 Forbid the use of Node.js builtin modules. Can be useful for client-side web projects that do not have access to those modules.
 
-Type-only imports and exports (`import type`, `export type`) are ignored, as they are erased and never load the module.
+Type-only imports and exports (`import type`, `export type` and Flow's `import typeof`) are ignored, as they are erased and never load the module.
 
 ## Options
 

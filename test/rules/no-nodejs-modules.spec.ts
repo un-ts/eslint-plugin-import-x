@@ -1,9 +1,10 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 
-import { createRuleTestCaseFunctions } from '../utils.js'
+import { createRuleTestCaseFunctions, parsers } from '../utils.js'
 import type { GetRuleModuleMessageIds } from '../utils.js'
 
+import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-nodejs-modules'
 
 const ruleTester = new TSESLintRuleTester()
@@ -131,4 +132,35 @@ ruleTester.run('no-nodejs-modules', rule, {
       errors: [createBuilinError('node:fs')],
     }),
   ],
+})
+
+describe('Flow', () => {
+  const flowRuleTester = new TSESLintRuleTester({
+    languageOptions: {
+      parser: cjsRequire(parsers.BABEL),
+      parserOptions: {
+        requireConfigFile: false,
+        babelOptions: {
+          configFile: false,
+          babelrc: false,
+          presets: ['@babel/flow'],
+          parserOpts: { plugins: ['flow'] },
+        },
+      },
+    },
+  })
+
+  flowRuleTester.run('no-nodejs-modules', rule, {
+    valid: [
+      tValid({ code: 'import type { Stats } from "fs"' }),
+      tValid({ code: 'import typeof fs from "fs"' }),
+      tValid({ code: 'import typeof * as path from "node:path"' }),
+    ],
+    invalid: [
+      tInvalid({
+        code: 'import { typeof Stats } from "fs"',
+        errors: [createBuilinError('fs')],
+      }),
+    ],
+  })
 })

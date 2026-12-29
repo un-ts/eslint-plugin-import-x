@@ -43,7 +43,10 @@ export default createRule<[Options?], MessageId>({
         // `import type` and `export type` are erased and never load the module.
         // Inline `type` specifiers are not: they can leave `import {} from 'x'`
         if (
-          ('importKind' in node && node.importKind === 'type') ||
+          ('importKind' in node &&
+            (node.importKind === 'type' ||
+              // @ts-expect-error - flow type
+              node.importKind === 'typeof')) ||
           ('exportKind' in node && node.exportKind === 'type')
         ) {
           return
