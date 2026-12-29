@@ -3887,6 +3887,39 @@ ruleTester.run('order', rule, {
         createOrderError(['`options` export', 'before', 'export of `parse`']),
       ],
     }),
+    // Don't move a CommonJS export before the export its value is read from
+    tInvalid({
+      code: `
+        exports.b = b;
+        exports.a = exports.b;
+      `,
+      output: null,
+      options: [
+        {
+          named: {
+            cjsExports: true,
+          },
+          alphabetize: { order: 'asc' },
+        },
+      ],
+      errors: [createOrderError(['`a` export', 'before', 'export of `b`'])],
+    }),
+    tInvalid({
+      code: `
+        exports.b = b;
+        exports.a = module.exports.b;
+      `,
+      output: null,
+      options: [
+        {
+          named: {
+            cjsExports: true,
+          },
+          alphabetize: { order: 'asc' },
+        },
+      ],
+      errors: [createOrderError(['`a` export', 'before', 'export of `b`'])],
+    }),
     // multi-line named specifiers & trailing commas
     tInvalid({
       code: `
