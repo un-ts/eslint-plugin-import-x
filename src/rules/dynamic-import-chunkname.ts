@@ -99,6 +99,7 @@ export default createRule<[Options?], MessageId>({
 
       let isChunknamePresent = false
       let isEagerModePresent = false
+      const webpackOptions: { webpackIgnore?: unknown } = {}
 
       for (const comment of leadingComments) {
         if (comment.type !== 'Block') {
@@ -119,7 +120,10 @@ export default createRule<[Options?], MessageId>({
 
         try {
           // just like webpack itself does
-          vm.runInNewContext(`(function() {return {${comment.value}}})()`)
+          Object.assign(
+            webpackOptions,
+            vm.runInNewContext(`(function() {return {${comment.value}}})()`),
+          )
         } catch {
           context.report({
             node,
@@ -212,7 +216,13 @@ export default createRule<[Options?], MessageId>({
         })
       }
 
-      if (!isChunknamePresent && !allowEmpty && !isEagerModePresent) {
+      // webpack leaves a `webpackIgnore: true` import alone, so there is no chunk to name
+      if (
+        !isChunknamePresent &&
+        !allowEmpty &&
+        !isEagerModePresent &&
+        webpackOptions.webpackIgnore !== true
+      ) {
         context.report({
           node,
           messageId: 'chunknameFormat',
