@@ -845,11 +845,13 @@ describe('ModuleInfo', () => {
       write('becomes-barrel.ts', "export * from './becomes-dep'\n")
       const barrel = get('becomes-barrel')
       expect(barrel.hasExports).toBe(false)
+      expect(barrel.hasUnresolvedStar).toBe(true)
       expect(getStarExportPaths(barrel)).toEqual([])
 
       write('becomes-dep.ts', 'export const now = 1\n')
       expect(get('becomes-barrel')).toBe(barrel)
       expect(barrel.hasExports).toBe(true)
+      expect(barrel.hasUnresolvedStar).toBe(false)
       expect(getStarExportPaths(barrel)).toEqual([
         path.join(dir, 'becomes-dep.ts'),
       ])

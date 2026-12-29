@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import type { TSESTree, TSESLint } from '@typescript-eslint/utils'
 
-import { mayExposeValue, ModuleInfo } from '../core/index.js'
+import { mayExposeValue, ModuleInfo, resolveDeepExport } from '../core/index.js'
 import { parseComment } from '../core/module-doc.js'
 import {
   importDeclaration,
@@ -54,7 +54,7 @@ function processBodyStatement(
   for (const specifier of declaration.specifiers) {
     switch (specifier.type) {
       case 'ImportNamespaceSpecifier': {
-        if (!imports.hasExports) {
+        if (!imports.hasExports && !imports.hasUnresolvedStar) {
           context.report({
             node: specifier,
             messageId: 'noNamesFound',
@@ -89,10 +89,11 @@ function processBodyStatement(
 /**
  * Whether `name` exists on the namespace object at runtime. A name exported
  * only as a type (`export type Foo`, `export type { Foo }`, `export type *
- * from`) is erased, so accessing it is as wrong as accessing a missing name.
+ * from`) is erased, so accessing it is as wrong as accessing a missing name. An
+ * `export *` that can't be analyzed may provide any name.
  */
 function hasValueExport(namespace: ModuleInfo, name: string) {
-  return namespace.hasExport(name) && mayExposeValue(namespace, name)
+  return mayExposeValue(namespace, name)
 }
 
 const TYPESCRIPT_FILE = /\.[cm]?tsx?$/
@@ -257,7 +258,7 @@ export default createRule<[Options], MessageId>({
           return
         }
 
-        if (!imports.hasExports) {
+        if (!imports.hasExports && !imports.hasUnresolvedStar) {
           context.report({
             node: namespace,
             messageId: 'noNamesFound',
@@ -327,6 +328,7 @@ export default createRule<[Options], MessageId>({
           if (
             !(typePosition
               ? namespace.hasExport(deref.property.name) ||
+                resolveDeepExport(namespace, deref.property.name).found ||
                 (!TYPESCRIPT_FILE.test(namespace.path) &&
                   (getJsdocTypeNames(namespace)?.has(deref.property.name) ??
                     true))

@@ -427,7 +427,7 @@ export default createRule<[], MessageId>({
           }
         }
 
-        if (!any) {
+        if (!any && !remoteExports.hasUnresolvedStar) {
           context.report({
             node: node.source,
             messageId: 'noNamed',

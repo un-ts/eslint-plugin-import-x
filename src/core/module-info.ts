@@ -28,7 +28,12 @@ import type { DocCommentBlock } from './module-doc.js'
 import { hasDeprecationMarker } from './module-doc.js'
 import type { LexedEsModule } from './module-lexer.js'
 import { LEXABLE_EXTENSIONS_PATTERN, lexModule } from './module-lexer.js'
-import { hasAnyExports, hasExport, lookupExport } from './resolve-exports.js'
+import {
+  hasAnyExports,
+  hasExport,
+  lookupExport,
+  reachesUnresolvedStar,
+} from './resolve-exports.js'
 
 const log = debug('eslint-plugin-import-x:core:module-info')
 
@@ -750,6 +755,14 @@ export class ModuleInfo {
   /** Whether the module exports anything at all (`export *` included). */
   get hasExports(): boolean {
     return memoize(this, 'hasExports', () => hasAnyExports(this))
+  }
+
+  /**
+   * Whether an `export *` leads to a module that can't be analyzed (CommonJS,
+   * ignored or missing), so the module may export more names than are known.
+   */
+  get hasUnresolvedStar(): boolean {
+    return memoize(this, 'hasUnresolvedStar', () => reachesUnresolvedStar(this))
   }
 
   /**

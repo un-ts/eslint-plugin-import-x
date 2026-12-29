@@ -35,6 +35,21 @@ export function hasAnyExports(
   return false
 }
 
+/** Whether an `export *` leads to a module that can't be analyzed. */
+export function reachesUnresolvedStar(
+  moduleInfo: ModuleInfo,
+  seen = new Set<string>(),
+): boolean {
+  if (seen.has(moduleInfo.path)) {
+    return false
+  }
+  seen.add(moduleInfo.path)
+  return moduleInfo.starExports.some(star => {
+    const target = star.resolveTarget()
+    return target == null || reachesUnresolvedStar(target, seen)
+  })
+}
+
 /**
  * True if `name` is exported, expanding `export * from` — but a `default`
  * export must be explicitly re-exported, `export *` never forwards it. Note

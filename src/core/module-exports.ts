@@ -175,7 +175,9 @@ export function mayExposeValue(moduleInfo: ModuleInfo, name: string): boolean {
     kind === null ||
     kind === 'value' ||
     kind === 'both' ||
-    mayReachUnresolvedStar(moduleInfo, name)
+    memoize(moduleInfo, `unresolvedStar\0${name}`, () =>
+      mayReachUnresolvedStar(moduleInfo, name),
+    )
   )
 }
 

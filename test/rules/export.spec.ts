@@ -44,6 +44,8 @@ ruleTester.run('export', rule, {
     tValid({ code: 'let foo; export { foo, foo as bar }' }),
     tValid({ code: 'let bar; export { bar }; export * from "./export-all"' }),
     tValid({ code: 'export * from "./export-all"' }),
+    // #742: an `export *` that can't be analyzed may provide any name
+    tValid({ code: 'export * from "./re-export-common-star"' }),
     tValid({ code: 'export * from "./does-not-exist"' }),
 
     // #328: "export * from" does not export a default
@@ -266,6 +268,14 @@ ruleTester.run('export', rule, {
       errors: [
         { messageId: 'multiNamed', data: { name: 'FOO' }, line: 2 },
         { messageId: 'multiNamed', data: { name: 'FOO' }, line: 3 },
+      ],
+    }),
+
+    // every `export *` can be analyzed, and none provides a name
+    tInvalid({
+      code: 'export * from "./cycles/star/empty-a"',
+      errors: [
+        { messageId: 'noNamed', data: { module: './cycles/star/empty-a' } },
       ],
     }),
 
