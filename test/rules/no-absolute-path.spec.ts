@@ -182,3 +182,32 @@ new TSESLintRuleTester().run('no-absolute-path without a file', rule, {
     }),
   ],
 })
+
+new TSESLintRuleTester({
+  settings: {
+    'import-x/resolver-next': [
+      {
+        name: 'public-directory',
+        interfaceVersion: 3,
+        // serves `/logo.svg` from `/project/public`, like Vite does
+        resolve: (source: string, file: string) => ({
+          found: true,
+          path: source.startsWith('/')
+            ? path.join('/project/public', source)
+            : path.resolve(path.dirname(file), source),
+        }),
+      },
+    ],
+  },
+}).run('no-absolute-path with two different files', rule, {
+  valid: [],
+  invalid: [
+    // `../../logo.svg` is `/logo.svg` on disk, not `/project/public/logo.svg`
+    tInvalid({
+      code: `import logo from "/logo.svg"`,
+      filename: '/project/src/app.js',
+      errors: [ABSOLUTE_ERROR],
+      output: null,
+    }),
+  ],
+})
