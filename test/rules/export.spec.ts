@@ -46,6 +46,7 @@ ruleTester.run('export', rule, {
     tValid({ code: 'export * from "./export-all"' }),
     // #742: an `export *` that can't be analyzed may provide any name
     tValid({ code: 'export * from "./re-export-common-star"' }),
+    tValid({ code: 'export * from "./re-export-missing-star"' }),
     tValid({ code: 'export * from "./does-not-exist"' }),
 
     // #328: "export * from" does not export a default

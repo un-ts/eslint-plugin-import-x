@@ -81,8 +81,8 @@ export interface AstModuleFacts {
   cacheable: boolean
   ownExports: Map<string, AstOwnExport>
   reexports: Map<string, AstReexport>
-  /** `export * from '...'` targets by resolved path. */
-  starExports: Array<{ targetPath: string; typeOnly?: true }>
+  /** `export * from '...'` targets by resolved path, `null` when unresolved. */
+  starExports: Array<{ targetPath: string | null; typeOnly?: true }>
   /**
    * Runtime export entries the lexer reported (own exports, `export * as ns`,
    * named re-exports, `export * from`), counted **before** the name maps dedup
@@ -343,12 +343,10 @@ function handleExportAll(walk: Walk, n: TSESTree.ExportAllDeclaration) {
     })
     return
   }
-  if (p != null) {
-    walk.facts.starExports.push({
-      targetPath: p,
-      ...(n.exportKind === 'type' && { typeOnly: true }),
-    })
-  }
+  walk.facts.starExports.push({
+    targetPath: p,
+    ...(n.exportKind === 'type' && { typeOnly: true }),
+  })
 }
 
 /**

@@ -69,6 +69,9 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     languageOptions: { parser: require(parsers.BABEL) },
   }),
   tValid({
+    code: 'import * as names from "./re-export-missing-star"; console.log(names.a)',
+  }),
+  tValid({
     code: "import * as elements from './jsx';",
     languageOptions: {
       parserOptions: {
@@ -891,6 +894,10 @@ describe('TypeScript type-only exports', () => {
       }),
       tValid({
         code: 'import * as ns from "./export-type-star/unresolved-type-star"; interface X extends ns.Other {}',
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/missing-star"; console.log(ns.other)',
         settings,
       }),
       // an unresolved `export *` may provide a value of the same name

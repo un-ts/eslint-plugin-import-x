@@ -544,11 +544,12 @@ export class ModuleInfo {
     const starExports: AstModuleFacts['starExports'] = []
     let starReexportCount = 0
     for (const imp of lexed.imports) {
-      if (imp.starReexport) {
-        // counted before resolution: an unresolvable target still exports
-        starReexportCount += 1
-      }
       const p = resolvePath(imp.specifier)
+      if (imp.starReexport) {
+        // also when it can't be resolved: such a target still exports
+        starReexportCount += 1
+        starExports.push({ targetPath: p })
+      }
       if (p == null) {
         continue
       }
@@ -562,9 +563,6 @@ export class ModuleInfo {
         list.push(declaration)
       } else {
         imports.set(p, [declaration])
-      }
-      if (imp.starReexport) {
-        starExports.push({ targetPath: p })
       }
     }
 
@@ -665,7 +663,8 @@ export class ModuleInfo {
 
     for (const { targetPath, typeOnly } of facts.starExports) {
       info.starExports.push({
-        resolveTarget: () => info.resolvePath(targetPath),
+        resolveTarget: () =>
+          targetPath == null ? null : info.resolvePath(targetPath),
         ...(typeOnly && { typeOnly }),
       })
     }
