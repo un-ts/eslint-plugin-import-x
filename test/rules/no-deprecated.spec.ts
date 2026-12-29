@@ -255,6 +255,22 @@ ruleTester.run('no-deprecated', rule, {
       ],
     }),
 
+    // a computed key is a use of the binding
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; handlers[MY_TERRIBLE_ACTION]()",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
+        ),
+      ],
+    }),
+
     // flag it even with members
     tInvalid({
       code: "import { MY_TERRIBLE_ACTION } from './deprecated'; console.log(MY_TERRIBLE_ACTION.whatever())",

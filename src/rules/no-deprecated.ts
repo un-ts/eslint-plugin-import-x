@@ -152,7 +152,8 @@ export default createRule({
         if (
           !node.parent ||
           (node.parent.type === 'MemberExpression' &&
-            node.parent.property === node)
+            node.parent.property === node &&
+            !node.parent.computed)
         ) {
           return // handled by MemberExpression
         }
