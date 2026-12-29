@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 
@@ -7,7 +9,21 @@ import type { GetRuleModuleMessageIds } from '../utils.js'
 import { cjsRequire as require } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-absolute-path'
 
-const ruleTester = new TSESLintRuleTester()
+const ruleTester = new TSESLintRuleTester({
+  settings: {
+    // the files of these tests don't exist, so pretend that they do
+    'import-x/resolver-next': [
+      {
+        name: 'every-file-exists',
+        interfaceVersion: 3,
+        resolve: (source: string, file: string) => ({
+          found: true,
+          path: path.resolve(path.dirname(file), source),
+        }),
+      },
+    ],
+  },
+})
 
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>()
 
@@ -151,6 +167,18 @@ ruleTester.run('no-absolute-path', rule, {
       options: [{ amd: true }],
       errors: [ABSOLUTE_ERROR],
       output: 'define(["../../some/path"], function (f) { /* ... */ })',
+    }),
+  ],
+})
+
+new TSESLintRuleTester().run('no-absolute-path without a file', rule, {
+  valid: [],
+  invalid: [
+    // Vite serves `public/vite.svg` as `/vite.svg`
+    tInvalid({
+      code: `import viteLogo from "/vite.svg"`,
+      errors: [ABSOLUTE_ERROR],
+      output: null,
     }),
   ],
 })
