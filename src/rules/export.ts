@@ -312,27 +312,33 @@ export default createRule<[], MessageId>({
       if (stars.length + value.size + type.size <= 1) {
         return
       }
+      const isRepeated = ({ node, remote }: (typeof stars)[number]) =>
+        stars.some(
+          star => star.node !== node && star.remote.path === remote.path,
+        )
       const valueOrigins = new Set<string>()
       const typeOrigins = new Set<string>()
-      for (const { node, remote } of stars) {
+      // repeated modules first, so the order of the statements doesn't matter
+      for (const star of [
+        ...stars.filter(isRepeated),
+        ...stars.filter(star => !isRepeated(star)),
+      ]) {
+        const { node, remote } = star
         const kind = getExportKind(remote, name, node.exportKind === 'type')
         if (kind === undefined) {
           continue
         }
-        const isRepeated = stars.some(
-          star => star.node !== node && star.remote.path === remote.path,
-        )
         const origin = getExportOrigin(remote, name)
         // unresolvable (`null`) counts as a value
         if (
           kind !== 'type' &&
-          (addOrigin(valueOrigins, origin) || isRepeated)
+          (addOrigin(valueOrigins, origin) || isRepeated(star))
         ) {
           value.add(node)
         }
         if (
           (kind === 'type' || kind === 'both') &&
-          (addOrigin(typeOrigins, origin) || isRepeated)
+          (addOrigin(typeOrigins, origin) || isRepeated(star))
         ) {
           type.add(node)
         }

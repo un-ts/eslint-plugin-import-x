@@ -787,6 +787,18 @@ describe('TypeScript', () => {
         ],
         ...parserConfig,
       }),
+      tInvalid({
+        code: `
+          export * from "./export-type-star/barrel";
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/foo";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
     ],
   })
 
