@@ -312,10 +312,16 @@ export default createRule<[], MessageId>({
       if (stars.length + value.size + type.size <= 1) {
         return
       }
-      const isRepeated = ({ node, remote }: (typeof stars)[number]) =>
-        stars.some(
-          star => star.node !== node && star.remote.path === remote.path,
-        )
+      const paths = new Set<string>()
+      const repeatedPaths = new Set<string>()
+      for (const { remote } of stars) {
+        if (paths.has(remote.path)) {
+          repeatedPaths.add(remote.path)
+        }
+        paths.add(remote.path)
+      }
+      const isRepeated = ({ remote }: (typeof stars)[number]) =>
+        repeatedPaths.has(remote.path)
       const valueOrigins = new Set<string>()
       const typeOrigins = new Set<string>()
       // repeated modules first, so the order of the statements doesn't matter
