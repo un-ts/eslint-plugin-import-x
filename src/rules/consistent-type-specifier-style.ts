@@ -145,16 +145,15 @@ export default createRule<[Options?], MessageId>({
                     `${node.importKind} ${sourceCode.getText(specifier)}`,
                 )
                 const fromToken = sourceCode.getTokenBefore(node.source)!
-                const closeBrace = sourceCode.getTokenBefore(fromToken)!
                 const fromText = sourceCode.text.slice(
                   fromToken.range[0],
                   node.range[1],
                 )
                 return [
-                  fixer.removeRange([
-                    firstSpecifier.range[1],
-                    closeBrace.range[1],
-                  ]),
+                  fixer.replaceTextRange(
+                    [firstSpecifier.range[1], fromToken.range[0]],
+                    ' ',
+                  ),
                   fixer.insertTextAfter(
                     node,
                     `\nimport { ${names.join(', ')} } ${fromText}`,
