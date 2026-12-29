@@ -849,6 +849,9 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
       'export const [p, q] = arr',
       'export function f() {}\nexport default class A {}',
       `const a = 1\nexport { a as b }\nexport * as ns from './x.js'`,
+      `const a = 1\nexport { a as default, a as 'b c', a }`,
+      'export default (class A {})',
+      'const a = 1\nexport default a',
       `export { c } from './x.js'`,
       'export const a = 1\n/* re-export nothing */',
       "const lazy = () => import('./x.js')\nexport @customElement('my-el') class MyEl {}",
@@ -878,6 +881,16 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
       expect({ source, lexedNames }).toEqual({
         source,
         lexedNames: expect.arrayContaining(astNames),
+      })
+      const astLocalNames = new Map<string, string>()
+      for (const [name, { localName }] of facts!.ownExports) {
+        if (localName !== undefined) {
+          astLocalNames.set(name, localName)
+        }
+      }
+      expect({ source, localNames: lexed.localNames }).toEqual({
+        source,
+        localNames: astLocalNames,
       })
     }
   })

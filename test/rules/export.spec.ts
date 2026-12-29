@@ -677,6 +677,9 @@ describe('TypeScript', () => {
         '../export-default-namespace/specifier-left.js',
         '../export-default-namespace/right.js',
       ],
+      // one variable and one function, each exported under two names
+      ['../export-same-variable/a.ts', '../export-same-variable/b.ts'],
+      ['../export-same-variable/js/a.js', '../export-same-variable/js/b.js'],
     ].map(([first, second]) =>
       tValid({
         code: `
@@ -745,6 +748,41 @@ describe('TypeScript', () => {
         errors: [
           { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
           { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // a variable `x`, and another one that is exported as `x`
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/a.ts";
+          export * from "./export-same-variable/x.ts";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/js/a.js";
+          export * from "./export-same-variable/js/x.js";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // the first one is a type as well, which is not the variable
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/merged-t.ts";
+          export * from "./export-same-variable/merged-u.ts";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
         ],
         ...parserConfig,
       }),

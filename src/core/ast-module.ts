@@ -61,6 +61,8 @@ export interface AstOwnExport {
    * `typeOnly` for `import type { a }`, `import { type a }`.
    */
   alias?: { local: string; specifier: string; typeOnly?: true }
+  /** See `ExportMeta#localName`. */
+  localName?: string
   /** See `ExportMeta#isExpression`. */
   isExpression?: true
 }
@@ -326,7 +328,10 @@ function handleExportDefault(walk: Walk, n: TSESTree.ExportDefaultDeclaration) {
           ...walk.bindings().get(n.declaration.name),
           isExpression: true,
         }
-      : { kind: declarationKind(n.declaration) }),
+      : {
+          kind: declarationKind(n.declaration),
+          localName: declaredName(n.declaration),
+        }),
   })
   walk.facts.defaultExportSourceName ??= resolveDefaultName(n.declaration)
 }
@@ -649,29 +654,32 @@ function collectBindings(
       n.type === 'ExportDefaultDeclaration'
         ? n.declaration
         : n
-    // the name of `export default (class A {})` binds nothing in the module
-    if (
-      declaration?.type === 'ClassExpression' ||
-      declaration?.type === 'FunctionExpression'
-    ) {
-      continue
-    }
     if (declaration?.type === 'VariableDeclaration') {
       for (const d of declaration.declarations) {
         recursivePatternCapture(d.id, id => {
           declare((id as TSESTree.Identifier).name)
         })
       }
-    } else if (
-      declaration != null &&
-      'id' in declaration &&
-      declaration.id?.type === 'Identifier'
-    ) {
-      declare(declaration.id.name, declarationKind(declaration))
+    } else if (declaration != null) {
+      const name = declaredName(declaration)
+      if (name !== undefined) {
+        declare(name, declarationKind(declaration))
+      }
     }
   }
 
   return bindings
+}
+
+/** The name a declaration other than `const`, `let` or `var` binds. */
+function declaredName(node: TSESTree.Node): string | undefined {
+  // the name of `export default (class A {})` binds nothing in the module
+  if (node.type === 'ClassExpression' || node.type === 'FunctionExpression') {
+    return
+  }
+  return 'id' in node && node.id?.type === 'Identifier'
+    ? node.id.name
+    : undefined
 }
 
 /** Declarations occupying more than the value space, by node type. */
@@ -722,6 +730,7 @@ function processExportSpecifier(
     addOwnExport(walk, exported, {
       namespaceTargetPath: namespaceTargetOf(walk, local),
       ...walk.bindings().get(local),
+      ...(local !== exported && { localName: local }),
       ...(typeOnly && { typeOnly: true }),
     })
   } else {
@@ -851,8 +860,9 @@ function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
   // occupies the other space — TypeScript rejects any overlap — so that pair
   // spans both kinds too. A namespace holding only types is the exception: it
   // may share its name with a value alias, which this counts as both.
-  // Neither the alias nor a type-only flag describes the merged export.
-  const { alias, typeOnly: _typeOnly, ...declared } = meta
+  // Neither the alias nor a type-only flag describes the merged export, and a
+  // local name only does when both have it.
+  const { alias, typeOnly: _typeOnly, localName, ...declared } = meta
   let kind: AstOwnExport['kind'] = 'both'
   if (!previous.alias && !alias) {
     const a = contribution(previous)
@@ -865,7 +875,11 @@ function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
       kind = unionKind(a, b)
     }
   }
-  walk.facts.ownExports.set(name, { ...declared, kind })
+  walk.facts.ownExports.set(name, {
+    ...declared,
+    kind,
+    ...(localName === previous.localName && { localName }),
+  })
 }
 
 /**
