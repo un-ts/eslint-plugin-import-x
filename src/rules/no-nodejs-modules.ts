@@ -40,6 +40,14 @@ export default createRule<[Options?], MessageId>({
 
     return moduleVisitor(
       (source, node) => {
+        // `import type` and `export type` are erased and never load the module.
+        // Inline `type` specifiers are not: they can leave `import {} from 'x'`
+        if (
+          ('importKind' in node && node.importKind === 'type') ||
+          ('exportKind' in node && node.exportKind === 'type')
+        ) {
+          return
+        }
         const moduleName = source.value
         if (
           !allowed.includes(moduleName) &&

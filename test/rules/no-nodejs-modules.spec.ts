@@ -25,6 +25,11 @@ ruleTester.run('no-nodejs-modules', rule, {
     tValid({ code: 'import foo from "foo"' }),
     tValid({ code: 'import foo from "./"' }),
     tValid({ code: 'import foo from "@scope/foo"' }),
+    tValid({ code: 'import type { Stats } from "fs"' }),
+    tValid({ code: 'import type fs from "fs"' }),
+    tValid({ code: 'import type * as path from "node:path"' }),
+    tValid({ code: 'export type { Stats } from "fs"' }),
+    tValid({ code: 'import type fs = require("fs")' }),
     tValid({ code: 'var _ = require("lodash")' }),
     tValid({ code: 'var find = require("lodash.find")' }),
     tValid({ code: 'var foo = require("./foo")' }),
@@ -74,6 +79,15 @@ ruleTester.run('no-nodejs-modules', rule, {
     }),
   ],
   invalid: [
+    // an inline `type` specifier can leave a side-effect import behind
+    tInvalid({
+      code: 'import { type Stats } from "fs"',
+      errors: [createBuilinError('fs')],
+    }),
+    tInvalid({
+      code: 'import type { Stats } from "fs"; import fs from "fs"',
+      errors: [createBuilinError('fs')],
+    }),
     tInvalid({
       code: 'import path from "path"',
       errors: [createBuilinError('path')],
