@@ -11,15 +11,31 @@ import rule from 'eslint-plugin-import-x/rules/no-absolute-path'
 
 const ruleTester = new TSESLintRuleTester({
   settings: {
-    // the files of these tests don't exist, so pretend that they do
     'import-x/resolver-next': [
       {
-        name: 'every-file-exists',
+        name: 'dev-server',
         interfaceVersion: 3,
-        resolve: (source: string, file: string) => ({
-          found: true,
-          path: path.resolve(path.dirname(file), source),
-        }),
+        resolve(source: string, file: string) {
+          switch (source) {
+            case '/missing.svg': {
+              return { found: false }
+            }
+            // served from the `public` directory, like Vite does
+            case '/logo.svg': {
+              return {
+                found: true,
+                path: path.resolve('/project/public/logo.svg'),
+              }
+            }
+            // the files of the other tests don't exist, so pretend that they do
+            default: {
+              return {
+                found: true,
+                path: path.resolve(path.dirname(file), source),
+              }
+            }
+          }
+        },
       },
     ],
   },
@@ -168,40 +184,12 @@ ruleTester.run('no-absolute-path', rule, {
       errors: [ABSOLUTE_ERROR],
       output: 'define(["../../some/path"], function (f) { /* ... */ })',
     }),
-  ],
-})
-
-new TSESLintRuleTester().run('no-absolute-path without a file', rule, {
-  valid: [],
-  invalid: [
-    // Vite serves `public/vite.svg` as `/vite.svg`
     tInvalid({
-      code: `import viteLogo from "/vite.svg"`,
+      code: `import logo from "/missing.svg"`,
+      filename: '/project/src/app.js',
       errors: [ABSOLUTE_ERROR],
       output: null,
     }),
-  ],
-})
-
-new TSESLintRuleTester({
-  settings: {
-    'import-x/resolver-next': [
-      {
-        name: 'public-directory',
-        interfaceVersion: 3,
-        // serves `/logo.svg` from `/project/public`, like Vite does
-        resolve: (source: string, file: string) => ({
-          found: true,
-          path: source.startsWith('/')
-            ? path.join('/project/public', source)
-            : path.resolve(path.dirname(file), source),
-        }),
-      },
-    ],
-  },
-}).run('no-absolute-path with two different files', rule, {
-  valid: [],
-  invalid: [
     // `../../logo.svg` is `/logo.svg` on disk, not `/project/public/logo.svg`
     tInvalid({
       code: `import logo from "/logo.svg"`,
