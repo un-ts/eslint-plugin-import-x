@@ -364,6 +364,15 @@ ruleTester.run('dynamic-import-chunkname', rule, {
     },
     {
       code: `import(
+        /* webpackIgnore: false */
+        /* webpackIgnore: true */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+    },
+    {
+      code: `import(
         /* webpackChunkName: "someModule" */
         /* webpackMode: "lazy" */
         'someModule'
@@ -476,6 +485,22 @@ ruleTester.run('dynamic-import-chunkname', rule, {
   ],
 
   invalid: [
+    {
+      code: `import(
+        /* webpackIgnore: true */
+        /* webpackIgnore: false */
+        'someModule'
+      )`,
+      options,
+      languageOptions: { parser: babelParser },
+      output: null,
+      errors: [
+        {
+          messageId: 'chunknameFormat',
+          type: AST_NODE_TYPES.ImportExpression,
+        },
+      ],
+    },
     {
       code: `import(
         /* webpackFetchPriority: 0, __proto__: { webpackIgnore: true } */

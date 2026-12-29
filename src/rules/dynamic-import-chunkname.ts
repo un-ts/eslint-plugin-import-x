@@ -149,11 +149,13 @@ export default createRule<[Options?], MessageId>({
         }
 
         // own data property only: never run a getter from the comment
-        if (
-          Object.getOwnPropertyDescriptor(webpackOptions, 'webpackIgnore')
-            ?.value === true
-        ) {
-          isIgnorePresent = true
+        const webpackIgnore = Object.getOwnPropertyDescriptor(
+          webpackOptions,
+          'webpackIgnore',
+        )
+        if (webpackIgnore) {
+          // like in webpack, the last comment wins
+          isIgnorePresent = webpackIgnore.value === true
         }
       }
 
