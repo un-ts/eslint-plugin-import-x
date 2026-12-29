@@ -38,6 +38,21 @@ ruleTester.run('first', rule, {
   ],
   invalid: [
     tInvalid({
+      code: "export * from 'z'\nimport b from 'b';[1]",
+      errors: [{ messageId: 'order' }],
+      output: "import b from 'b';\nexport * from 'z';[1]",
+    }),
+    tInvalid({
+      code: "const d = 1\nimport b from 'b'; d()",
+      errors: [{ messageId: 'order' }],
+      output: "import b from 'b';\nconst d = 1; d()",
+    }),
+    tInvalid({
+      code: "let x = y\nimport b from 'b'\n(x)",
+      errors: [{ messageId: 'order' }],
+      output: "import b from 'b'\nlet x = y;\n(x)",
+    }),
+    tInvalid({
       code: "import { x } from './foo';\
               export { x };\
               import { y } from './bar';",

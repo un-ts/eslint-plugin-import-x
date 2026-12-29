@@ -191,9 +191,29 @@ export default createRule<[Options?], MessageId>({
           } else if (index === lastSortNodesIndex) {
             fix = canFix
               ? (fixer: TSESLint.RuleFixer) => {
-                  const removeFixers = sortNodes.map(({ range }) =>
-                    fixer.removeRange(range),
-                  )
+                  const movedNodes = new Set(sortNodes.map(info => info.node))
+                  let previousKept: TSESTree.ProgramStatement
+                  const removeFixers = sortNodes.map(({ node, range }) => {
+                    const index = body.indexOf(node)
+                    if (!movedNodes.has(body[index - 1])) {
+                      previousKept = body[index - 1]
+                    }
+                    const next = body[index + 1]
+                    // Without the import between them, the statements around
+                    // it can run together, as in `const a = b` and `(c)()`
+                    const needsSemicolon =
+                      next &&
+                      !movedNodes.has(next) &&
+                      !sourceCode.getText(previousKept).endsWith(';') &&
+                      (/^[(+/[`-]/.test(sourceCode.getText(next)) ||
+                        !originSourceCode
+                          .slice(node.range[1], next.range[0])
+                          .includes('\n'))
+                    return fixer.replaceTextRange(
+                      range,
+                      needsSemicolon ? ';' : '',
+                    )
+                  })
                   const range = [
                     0,
                     removeFixers[removeFixers.length - 1].range[1],
