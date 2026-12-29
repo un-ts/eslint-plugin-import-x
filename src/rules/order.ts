@@ -1874,6 +1874,8 @@ export default createRule<[Options?], MessageId>({
             for (const p of properties) {
               if (
                 !('key' in p) ||
+                // `{ [b]: x }` is keyed by the value of `b`, not by the name `b`
+                p.computed ||
                 p.key.type !== 'Identifier' ||
                 p.value.type !== 'Identifier'
               ) {
@@ -1924,6 +1926,7 @@ export default createRule<[Options?], MessageId>({
                 for (const p of properties) {
                   if (
                     !('key' in p) ||
+                    p.computed ||
                     p.key.type !== 'Identifier' ||
                     p.value.type !== 'Identifier'
                   ) {

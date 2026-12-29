@@ -1318,6 +1318,19 @@ ruleTester.run('order', rule, {
       ],
     }),
     tValid({
+      // a computed key is named by its value, which is unknown here
+      code: `
+        const { [b]: x, a: y } = require("./Z");
+        module.exports = { [d]: d, c };
+      `,
+      options: [
+        {
+          named: true,
+          alphabetize: { order: 'asc' },
+        },
+      ],
+    }),
+    tValid({
       code: `
         import { A as A, A as B, A as C } from "./Z";
         const { a, a: b, a: c } = require("./Z");
