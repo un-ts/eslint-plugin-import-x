@@ -84,8 +84,8 @@ export interface AstModuleFacts {
   /** `export * from '...'` targets by resolved path. */
   starExports: Array<{ targetPath: string; typeOnly?: true }>
   /**
-   * `export =` names a variable merged with a namespace: the members of the
-   * variable come from its type, which is not followed.
+   * `export =` names a variable or a class merged with a namespace: the type of
+   * the variable and the static members of the class are not followed.
    */
   hasUnknownMembers?: true
   /**
@@ -506,9 +506,13 @@ function handleTsExportAssignment(
     addOwnExport(walk, 'default', {})
   }
 
-  // `declare const _: _.LoDashStatic` with `declare namespace _`
+  // `declare const _: _.LoDashStatic` or `declare class _ extends Base` with
+  // `declare namespace _`
   if (
-    exportedDecls.some(decl => decl.type === 'VariableDeclaration') &&
+    exportedDecls.some(
+      decl =>
+        decl.type === 'VariableDeclaration' || decl.type === 'ClassDeclaration',
+    ) &&
     exportedDecls.some(decl => decl.type === 'TSModuleDeclaration')
   ) {
     walk.facts.hasUnknownMembers = true

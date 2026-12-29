@@ -652,6 +652,11 @@ describe('TypeScript', () => {
       code: `import { method, type Assigned } from "./typescript-export-assign-variable-merged"`,
       settings,
     }),
+    // so do the static members of the class
+    tValid({
+      code: `import { method, inherited, type Options } from "./typescript-export-assign-class-merged"`,
+      settings,
+    }),
   ]
   invalid = [
     ...invalid,
