@@ -112,14 +112,15 @@ export default createRule<[Options?], MessageId>({
             return
           }
 
+          const [firstSpecifier] = node.specifiers
+          const namedSpecifiers = node.specifiers.filter(
+            specifier => specifier.type === 'ImportSpecifier',
+          )
+
           if (
-            // no specifiers (import type {} from '') have no specifiers to mark as inline
-            node.specifiers.length === 0 ||
-            (node.specifiers.length === 1 &&
-              // default imports are both "inline" and "top-level"
-              (node.specifiers[0].type === 'ImportDefaultSpecifier' ||
-                // namespace imports are both "inline" and "top-level"
-                node.specifiers[0].type === 'ImportNamespaceSpecifier'))
+            // no specifiers (import type {} from '') have no specifiers to mark as inline,
+            // default and namespace imports are both "inline" and "top-level"
+            namedSpecifiers.length === 0
           ) {
             return
           }
@@ -131,6 +132,36 @@ export default createRule<[Options?], MessageId>({
               kind: node.importKind,
             },
             fix(fixer) {
+              // Flow's `import type Foo, { Bar } from 'Foo'`: the default import can
+              // only be a type at the top level, where inline markers are a syntax
+              // error, so the named specifiers need their own import
+              if (firstSpecifier.type === 'ImportDefaultSpecifier') {
+                // Leave it to the user to handle comments, the import is rewritten.
+                if (sourceCode.getCommentsInside(node).length > 0) {
+                  return null
+                }
+                const names = namedSpecifiers.map(
+                  specifier =>
+                    `${node.importKind} ${sourceCode.getText(specifier)}`,
+                )
+                const fromToken = sourceCode.getTokenBefore(node.source)!
+                const closeBrace = sourceCode.getTokenBefore(fromToken)!
+                const fromText = sourceCode.text.slice(
+                  fromToken.range[0],
+                  node.range[1],
+                )
+                return [
+                  fixer.removeRange([
+                    firstSpecifier.range[1],
+                    closeBrace.range[1],
+                  ]),
+                  fixer.insertTextAfter(
+                    node,
+                    `\nimport { ${names.join(', ')} } ${fromText}`,
+                  ),
+                ]
+              }
+
               const kindToken = sourceCode.getFirstToken(node, { skip: 1 })
 
               return [

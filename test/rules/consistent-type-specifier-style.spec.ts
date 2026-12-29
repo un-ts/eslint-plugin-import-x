@@ -650,6 +650,27 @@ const FLOW_ONLY: RuleRunTests<typeof rule> = {
       options: ['prefer-inline'],
       errors: [{ messageId: 'inline', type: AST_NODE_TYPES.ImportDeclaration }],
     },
+    // an inline marker is a syntax error in `import type` and `import typeof`
+    {
+      code: "import type Foo, { Bar, Baz as Bam } from 'Foo';",
+      output:
+        "import type Foo from 'Foo';\nimport { type Bar, type Baz as Bam } from 'Foo';",
+      options: ['prefer-inline'],
+      errors: [{ messageId: 'inline', type: AST_NODE_TYPES.ImportDeclaration }],
+    },
+    {
+      code: "import typeof Foo, { Bar } from 'Foo';",
+      output:
+        "import typeof Foo from 'Foo';\nimport { typeof Bar } from 'Foo';",
+      options: ['prefer-inline'],
+      errors: [{ messageId: 'inline', type: AST_NODE_TYPES.ImportDeclaration }],
+    },
+    {
+      code: "import type Foo, { /* bar */ Bar } from 'Foo';",
+      output: null,
+      options: ['prefer-inline'],
+      errors: [{ messageId: 'inline', type: AST_NODE_TYPES.ImportDeclaration }],
+    },
   ],
 } as const
 
