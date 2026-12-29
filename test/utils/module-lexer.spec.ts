@@ -95,7 +95,7 @@ export default b
       expect.arrayContaining([
         { exported: 'b', specifier: './b.js' },
         { exported: 'renamedNs', specifier: './d.js' },
-        { exported: 'default', specifier: './b.js' },
+        { exported: 'default', specifier: './b.js', isExpression: true },
       ]),
     )
     // v3 resolves non-namespace imports to reexports (importName: 'default')
@@ -250,6 +250,16 @@ export default b
       'f.js',
     ) as LexedEsModule
     expect(parenthesized.namespaceExports).toEqual([
+      { exported: 'default', specifier: './api.js', isExpression: true },
+    ])
+  })
+
+  it('tells `export { ns as default }` from `export default ns`', () => {
+    const result = lexModule(
+      `import * as api from './api.js'\nexport { api as default }`,
+      'f.js',
+    ) as LexedEsModule
+    expect(result.namespaceExports).toEqual([
       { exported: 'default', specifier: './api.js' },
     ])
   })

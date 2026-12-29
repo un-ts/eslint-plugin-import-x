@@ -531,8 +531,15 @@ export class ModuleInfo {
     for (const name of lexed.ownExports) {
       ownExports.set(name, {})
     }
-    for (const { exported, specifier } of lexed.namespaceExports) {
-      ownExports.set(exported, { namespaceTargetPath: resolvePath(specifier) })
+    for (const {
+      exported,
+      specifier,
+      isExpression,
+    } of lexed.namespaceExports) {
+      ownExports.set(exported, {
+        namespaceTargetPath: resolvePath(specifier),
+        ...(isExpression && { isExpression }),
+      })
     }
 
     const reexports: AstModuleFacts['reexports'] = new Map()

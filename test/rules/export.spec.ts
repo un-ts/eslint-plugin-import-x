@@ -672,6 +672,11 @@ describe('TypeScript', () => {
       ['foo', 'imported'],
       // one namespace, through `export * as` and an import
       ['namespaces', 'namespace-imported'],
+      // `export { ns as default }` in plain JavaScript
+      [
+        '../export-default-namespace/specifier-left.js',
+        '../export-default-namespace/right.js',
+      ],
     ].map(([first, second]) =>
       tValid({
         code: `
@@ -724,6 +729,18 @@ describe('TypeScript', () => {
         code: `
           export * from "./export-type-star/foo";
           export * from "./export-type-star/default-value-barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // `export default ns` is a new binding too, also in plain JavaScript
+      tInvalid({
+        code: `
+          export * from "./export-default-namespace/left.js";
+          export * from "./export-default-namespace/right.js";
         `,
         errors: [
           { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },

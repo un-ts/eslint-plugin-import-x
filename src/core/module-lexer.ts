@@ -46,6 +46,8 @@ export interface LexedReexport {
 export interface LexedNamespaceExport {
   exported: string
   specifier: string
+  /** See `ExportMeta#isExpression`. */
+  isExpression?: true
 }
 
 /** The name a module's default export is declared under, in that module. */
@@ -830,7 +832,12 @@ export function lexModule(
     if (namespaceTarget === undefined) {
       ownExports.push(exp.name)
     } else {
-      namespaceExports.push({ exported: exp.name, specifier: namespaceTarget })
+      namespaceExports.push({
+        exported: exp.name,
+        specifier: namespaceTarget,
+        // `export default ns`, unlike `export { ns as default }`
+        ...(exp.localName == null && { isExpression: true }),
+      })
     }
   }
 
