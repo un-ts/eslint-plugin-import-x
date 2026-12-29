@@ -96,6 +96,8 @@ import a from 'a'
 import 'format2.css' // OK
 ```
 
+A `require()` whose result is called with anything but literals, such as `const client = require('redis').createClient(config.redis)`, is not moved either, because its arguments can come from the import above it.
+
 ## Options
 
 This rule supports the following options (none of which are required):
