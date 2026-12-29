@@ -150,7 +150,7 @@ function splitSideEffectImports(
         !loadedByNamespace.has(node),
     )
     const rest = nodes.filter(node => !sideEffects.includes(node))
-    if (rest.every(isTypeOnlyImport)) {
+    if (rest.every(isTypeOnlyImportOrExport)) {
       result.push([module, sideEffects], [module, rest])
     } else {
       result.push([module, nodes])
@@ -791,23 +791,18 @@ function getAttributesKey(node: ImportOrReexport) {
     .join(',')
 }
 
+function isTypeofImport(node: ImportOrReexport) {
+  return (
+    'importKind' in node &&
+    // @ts-expect-error - flow type
+    node.importKind === 'typeof'
+  )
+}
+
 // TypeScript only allows `resolution-mode` on `import type`.
 function hasResolutionMode(node: TSESTree.ImportDeclaration) {
   return (node.attributes ?? node.assertions)?.some(
     ({ key }) => key.type !== 'Identifier' && key.value === 'resolution-mode',
-  )
-}
-
-// `import type {a}` or `import {type a, type b}`
-function isTypeOnlyImport(node: TSESTree.ImportDeclaration) {
-  return (
-    node.importKind === 'type' ||
-    (node.specifiers.length > 0 &&
-      node.specifiers.every(
-        specifier =>
-          specifier.type === 'ImportSpecifier' &&
-          specifier.importKind === 'type',
-      ))
   )
 }
 
@@ -1124,13 +1119,14 @@ export default createRule<[Options?], MessageId>({
 
     function getModuleMap(n: ImportOrReexport) {
       const parent = n.parent!
-      const attributesKey = getAttributesKey(n)
+      // Flow's `import typeof` can't be merged with value or `import type` imports
+      const key = `${isTypeofImport(n) ? 'typeof ' : ''}${getAttributesKey(n)}`
       let parentMaps = moduleMaps.get(parent)
       if (!parentMaps) {
         parentMaps = new Map()
         moduleMaps.set(parent, parentMaps)
       }
-      let map = parentMaps.get(attributesKey)
+      let map = parentMaps.get(key)
       if (!map) {
         map = {
           imported: new Map(),
@@ -1141,7 +1137,7 @@ export default createRule<[Options?], MessageId>({
           reexported: new Map(),
           typeReexported: new Map(),
         }
-        parentMaps.set(attributesKey, map)
+        parentMaps.set(key, map)
       }
       return map
     }

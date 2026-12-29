@@ -1257,6 +1257,23 @@ describe('TypeScript', () => {
       languageOptions: { parser: require(parsers.BABEL) },
       options: [{ 'prefer-inline': true }],
     }),
+    // Flow's `import typeof` only imports types
+    ...[
+      "import typeof { A } from './foo'; import { b } from './foo'",
+      "import { b } from './foo'; import typeof { A } from './foo'",
+      "import typeof A from './foo'; import B from './foo'",
+      "import typeof { A } from './foo'; import type { B } from './foo'",
+      "import typeof { A } from './foo'; import './foo'",
+      "import { typeof A } from './foo'; import './foo'",
+    ].flatMap(code =>
+      [false, true].map(preferInline =>
+        tValid({
+          code,
+          languageOptions: { parser: require(parsers.BABEL) },
+          options: [{ 'prefer-inline': preferInline }],
+        }),
+      ),
+    ),
     // the namespace import loads another entry point of the same file
     tValid({
       code: "import * as NS from 'svelte'; import type { A } from 'svelte/easing'; import 'svelte/easing'",
@@ -1283,6 +1300,12 @@ describe('TypeScript', () => {
   ]
 
   const invalid: RuleRunTests<typeof rule>['invalid'] = [
+    tInvalid({
+      code: "import typeof { A } from './foo'; import typeof { B } from './foo'",
+      output: "import typeof { A, B } from './foo'; ",
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [createDuplicatedError('./foo'), createDuplicatedError('./foo')],
+    }),
     tInvalid({
       code: "import type * as x from './foo'; import type * as y from './foo'",
       ...parserConfig,
