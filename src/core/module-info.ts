@@ -147,6 +147,11 @@ export interface ExportMeta {
    * './x'; export { a }`): where that binding comes from.
    */
   alias?: ModuleReexportRecord
+  /**
+   * `export default a`: a new binding with the value of `a`, unlike `export { a
+   * as default }`.
+   */
+  isExpression?: true
 }
 
 /**
@@ -531,8 +536,15 @@ export class ModuleInfo {
     for (const name of lexed.ownExports) {
       ownExports.set(name, {})
     }
-    for (const { exported, specifier } of lexed.namespaceExports) {
-      ownExports.set(exported, { namespaceTargetPath: resolvePath(specifier) })
+    for (const {
+      exported,
+      specifier,
+      isExpression,
+    } of lexed.namespaceExports) {
+      ownExports.set(exported, {
+        namespaceTargetPath: resolvePath(specifier),
+        ...(isExpression && { isExpression }),
+      })
     }
 
     const reexports: AstModuleFacts['reexports'] = new Map()
@@ -630,6 +642,7 @@ export class ModuleInfo {
             targetPath == null ? null : info.resolvePath(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
+        ...(own.isExpression && { isExpression: true }),
         ...(own.typeOnly && { typeOnly: true }),
         ...(alias && {
           // resolved only when followed: just kind lookups do

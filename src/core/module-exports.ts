@@ -16,6 +16,7 @@ import {
   deepResolveExport,
   mayReachUnresolvedStar,
   resolveExportKind,
+  resolveExportOrigin,
 } from './resolve-exports.js'
 
 export type { DefaultExportSourceName } from './ast-module.js'
@@ -160,6 +161,21 @@ export function getExportKind(
     moduleInfo,
     `exportKind\0${name}\0${typeOnly ? 't' : 'v'}`,
     () => resolveExportKind(moduleInfo, name, typeOnly),
+  )
+}
+
+/**
+ * Identifies the declaration an exported name leads to, through re-exports and
+ * imports that are exported again: names with the same origin are one binding.
+ *
+ * @returns `undefined` when no declaration can be found.
+ */
+export function getExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+): string | undefined {
+  return memoize(moduleInfo, `exportOrigin\0${name}`, () =>
+    resolveExportOrigin(moduleInfo, name),
   )
 }
 
