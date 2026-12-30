@@ -427,6 +427,23 @@ ruleTester.run('no-namespace', rule, {
         parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
       },
     }),
+    // only a namespace import can be deferred, so there is no fix
+    tInvalid({
+      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
+      errors: [NO_NAMESPACE_ERROR],
+    }),
+    tInvalid({
+      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
+      errors: [NO_NAMESPACE_ERROR],
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: {
+          babelOptions: {
+            parserOpts: { plugins: ['deferredImportEvaluation'] },
+          },
+        },
+      },
+    }),
     tInvalid({
       code: "import * as Ns from './named-exports'; console.log(Ns.a); const el = ({ Ns }) => <Ns.a />",
       output:

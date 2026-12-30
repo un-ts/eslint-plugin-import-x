@@ -92,6 +92,8 @@ export default createRule<[Options?], MessageId>({
           }
         }
         const canFix =
+          // `import defer` only allows a namespace import
+          node.parent.phase !== 'defer' &&
           identifiers.length > 0 &&
           // The classic JSX factory (`React.createElement`) relies on this
           // binding; removing it would break JSX without a global `React`.
