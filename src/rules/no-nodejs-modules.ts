@@ -1,4 +1,9 @@
-import { importType, createRule, moduleVisitor } from '../utils/index.js'
+import {
+  importType,
+  createRule,
+  isNodeTypeOnlyImportOrExport,
+  moduleVisitor,
+} from '../utils/index.js'
 
 export interface Options {
   allow?: string[]
@@ -42,13 +47,7 @@ export default createRule<[Options?], MessageId>({
       (source, node) => {
         // `import type` and `export type` are erased and never load the module.
         // Inline `type` specifiers are not: they can leave `import {} from 'x'`
-        if (
-          ('importKind' in node &&
-            (node.importKind === 'type' ||
-              // @ts-expect-error - flow type
-              node.importKind === 'typeof')) ||
-          ('exportKind' in node && node.exportKind === 'type')
-        ) {
+        if (isNodeTypeOnlyImportOrExport(node)) {
           return
         }
         const moduleName = source.value
