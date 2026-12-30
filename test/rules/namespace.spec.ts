@@ -886,6 +886,12 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./typescript-export-assign-namespace-list"; new ns.Hooks(); new ns.Replaced()',
         settings,
       }),
+      // names of one block hide those of the file, and `Merged` is a type and a
+      // namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-scopes"; new ns.Private(); console.log(ns.shadowed.inner, ns.Merged.inner)',
+        settings,
+      }),
       // used as types only
       tValid({
         code: 'import * as ns from "./export-type-star/types"; let x: ns.MyType',
@@ -977,6 +983,12 @@ describe('TypeScript type-only exports', () => {
           createNotFoundInNamespaceError('PluginHooks', 'ns'),
           createNotFoundInNamespaceError('Earlier', 'ns'),
         ],
+      }),
+      // the other block does not see the private class `Shape`
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-scopes"; new ns.Outer()',
+        settings,
+        errors: [createNotFoundInNamespaceError('Outer', 'ns')],
       }),
       tInvalid({
         code: 'import { b } from "./deep/a"; interface X extends b.T {}',
