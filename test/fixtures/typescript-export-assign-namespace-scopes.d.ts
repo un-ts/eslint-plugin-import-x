@@ -14,7 +14,12 @@ declare namespace scopes {
   export namespace Merged {
     const inner: number
   }
-  export { Shape as Private, shadowed, Old }
+  interface Bare {}
+  /** @deprecated Use the third one */
+  export namespace Mixed {
+    const inner: number
+  }
+  export { Shape as Private, shadowed, Old, Bare as Mixed }
 }
 declare namespace scopes {
   export { Shape as Outer, Shape as Merged }

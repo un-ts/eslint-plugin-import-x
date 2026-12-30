@@ -650,15 +650,17 @@ function inferNamespaceSpecifiers(
         continue
       }
       const local = getValue(s.local)
+      const own: AstOwnExport = privates.get(local) ??
+        members.get(local) ?? {
+          namespaceTargetPath: namespaceTargetOf(walk, local),
+          ...walk.bindings().get(local),
+        }
+      // a declaration that shares the name
+      const sameName = walk.facts.ownExports.get(exported)
       const typeOnly = list.exportKind === 'type' || s.exportKind === 'type'
       addOwnExport(walk, exported, {
-        // of a declaration that shares the name
-        getDoc: walk.facts.ownExports.get(exported)?.getDoc,
-        ...(privates.get(local) ??
-          members.get(local) ?? {
-            namespaceTargetPath: namespaceTargetOf(walk, local),
-            ...walk.bindings().get(local),
-          }),
+        ...own,
+        getDoc: () => own.getDoc?.() ?? sameName?.getDoc?.(),
         ...(typeOnly && { typeOnly: true }),
         inferred: true,
       })
