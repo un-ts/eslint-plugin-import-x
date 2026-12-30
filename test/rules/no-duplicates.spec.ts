@@ -2529,3 +2529,80 @@ it('does not read a declaration file whose imports the whitelist splits', () => 
     readFileSync.mockRestore()
   }
 })
+
+describe('with `prefer-inline`, the installed TypeScript', () => {
+  const valueImports = "import { a } from 'foo'; import { b } from 'foo'"
+  const typeImports = "import { a } from 'foo'; import type { B } from 'foo'"
+
+  async function fix(code: string, version?: string, parser = parsers.TS) {
+    jest.resetModules()
+    jest.doMock('typescript/package.json', () => {
+      if (!version) {
+        throw new Error("Cannot find module 'typescript/package.json'")
+      }
+      return { version }
+    })
+    try {
+      // The rule reads the version once, so load it anew
+      const { default: freshRule } =
+        await import('eslint-plugin-import-x/rules/no-duplicates')
+      const linter = new TSESLint.Linter({ configType: 'flat' })
+      return linter.verifyAndFix(
+        code,
+        [
+          {
+            files: ['**/*.ts'],
+            languageOptions: { parser: require(parser) },
+            plugins: { 'import-x': { rules: { 'no-duplicates': freshRule } } },
+            rules: {
+              'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
+            },
+          },
+        ],
+        { filename: 'foo.ts' },
+      ).output
+    } finally {
+      jest.dontMock('typescript/package.json')
+      jest.resetModules()
+    }
+  }
+
+  it.each([undefined, '4.4.4'])(
+    'does not matter for value imports (%s)',
+    async version => {
+      await expect(fix(valueImports, version)).resolves.toBe(
+        "import { a, b } from 'foo'; ",
+      )
+    },
+  )
+
+  it.each(['4.5.0-beta', '6.0.1-rc', '7.0.0-dev.20260101', '4.5.0'])(
+    'can be %s for type imports',
+    async version => {
+      await expect(fix(typeImports, version)).resolves.toBe(
+        "import { a, type B } from 'foo'; ",
+      )
+    },
+  )
+
+  it.each([undefined, '4.4.4'])(
+    'has to know inline types for type imports (%s)',
+    async version => {
+      const message = /does not support inline type imports/
+      await expect(fix(typeImports, version)).rejects.toThrow(message)
+      await expect(
+        fix("import type { B } from 'foo'; import { a } from 'foo'", version),
+      ).rejects.toThrow(message)
+    },
+  )
+
+  it('has to be installed for Flow `typeof` imports', async () => {
+    await expect(
+      fix(
+        "import { a } from 'foo'; import typeof { O } from 'foo'",
+        undefined,
+        parsers.BABEL,
+      ),
+    ).rejects.toThrow(/does not support inline type imports/)
+  })
+})
