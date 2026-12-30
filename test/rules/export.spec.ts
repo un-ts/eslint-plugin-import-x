@@ -680,6 +680,11 @@ describe('TypeScript', () => {
       // one variable and one function, each exported under two names
       ['../export-same-variable/a.ts', '../export-same-variable/b.ts'],
       ['../export-same-variable/js/a.js', '../export-same-variable/js/b.js'],
+      // one export that is a variable and a type
+      [
+        '../export-same-variable/swapped-t.ts',
+        '../export-same-variable/swapped-t-star.ts',
+      ],
     ].map(([first, second]) =>
       tValid({
         code: `
@@ -779,6 +784,18 @@ describe('TypeScript', () => {
         code: `
           export * from "./export-same-variable/merged-t.ts";
           export * from "./export-same-variable/merged-u.ts";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // the variable `x`, exported as `T` next to a type, and the variable `T`
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/swapped-t.ts";
+          export * from "./export-same-variable/swapped-u.ts";
         `,
         errors: [
           { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },

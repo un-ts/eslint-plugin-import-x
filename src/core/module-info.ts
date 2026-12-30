@@ -144,7 +144,9 @@ export interface ExportMeta {
   alias?: ModuleReexportRecord
   /**
    * The name of the exported binding inside the module, when that is another
-   * one: `a` for `export { a as b }` and `export default function a() {}`.
+   * one: `a` for `export { a as b }` and `export default function a() {}`. An
+   * export that merges two bindings, such as a variable and a type, has both
+   * names, joined by a comma.
    */
   localName?: string
   /**

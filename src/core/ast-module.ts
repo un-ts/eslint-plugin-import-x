@@ -860,9 +860,8 @@ function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
   // occupies the other space — TypeScript rejects any overlap — so that pair
   // spans both kinds too. A namespace holding only types is the exception: it
   // may share its name with a value alias, which this counts as both.
-  // Neither the alias nor a type-only flag describes the merged export, and a
-  // local name only does when both have it.
-  const { alias, typeOnly: _typeOnly, localName, ...declared } = meta
+  // Neither the alias nor a type-only flag describes the merged export.
+  const { alias, typeOnly: _typeOnly, ...declared } = meta
   let kind: AstOwnExport['kind'] = 'both'
   if (!previous.alias && !alias) {
     const a = contribution(previous)
@@ -878,7 +877,10 @@ function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
   walk.facts.ownExports.set(name, {
     ...declared,
     kind,
-    ...(localName === previous.localName && { localName }),
+    // two different local names are joined, so neither of them is this export
+    localName: [
+      ...new Set([previous.localName ?? name, meta.localName ?? name]),
+    ].join(','),
   })
 }
 
