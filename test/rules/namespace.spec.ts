@@ -50,6 +50,20 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   }),
 
   tValid({ code: "import * as foo from './empty-folder';" }),
+  // CommonJS with a dynamic `import()`: what it exports is unknown
+  tValid({
+    code: 'import * as foo from "./dynamic-import-in-commonjs"; console.log(foo.something);',
+  }),
+  tValid({
+    code: 'import * as foo from "./dynamic-import-cjs-ext.cjs"; const { p } = foo;',
+  }),
+  tValid({
+    code: 'import { ns } from "./dynamic-import-cjs-reexports"; console.log(ns.p);',
+  }),
+  tValid({
+    code: 'export defport, * as names from "./dynamic-import-in-commonjs"',
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
   tValid({
     code: 'import * as names from "./named-exports"; console.log((names.b).c); ',
   }),
@@ -443,6 +457,17 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 ]
 
 let invalid: RuleRunTests<typeof rule>['invalid'] = [
+  // an ES module with only a dynamic `import()` exports nothing
+  tInvalid({
+    code: 'import * as foo from "./dynamic-import-esm-ext.mjs"; console.log(foo.p);',
+    errors: [
+      {
+        messageId: 'noNamesFound',
+        data: { module: './dynamic-import-esm-ext.mjs' },
+      },
+      createNotFoundInNamespaceError('p', 'foo'),
+    ],
+  }),
   tInvalid({
     code: `
       import * as names from './named-exports'
@@ -905,6 +930,16 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.missing)',
         settings,
       }),
+      // the type of the variable has more members than the namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-variable-merged"; ns.method(); const { method } = ns',
+        settings,
+      }),
+      // so do the static members of the class
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-class-merged"; ns.method(); const { inherited } = ns',
+        settings,
+      }),
       // used as types only
       tValid({
         code: 'import * as ns from "./export-type-star/types"; let x: ns.MyType',
@@ -967,6 +1002,16 @@ describe('TypeScript type-only exports', () => {
           },
         },
         errors: [createNotFoundInNamespaceError('Missing', 'ns')],
+      }),
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-variable-merged"; console.log(ns.Assigned)',
+        settings,
+        errors: [createNotFoundInNamespaceError('Assigned', 'ns')],
+      }),
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-class-merged"; console.log(ns.Options)',
+        settings,
+        errors: [createNotFoundInNamespaceError('Options', 'ns')],
       }),
       tInvalid({
         code: 'import { b } from "./deep/a"; interface X extends b.T {}',

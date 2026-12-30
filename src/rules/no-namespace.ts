@@ -52,6 +52,8 @@ export default createRule<[Options?], MessageId>({
     return {
       ImportNamespaceSpecifier(node) {
         if (
+          // `import defer` only allows a namespace import
+          node.parent.phase === 'defer' ||
           ignoreGlobs?.find(glob =>
             minimatch(node.parent.source.value, glob, {
               matchBase: true,

@@ -48,6 +48,8 @@ ruleTester.run('export', rule, {
     tValid({ code: 'export * from "./re-export-common-star"' }),
     tValid({ code: 'export * from "./re-export-missing-star"' }),
     tValid({ code: 'export * from "./does-not-exist"' }),
+    // CommonJS with a dynamic `import()`: what it exports is unknown
+    tValid({ code: 'export * from "./dynamic-import-in-commonjs"' }),
 
     // #328: "export * from" does not export a default
     tValid({ code: 'export default foo; export * from "./bar"' }),
@@ -284,6 +286,16 @@ ruleTester.run('export', rule, {
     tInvalid({
       code: 'export * from "./default-export"',
       errors: [{ messageId: 'noNamed', data: { module: './default-export' } }],
+    }),
+    // an ES module with only a dynamic `import()` exports nothing
+    tInvalid({
+      code: 'export * from "./dynamic-import-esm-ext.mjs"',
+      errors: [
+        {
+          messageId: 'noNamed',
+          data: { module: './dynamic-import-esm-ext.mjs' },
+        },
+      ],
     }),
 
     tInvalid({

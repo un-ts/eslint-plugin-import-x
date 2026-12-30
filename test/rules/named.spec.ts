@@ -259,6 +259,11 @@ ruleTester.run('named', rule, {
       code: 'import { p } from "./dynamic-import-cjs-exports"',
     }),
 
+    // through `export { p } from` and `export * from`
+    tValid({
+      code: 'import { p, other } from "./dynamic-import-cjs-reexports"',
+    }),
+
     tValid({
       code: 'import { "foo" as foo } from "./bar"',
       languageOptions: {
@@ -646,6 +651,16 @@ describe('TypeScript', () => {
     ...valid,
     tValid({
       code: `import { topLevel, bar, qux } from "./typescript-export-assign-qualified-namespace"`,
+      settings,
+    }),
+    // the type of the variable has more members than the namespace
+    tValid({
+      code: `import { method, type Assigned } from "./typescript-export-assign-variable-merged"`,
+      settings,
+    }),
+    // so do the static members of the class
+    tValid({
+      code: `import { method, inherited, type Options } from "./typescript-export-assign-class-merged"`,
       settings,
     }),
   ]

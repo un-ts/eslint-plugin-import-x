@@ -26,6 +26,7 @@ import type { AstModuleFacts, DefaultExportSourceName } from './ast-module.js'
 import { analyzeAstModule } from './ast-module.js'
 import type { DocCommentBlock } from './module-doc.js'
 import { hasDeprecationMarker } from './module-doc.js'
+import { mayBeCommonJS } from './module-format.js'
 import type { LexedEsModule } from './module-lexer.js'
 import { LEXABLE_EXTENSIONS_PATTERN, lexModule } from './module-lexer.js'
 import {
@@ -619,6 +620,12 @@ export class ModuleInfo {
     // that block added is not mistaken for one the source declares
     info.hasSourceDefaultExport = facts.ownExports.has('default')
 
+    // `null` for CommonJS, also when it was analyzed for a dynamic `import()`
+    const resolveExports = (path: string) => {
+      const target = info.resolvePath(path)
+      return target?.hasUnknownExports ? null : target
+    }
+
     const link = (
       local: string,
       targetPath: () => string | null | undefined,
@@ -627,7 +634,7 @@ export class ModuleInfo {
       local,
       resolveTarget: () => {
         const path = targetPath()
-        return path == null ? null : info.resolvePath(path)
+        return path == null ? null : resolveExports(path)
       },
       ...(typeOnly && { typeOnly }),
     })
@@ -639,7 +646,7 @@ export class ModuleInfo {
         ...(own.inferred && { inferred: true }),
         ...(targetPath !== undefined && {
           getNamespace: () =>
-            targetPath == null ? null : info.resolvePath(targetPath),
+            targetPath == null ? null : resolveExports(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
         ...(own.isExpression && { isExpression: true }),
@@ -677,9 +684,14 @@ export class ModuleInfo {
     for (const { targetPath, typeOnly } of facts.starExports) {
       info.starExports.push({
         resolveTarget: () =>
-          targetPath == null ? null : info.resolvePath(targetPath),
+          targetPath == null ? null : resolveExports(targetPath),
         ...(typeOnly && { typeOnly }),
       })
+    }
+
+    if (facts.hasUnknownMembers) {
+      // like an `export *` that cannot be analyzed: it may provide any name
+      info.starExports.push({ resolveTarget: () => null })
     }
 
     for (const [p, declarations] of facts.imports) {
@@ -763,6 +775,18 @@ export class ModuleInfo {
      */
     readonly parseError: ParseError | undefined,
   ) {}
+
+  /**
+   * Whether the module is only analyzed for its dynamic `import()` calls and
+   * may be CommonJS, so that nothing is known about what it exports.
+   */
+  get hasUnknownExports(): boolean {
+    return (
+      this.parseError === undefined &&
+      this.format === 'ambiguous' &&
+      mayBeCommonJS(this, this.context.settings)
+    )
+  }
 
   /** Whether the module exports anything at all (`export *` included). */
   get hasExports(): boolean {
