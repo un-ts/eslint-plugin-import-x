@@ -865,6 +865,16 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.missing)',
         settings,
       }),
+      // the type of the variable has more members than the namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-variable-merged"; ns.method(); const { method } = ns',
+        settings,
+      }),
+      // so do the static members of the class
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-class-merged"; ns.method(); const { inherited } = ns',
+        settings,
+      }),
       // used as types only
       tValid({
         code: 'import * as ns from "./export-type-star/types"; let x: ns.MyType',
@@ -927,6 +937,16 @@ describe('TypeScript type-only exports', () => {
           },
         },
         errors: [createNotFoundInNamespaceError('Missing', 'ns')],
+      }),
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-variable-merged"; console.log(ns.Assigned)',
+        settings,
+        errors: [createNotFoundInNamespaceError('Assigned', 'ns')],
+      }),
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-class-merged"; console.log(ns.Options)',
+        settings,
+        errors: [createNotFoundInNamespaceError('Options', 'ns')],
       }),
       tInvalid({
         code: 'import { b } from "./deep/a"; interface X extends b.T {}',

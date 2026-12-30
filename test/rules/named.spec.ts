@@ -647,6 +647,16 @@ describe('TypeScript', () => {
       code: `import { topLevel, bar, qux } from "./typescript-export-assign-qualified-namespace"`,
       settings,
     }),
+    // the type of the variable has more members than the namespace
+    tValid({
+      code: `import { method, type Assigned } from "./typescript-export-assign-variable-merged"`,
+      settings,
+    }),
+    // so do the static members of the class
+    tValid({
+      code: `import { method, inherited, type Options } from "./typescript-export-assign-class-merged"`,
+      settings,
+    }),
   ]
   invalid = [
     ...invalid,
