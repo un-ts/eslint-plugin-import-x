@@ -190,6 +190,9 @@ export interface PackageJson {
   private?: boolean
   type?: string
   main?: string
+  module?: string
+  types?: string
+  typings?: string
   bin?: string | Record<string, string>
   browser?: string | Record<string, string | false>
   /**
