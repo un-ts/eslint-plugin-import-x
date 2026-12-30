@@ -696,11 +696,15 @@ describe('TypeScript', () => {
       ],
     }),
     tInvalid({
-      code: `import { getFoo } from "./typescript-export-assign-namespace-list"`,
+      code: `import { getFoo, Nested } from "./typescript-export-assign-namespace-list"`,
       settings,
       errors: [
         createNotFoundError(
           'getFoo',
+          './typescript-export-assign-namespace-list',
+        ),
+        createNotFoundError(
+          'Nested',
           './typescript-export-assign-namespace-list',
         ),
       ],

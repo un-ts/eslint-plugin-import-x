@@ -532,6 +532,13 @@ function handleTsExportAssignment(
       })
     }
   }
+
+  const members = new Map(walk.facts.ownExports)
+  for (const decl of exportedDecls) {
+    if (decl.type === 'TSModuleDeclaration') {
+      inferNamespaceSpecifiers(walk, decl, members)
+    }
+  }
 }
 
 /**
@@ -579,7 +586,7 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
         : moduleBlockNode
 
     if (!namespaceDecl) {
-      // `export { … }`, see below
+      // `export { … }`, see `inferNamespaceSpecifiers`
     } else if (namespaceDecl.type === 'VariableDeclaration') {
       for (const d of namespaceDecl.declarations) {
         recursivePatternCapture(d.id, id => {
@@ -597,24 +604,42 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
       })
     }
   }
+}
 
-  // `export { Compiler, type Configuration }`, as in the types of webpack: such
-  // a name is a member of the namespace, exported above, or a binding of the file
+/**
+ * `export { Compiler, type Configuration }` in an `export =`-referenced
+ * namespace, as in the types of webpack. A listed name is a member of any of
+ * the merged blocks or a binding of the file, never another listed name, so
+ * `members` are the exports as they were before the lists.
+ */
+function inferNamespaceSpecifiers(
+  walk: Walk,
+  decl: TSESTree.TSModuleDeclaration,
+  members: AstModuleFacts['ownExports'],
+) {
+  // the names of `namespace foo.bar { … }` belong to `bar`
+  if (
+    decl.id.type === 'TSQualifiedName' ||
+    decl.body?.type !== 'TSModuleBlock'
+  ) {
+    return
+  }
   for (const moduleBlockNode of decl.body.body) {
     if (moduleBlockNode.type !== 'ExportNamedDeclaration') {
       continue
     }
     for (const s of moduleBlockNode.specifiers) {
       const exported = getValue(s.exported)
-      if (walk.facts.ownExports.has(exported)) {
+      if (exported === 'default' && walk.facts.ownExports.has(exported)) {
         continue
       }
       const local = getValue(s.local)
       const typeOnly =
         moduleBlockNode.exportKind === 'type' || s.exportKind === 'type'
-      addOwnExport(walk, exported, {
+      // replaces a member of that name which is not exported itself
+      walk.facts.ownExports.set(exported, {
         namespaceTargetPath: namespaceTargetOf(walk, local),
-        ...(walk.facts.ownExports.get(local) ?? walk.bindings().get(local)),
+        ...(members.get(local) ?? walk.bindings().get(local)),
         ...(typeOnly && { typeOnly: true }),
         inferred: true,
       })

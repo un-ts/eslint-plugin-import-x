@@ -880,6 +880,12 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./typescript-export-assign-namespace-list"; ns.imported(); const { Plugin } = ns',
         settings,
       }),
+      // `export { Plugin as Hooks, Plugin as Replaced }`, values next to
+      // interfaces of these names
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; new ns.Hooks(); new ns.Replaced()',
+        settings,
+      }),
       // used as types only
       tValid({
         code: 'import * as ns from "./export-type-star/types"; let x: ns.MyType',
@@ -960,6 +966,16 @@ describe('TypeScript type-only exports', () => {
         errors: [
           createNotFoundInNamespaceError('Options', 'ns'),
           createNotFoundInNamespaceError('Renamed', 'ns'),
+        ],
+      }),
+      // `Hooks` is the interface of the file, not `Plugin as Hooks`, and `Later`
+      // is an interface of the next block
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; console.log(ns.PluginHooks, ns.Earlier)',
+        settings,
+        errors: [
+          createNotFoundInNamespaceError('PluginHooks', 'ns'),
+          createNotFoundInNamespaceError('Earlier', 'ns'),
         ],
       }),
       tInvalid({
