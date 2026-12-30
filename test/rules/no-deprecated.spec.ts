@@ -475,9 +475,10 @@ describe('TypeScript', () => {
       }),
       // exported by a list in the namespace
       tInvalid({
-        code: "import { Old } from './typescript-export-assign-namespace-scopes'",
+        code: "import { Old, Merged } from './typescript-export-assign-namespace-scopes'",
         errors: [
           createDeprecatedDescError('Use something else', 'ImportSpecifier'),
+          createDeprecatedDescError('Use the other one', 'ImportSpecifier'),
         ],
         ...parserConfig,
       }),

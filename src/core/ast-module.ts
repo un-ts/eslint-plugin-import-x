@@ -652,6 +652,8 @@ function inferNamespaceSpecifiers(
       const local = getValue(s.local)
       const typeOnly = list.exportKind === 'type' || s.exportKind === 'type'
       addOwnExport(walk, exported, {
+        // of a declaration that shares the name
+        getDoc: walk.facts.ownExports.get(exported)?.getDoc,
         ...(privates.get(local) ??
           members.get(local) ?? {
             namespaceTargetPath: namespaceTargetOf(walk, local),

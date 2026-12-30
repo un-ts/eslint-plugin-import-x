@@ -10,6 +10,7 @@ declare namespace scopes {
   }
   /** @deprecated Use something else */
   class Old {}
+  /** @deprecated Use the other one */
   export namespace Merged {
     const inner: number
   }
