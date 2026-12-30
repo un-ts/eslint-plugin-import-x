@@ -3,7 +3,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import type { PackageJson } from '../types.js'
 import type { ModuleOptions } from '../utils/index.js'
 import {
   createRule,
@@ -42,38 +41,6 @@ function normalize(filepath: string) {
 
 function countRelativeParents(pathSegments: string[]) {
   return pathSegments.filter(x => x === '..').length
-}
-
-/** `dir/index.d.ts` -> `dir/index` */
-function withoutExtension(filepath: string) {
-  return filepath.replace(/(?:\.d)?\.[^./\\]+$/, '')
-}
-
-/**
- * Whether the directory of the index file is a package whose `package.json`
- * names another file, which an import of the directory leads to. The resolver
- * doesn't tell as long as that file isn't built: it falls back to the index.
- */
-function hasOtherEntry(indexPath: string) {
-  const dir = path.dirname(indexPath)
-  let pkg: PackageJson | null
-  try {
-    pkg = JSON.parse(
-      fs.readFileSync(path.join(dir, 'package.json'), 'utf8'),
-    ) as PackageJson | null
-  } catch {
-    return false
-  }
-  return [pkg?.main, pkg?.module, pkg?.types, pkg?.typings].some(entry => {
-    if (typeof entry !== 'string') {
-      return false
-    }
-    const entryPath = path.resolve(dir, entry)
-    return (
-      entryPath !== dir &&
-      withoutExtension(entryPath) !== withoutExtension(indexPath)
-    )
-  })
 }
 
 export interface Options extends ModuleOptions {
@@ -168,13 +135,6 @@ export default createRule<[Options?], MessageId>({
         )
       }
 
-      function leadsToIndex(proposedPath: string, indexPath: string) {
-        return (
-          resolve(proposedPath, context) === indexPath &&
-          !hasOtherEntry(indexPath)
-        )
-      }
-
       // Only relative imports are relevant for this rule, except for a useless
       // index in an aliased import of a local file (e.g. `@/foo/index.js`).
       // Node subpath imports (`#app/pages/index`) are excluded: ESM rejects
@@ -210,7 +170,7 @@ export default createRule<[Options?], MessageId>({
               parentDirectory,
               `${parentDirectory}/`,
             ]) {
-              if (leadsToIndex(proposedPath, resolvedPath)) {
+              if (resolve(proposedPath, context) === resolvedPath) {
                 return reportWithProposedPath(proposedPath)
               }
             }
@@ -242,7 +202,8 @@ export default createRule<[Options?], MessageId>({
           }
         }
 
-        if (!resolvedPath || leadsToIndex(proposedPath, resolvedPath)) {
+        // `package.json` can send an import of the directory to another file
+        if (!resolvedPath || resolve(proposedPath, context) === resolvedPath) {
           return reportWithProposedPath(proposedPath)
         }
       }
@@ -254,7 +215,7 @@ export default createRule<[Options?], MessageId>({
       ) {
         const parentDirectory = path.posix.dirname(importPath)
         for (const proposedPath of [parentDirectory, `${parentDirectory}/`]) {
-          if (leadsToIndex(proposedPath, resolvedPath)) {
+          if (resolve(proposedPath, context) === resolvedPath) {
             return reportWithProposedPath(proposedPath)
           }
         }

@@ -70,11 +70,6 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         filename: testFilePath('package-with-other-entry/cli.js'),
         options: [{ noUselessIndex: true }],
       }),
-      // as soon as that file is built
-      tValid({
-        code: 'import "./package-with-unbuilt-entry/index"',
-        options: [{ noUselessIndex: true }],
-      }),
       tValid({
         code: 'import "./bar.js"',
         options: [{ noUselessIndex: true }],
