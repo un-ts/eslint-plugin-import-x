@@ -1,5 +1,10 @@
+import path from 'node:path'
+
+import { getTsconfigWithContext } from 'eslint-import-context'
+
 import type { PluginSettings } from '../types.js'
-import { mayBeCommonJSFile } from '../utils/may-be-commonjs.js'
+import { ModuleCache } from '../utils/module-cache.js'
+import { readPkgUp } from '../utils/read-pkg-up.js'
 
 import type { DefaultExportSourceName } from './ast-module.js'
 import type {
@@ -40,12 +45,66 @@ export function getModuleFormat(
   return moduleInfo.format
 }
 
-/** Whether the module's file may be CommonJS; see {@link mayBeCommonJSFile}. */
+const esmPackageCache = new ModuleCache()
+
+function isInEsmPackage(filepath: string, settings: PluginSettings) {
+  const cacheSettings = ModuleCache.getSettings(settings)
+  const key = `type-module:${path.dirname(filepath)}`
+  let result = esmPackageCache.get<boolean>(key, cacheSettings)
+  if (result === undefined) {
+    result = readPkgUp({ cwd: filepath }).pkg?.type === 'module'
+    esmPackageCache.set(key, result)
+  }
+  return result
+}
+
+/**
+ * Whether the module's file may be CommonJS at runtime: `.cjs` and `.cts`
+ * always, `.mjs` and `.mts` never, anything else unless the nearest
+ * `package.json` has `"type": "module"`.
+ */
 export function mayBeCommonJS(
   moduleInfo: ModuleInfo,
   settings: PluginSettings,
 ): boolean {
-  return mayBeCommonJSFile(moduleInfo.path, settings)
+  const filepath = moduleInfo.path
+  if (/\.c[jt]s$/.test(filepath)) {
+    return true
+  }
+  return !/\.m[jt]s$/.test(filepath) && !isInEsmPackage(filepath, settings)
+}
+
+const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
+
+/**
+ * Whether TypeScript accepts a default import from the module although it only
+ * re-exports other files, such as `mysql2` with its `export * from
+ * './typings/mysql/index.js'`: with `esModuleInterop`, the declaration file of
+ * a CommonJS module has a default. A module with exports of its own gets one
+ * during analysis, see `ModuleInfo`.
+ *
+ * Not a part of the analysis: it depends on `package.json`, and a cached
+ * analysis is only checked against the module's own file.
+ */
+export function mayHaveSyntheticDefault(
+  moduleInfo: ModuleInfo,
+  settings: PluginSettings,
+): boolean {
+  const { context, path: filepath, reexports, starExports } = moduleInfo
+  if (
+    !DECLARATION_FILE_PATTERN.test(filepath) ||
+    (reexports.size === 0 && starExports.length === 0) ||
+    reexports.has('default') ||
+    reexports.has('__esModule')
+  ) {
+    return false
+  }
+  const options = getTsconfigWithContext(context)?.compilerOptions
+  return (
+    options?.esModuleInterop === true &&
+    options.allowSyntheticDefaultImports !== false &&
+    mayBeCommonJS(moduleInfo, settings)
+  )
 }
 
 /** Whether the module has a default export (including re-exported ones). */

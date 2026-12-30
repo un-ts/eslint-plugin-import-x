@@ -636,6 +636,56 @@ describe('TypeScript', () => {
           },
         ],
       }),
+      // `__esModule` says that there is no other default than an exported one
+      tInvalid({
+        code: `import foobar from "./typescript-export-from-es-module-marker"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-export-assign-default-namespace/',
+            ),
+          },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-export-from-es-module-marker',
+            },
+          },
+        ],
+      }),
+      // `allowSyntheticDefaultImports: false` overrides `esModuleInterop`
+      tInvalid({
+        code: `import foobar from "./typescript-export-star"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-no-synthetic-default-imports/',
+            ),
+          },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-export-star',
+            },
+          },
+        ],
+      }),
     ],
   })
 })

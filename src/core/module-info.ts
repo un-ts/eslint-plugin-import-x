@@ -18,7 +18,6 @@ import type { ChildContext, ParseError, RuleContext } from '../types.js'
 import type { ModuleSurface } from '../utils/barrel-file.js'
 import { childContext } from '../utils/child-context.js'
 import { hasValidExtension, ignore } from '../utils/ignore.js'
-import { mayBeCommonJSFile } from '../utils/may-be-commonjs.js'
 import { hasAlternateParser, stripUnicodeBOM } from '../utils/parse.js'
 import { relative, resolve } from '../utils/resolve.js'
 import { isMaybeUnambiguousModule } from '../utils/unambiguous.js'
@@ -32,8 +31,6 @@ import { LEXABLE_EXTENSIONS_PATTERN, lexModule } from './module-lexer.js'
 import { hasAnyExports, hasExport, lookupExport } from './resolve-exports.js'
 
 const log = debug('eslint-plugin-import-x:core:module-info')
-
-const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
 
 /**
  * Whether the lexers should be tried on the file: plain JavaScript, whether
@@ -657,16 +654,9 @@ export class ModuleInfo {
     }
 
     // tsconfig `esModuleInterop` synthesizes a default export when anything is
-    // exported and no default exists yet — applied here, once, for both routes.
-    // Re-exports only count in the declaration files of CommonJS modules, such
-    // as `mysql2` with its `export * from './typings/mysql/index.js'`: as in
-    // TypeScript, a source file or an ES module gets no default that way.
+    // exported and no default exists yet — applied here, once, for both routes
     if (
-      (info.ownExports.size > 0 ||
-        ((facts.reexports.size > 0 || facts.starExports.length > 0) &&
-          !facts.reexports.has('default') &&
-          DECLARATION_FILE_PATTERN.test(filepath) &&
-          mayBeCommonJSFile(filepath, context.settings))) &&
+      info.ownExports.size > 0 &&
       !info.hasSourceDefaultExport &&
       (getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ??
         false)
