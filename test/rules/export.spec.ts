@@ -678,6 +678,11 @@ describe('TypeScript', () => {
       // two paths to one module
       ['diamond', 'foo'],
       ['foo', 'diamond'],
+      // next to an `export *` that can't be analyzed
+      ['builtin-star', 'ordinary-star'],
+      ['ordinary-star', 'builtin-star'],
+      ['unresolved-star', 'missing-type'],
+      ['missing-type', 'unresolved-star'],
       // imported, then exported
       ['imported', 'foo'],
       ['foo', 'imported'],
@@ -739,6 +744,18 @@ describe('TypeScript', () => {
       tInvalid({
         code: `
           export * from "./export-type-star/foo";
+          export * from "./export-type-star/default-value-barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // different bindings, one next to an `export *` that can't be analyzed
+      tInvalid({
+        code: `
+          export * from "./export-type-star/builtin-star";
           export * from "./export-type-star/default-value-barrel";
         `,
         errors: [

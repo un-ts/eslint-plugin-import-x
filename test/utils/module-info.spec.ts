@@ -747,6 +747,8 @@ describe('ModuleInfo', () => {
       ['mixed', 'foo'],
       ['ordinary-star', 'foo'],
       ['diamond', 'foo'],
+      // next to an `export *` that can't be analyzed
+      ['builtin-star', 'foo'],
       // `export { foo as default }`
       ['default-specifier', 'default'],
     ])('finds the declaration of `foo` through %s', (source, name) => {
@@ -775,14 +777,24 @@ describe('ModuleInfo', () => {
     it.each([
       // `export *` does not export a default
       ['ordinary-star', 'default'],
-      // the CommonJS module may export the name too
-      ['unresolved-star', 'missing'],
+      // only the CommonJS module may export the name
+      ['unresolved-star', 'other'],
     ])('has no known declaration in %s for `%s`', (source, name) => {
       const moduleInfo = ModuleInfo.get(
         `./export-type-star/${source}`,
         context,
       )!
       expect(getExportOrigin(moduleInfo, name)).toBeUndefined()
+    })
+
+    it('finds a declaration next to an unresolved `export *`', () => {
+      const moduleInfo = ModuleInfo.get(
+        './export-type-star/unresolved-star',
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, 'missing')).toBe(
+        `${testFilePath('export-type-star/missing-type.ts')}\0missing`,
+      )
     })
 
     it('has no single declaration for a type and a value of two modules', () => {

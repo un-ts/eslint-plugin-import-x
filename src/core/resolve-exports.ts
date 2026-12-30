@@ -138,8 +138,9 @@ export function lookupExport(
  * Where an exported name is declared, following re-export chains and names that
  * are imported and then exported.
  *
- * @returns `undefined` when that is not one known declaration: a module on the
- *   way is unanalyzable, or `export *` paths lead to different declarations.
+ * @returns `undefined` when that is not one known declaration: a named link
+ *   leads to an unanalyzable module, or `export *` paths lead to different
+ *   declarations. An `export *` that can't be analyzed is skipped.
  */
 export function resolveExportOrigin(
   moduleInfo: ModuleInfo,
@@ -184,10 +185,11 @@ function findExportOrigin(
   let origin: string | undefined
   for (const star of moduleInfo.starExports) {
     const target = star.resolveTarget()
-    if (target?.hasExport(name) === false) {
+    // an unanalyzable target may export the name too, but that can't be proven
+    if (!target?.hasExport(name)) {
       continue
     }
-    const found = target ? resolveExportOrigin(target, name, seen) : undefined
+    const found = resolveExportOrigin(target, name, seen)
     if (found === undefined || (origin !== undefined && origin !== found)) {
       return
     }
