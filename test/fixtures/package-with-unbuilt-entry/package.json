@@ -1,0 +1,4 @@
+{
+  "name": "package-with-unbuilt-entry",
+  "main": "./built/index.js"
+}

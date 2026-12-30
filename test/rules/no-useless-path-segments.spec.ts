@@ -55,6 +55,26 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         code: 'import "../my-custom-index"',
         options: [{ noUselessIndex: true }],
       }),
+      // `package.json` sends an import of the directory to another file
+      tValid({
+        code: 'import "./package-with-other-entry/index"',
+        options: [{ noUselessIndex: true }],
+      }),
+      tValid({
+        code: 'import "../index.js"',
+        filename: testFilePath('package-with-other-entry/tests/index.test.js'),
+        options: [{ noUselessIndex: true }],
+      }),
+      tValid({
+        code: 'import "./index"',
+        filename: testFilePath('package-with-other-entry/cli.js'),
+        options: [{ noUselessIndex: true }],
+      }),
+      // as soon as that file is built
+      tValid({
+        code: 'import "./package-with-unbuilt-entry/index"',
+        options: [{ noUselessIndex: true }],
+      }),
       tValid({
         code: 'import "./bar.js"',
         options: [{ noUselessIndex: true }],
@@ -209,6 +229,21 @@ function runResolverTests(resolver: 'node' | 'webpack') {
     ],
 
     invalid: [
+      tInvalid({
+        code: 'import "./package-with-index-entry/index"',
+        output: 'import "./package-with-index-entry"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: {
+              importPath: './package-with-index-entry/index',
+              proposedPath: './package-with-index-entry',
+            },
+          },
+        ],
+      }),
+
       // CommonJS modules
       tInvalid({
         code: 'require("./../fixtures/malformed.js")',
