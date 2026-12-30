@@ -44,6 +44,21 @@ ruleTester.run('no-namespace', rule, {
       },
       options: [{ ignore: ['*.ext'] }],
     },
+    // only a namespace import can be deferred
+    {
+      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
+    },
+    {
+      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: {
+          babelOptions: {
+            parserOpts: { plugins: ['deferredImportEvaluation'] },
+          },
+        },
+      },
+    },
   ],
 
   invalid: [
