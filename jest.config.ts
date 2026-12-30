@@ -13,6 +13,11 @@ export default {
     '^eslint-plugin-import-x$': `<rootDir>/${srcDir}/index.${testCompiled ? 'cjs' : 'ts'}`,
     '^eslint-plugin-import-x/package.json$': `<rootDir>/package.json`,
     '^eslint-plugin-import-x/(.+)$': `<rootDir>/${srcDir}/$1`,
+    // minimatch@11 exposes an ESM entry under `module-sync`, so Jest loads it
+    // as ESM even from CJS requires; map it to the CJS build to avoid the
+    // require(esm) cycle in Jest's sync ESM loader (jestjs/jest#16975).
+    '^minimatch$':
+      '<rootDir>/node_modules/minimatch/dist/commonjs/index.min.js',
   },
   snapshotSerializers: ['<rootDir>/test/jest.serializer.cjs'],
   testMatch: ['<rootDir>/test/**/*.spec.ts'],
