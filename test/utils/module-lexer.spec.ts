@@ -884,7 +884,7 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
       })
       const astLocalNames = new Map<string, string>()
       for (const [name, { localName }] of facts!.ownExports) {
-        if (localName !== undefined) {
+        if (localName != null) {
           astLocalNames.set(name, localName)
         }
       }

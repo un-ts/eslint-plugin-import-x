@@ -662,7 +662,7 @@ function collectBindings(
       }
     } else if (declaration != null) {
       const name = declaredName(declaration)
-      if (name !== undefined) {
+      if (name != null) {
         declare(name, declarationKind(declaration))
       }
     }

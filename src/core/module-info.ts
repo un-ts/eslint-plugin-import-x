@@ -537,7 +537,7 @@ export class ModuleInfo {
     const ownExports: AstModuleFacts['ownExports'] = new Map()
     for (const name of lexed.ownExports) {
       const localName = lexed.localNames.get(name)
-      ownExports.set(name, { ...(localName !== undefined && { localName }) })
+      ownExports.set(name, { ...(localName != null && { localName }) })
     }
     for (const {
       exported,
@@ -647,7 +647,7 @@ export class ModuleInfo {
             targetPath == null ? null : info.resolvePath(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
-        ...(own.localName !== undefined && { localName: own.localName }),
+        ...(own.localName != null && { localName: own.localName }),
         ...(own.isExpression && { isExpression: true }),
         ...(own.typeOnly && { typeOnly: true }),
         ...(alias && {
