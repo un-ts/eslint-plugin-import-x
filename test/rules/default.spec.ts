@@ -423,6 +423,22 @@ describe('TypeScript', () => {
           },
         },
       }),
+      tValid({
+        code: `import foobar from "./typescript-export-star"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-module-resolution-bundler/',
+            ),
+          },
+        },
+      }),
       // `esModuleInterop` also gives a default export to a declaration file
       // that only passes on what other files export, as in `mysql2`
       tValid({
@@ -561,21 +577,13 @@ describe('TypeScript', () => {
           },
         ],
       }),
-      // without `esModuleInterop` it has none
+      // without `esModuleInterop` or `allowSyntheticDefaultImports` it has none
       tInvalid({
         code: `import foobar from "./typescript-export-star"`,
 
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
-        },
-        languageOptions: {
-          parserOptions: {
-            tsconfigRootDir: path.resolve(
-              _dirname,
-              '../fixtures/typescript-module-resolution-bundler/',
-            ),
-          },
         },
         errors: [
           {

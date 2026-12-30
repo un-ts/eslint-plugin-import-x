@@ -1,12 +1,11 @@
 import path from 'node:path'
 
-import { getTsconfigWithContext } from 'eslint-import-context'
-
 import type { PluginSettings } from '../types.js'
 import { ModuleCache } from '../utils/module-cache.js'
 import { readPkgUp } from '../utils/read-pkg-up.js'
 
 import type { DefaultExportSourceName } from './ast-module.js'
+import { allowsSyntheticDefault } from './ast-module.js'
 import type {
   ExportKind,
   ModuleInfo,
@@ -79,9 +78,9 @@ const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
 /**
  * Whether TypeScript accepts a default import from the module although it only
  * re-exports other files, such as `mysql2` with its `export * from
- * './typings/mysql/index.js'`: with `esModuleInterop`, the declaration file of
- * a CommonJS module has a default. A module with exports of its own gets one
- * during analysis, see `ModuleInfo`.
+ * './typings/mysql/index.js'`: it does for the declaration file of a CommonJS
+ * module, see {@link allowsSyntheticDefault}. A module with exports of its own
+ * gets its default during analysis, see `ModuleInfo`.
  *
  * Not a part of the analysis: it depends on `package.json`, and a cached
  * analysis is only checked against the module's own file.
@@ -90,21 +89,23 @@ export function mayHaveSyntheticDefault(
   moduleInfo: ModuleInfo,
   settings: PluginSettings,
 ): boolean {
-  const { context, path: filepath, reexports, starExports } = moduleInfo
+  const {
+    context,
+    ownExports,
+    path: filepath,
+    reexports,
+    starExports,
+  } = moduleInfo
   if (
     !DECLARATION_FILE_PATTERN.test(filepath) ||
+    ownExports.size > 0 ||
     (reexports.size === 0 && starExports.length === 0) ||
     reexports.has('default') ||
     reexports.has('__esModule')
   ) {
     return false
   }
-  const options = getTsconfigWithContext(context)?.compilerOptions
-  return (
-    options?.esModuleInterop === true &&
-    options.allowSyntheticDefaultImports !== false &&
-    mayBeCommonJS(moduleInfo, settings)
-  )
+  return allowsSyntheticDefault(context) && mayBeCommonJS(moduleInfo, settings)
 }
 
 /** Whether the module has a default export (including re-exported ones). */
