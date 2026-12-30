@@ -683,8 +683,11 @@ export class ModuleInfo {
 
     for (const { targetPath, typeOnly } of facts.starExports) {
       info.starExports.push({
-        resolveTarget: () =>
-          targetPath == null ? null : resolveExports(targetPath),
+        resolveTarget: () => {
+          const target = targetPath == null ? null : resolveExports(targetPath)
+          // a file with a syntax error may export any name
+          return target?.parseError ? null : target
+        },
         ...(typeOnly && { typeOnly }),
       })
     }

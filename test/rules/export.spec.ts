@@ -47,6 +47,7 @@ ruleTester.run('export', rule, {
     // #742: an `export *` that can't be analyzed may provide any name
     tValid({ code: 'export * from "./re-export-common-star"' }),
     tValid({ code: 'export * from "./re-export-missing-star"' }),
+    tValid({ code: 'export * from "./re-export-malformed-star"' }),
     tValid({ code: 'export * from "./re-export-dynamic-import-cjs-star"' }),
     tValid({ code: 'export * from "./does-not-exist"' }),
     // CommonJS with a dynamic `import()`: what it exports is unknown
