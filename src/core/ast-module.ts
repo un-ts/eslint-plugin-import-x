@@ -579,7 +579,7 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
         : moduleBlockNode
 
     if (!namespaceDecl) {
-      // TypeScript can check this for us; we needn't
+      // `export { … }`, see below
     } else if (namespaceDecl.type === 'VariableDeclaration') {
       for (const d of namespaceDecl.declarations) {
         recursivePatternCapture(d.id, id => {
@@ -594,6 +594,29 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
         getDoc: walk.captureDoc(moduleBlockNode),
         inferred: true,
         kind: declarationKind(namespaceDecl),
+      })
+    }
+  }
+
+  // `export { Compiler, type Configuration }`, as in the types of webpack: such
+  // a name is a member of the namespace, exported above, or a binding of the file
+  for (const moduleBlockNode of decl.body.body) {
+    if (moduleBlockNode.type !== 'ExportNamedDeclaration') {
+      continue
+    }
+    for (const s of moduleBlockNode.specifiers) {
+      const exported = getValue(s.exported)
+      if (walk.facts.ownExports.has(exported)) {
+        continue
+      }
+      const local = getValue(s.local)
+      const typeOnly =
+        moduleBlockNode.exportKind === 'type' || s.exportKind === 'type'
+      addOwnExport(walk, exported, {
+        namespaceTargetPath: namespaceTargetOf(walk, local),
+        ...(walk.facts.ownExports.get(local) ?? walk.bindings().get(local)),
+        ...(typeOnly && { typeOnly: true }),
+        inferred: true,
       })
     }
   }

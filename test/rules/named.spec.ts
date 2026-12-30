@@ -657,6 +657,11 @@ describe('TypeScript', () => {
       code: `import { method, inherited, type Options } from "./typescript-export-assign-class-merged"`,
       settings,
     }),
+    // `export { Plugin, type Options, … }` in the namespace
+    tValid({
+      code: `import { Plugin, Options, Renamed, imported } from "./typescript-export-assign-namespace-list"`,
+      settings,
+    }),
   ]
   invalid = [
     ...invalid,
@@ -687,6 +692,16 @@ describe('TypeScript', () => {
         createNotFoundError(
           'inModule',
           './typescript-export-assign-qualified-namespace',
+        ),
+      ],
+    }),
+    tInvalid({
+      code: `import { getFoo } from "./typescript-export-assign-namespace-list"`,
+      settings,
+      errors: [
+        createNotFoundError(
+          'getFoo',
+          './typescript-export-assign-namespace-list',
         ),
       ],
     }),

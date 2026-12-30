@@ -326,6 +326,14 @@ describe('TypeScript', () => {
         },
       }),
       tValid({
+        code: `import foobar from "./typescript-export-assign-namespace-list"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+      }),
+      tValid({
         code: `import foobar from "./typescript-export-assign-default-reexport"`,
 
         settings: {

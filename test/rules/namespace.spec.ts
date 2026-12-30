@@ -875,6 +875,11 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./typescript-export-assign-class-merged"; ns.method(); const { inherited } = ns',
         settings,
       }),
+      // `export { Plugin, type Options, … }` in the namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; ns.imported(); const { Plugin } = ns',
+        settings,
+      }),
       // used as types only
       tValid({
         code: 'import * as ns from "./export-type-star/types"; let x: ns.MyType',
@@ -947,6 +952,15 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./typescript-export-assign-class-merged"; console.log(ns.Options)',
         settings,
         errors: [createNotFoundInNamespaceError('Options', 'ns')],
+      }),
+      // types only
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; console.log(ns.Options, ns.Renamed)',
+        settings,
+        errors: [
+          createNotFoundInNamespaceError('Options', 'ns'),
+          createNotFoundInNamespaceError('Renamed', 'ns'),
+        ],
       }),
       tInvalid({
         code: 'import { b } from "./deep/a"; interface X extends b.T {}',
