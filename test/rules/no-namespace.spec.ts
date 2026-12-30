@@ -44,6 +44,21 @@ ruleTester.run('no-namespace', rule, {
       },
       options: [{ ignore: ['*.ext'] }],
     },
+    // only a namespace import can be deferred
+    {
+      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
+    },
+    {
+      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
+      languageOptions: {
+        parser: require(parsers.BABEL),
+        parserOptions: {
+          babelOptions: {
+            parserOpts: { plugins: ['deferredImportEvaluation'] },
+          },
+        },
+      },
+    },
   ],
 
   invalid: [
@@ -425,23 +440,6 @@ ruleTester.run('no-namespace', rule, {
       errors: [NO_NAMESPACE_ERROR],
       languageOptions: {
         parserOptions: { ecmaVersion: 2022, ecmaFeatures: { jsx: true } },
-      },
-    }),
-    // only a namespace import can be deferred, so there is no fix
-    tInvalid({
-      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
-      errors: [NO_NAMESPACE_ERROR],
-    }),
-    tInvalid({
-      code: "import defer * as ns from './named-exports'; console.log(ns.a)",
-      errors: [NO_NAMESPACE_ERROR],
-      languageOptions: {
-        parser: require(parsers.BABEL),
-        parserOptions: {
-          babelOptions: {
-            parserOpts: { plugins: ['deferredImportEvaluation'] },
-          },
-        },
       },
     }),
     tInvalid({

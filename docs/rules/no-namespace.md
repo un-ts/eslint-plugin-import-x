@@ -8,7 +8,7 @@
 
 Enforce a convention of not using namespace (a.k.a. "wildcard" `*`) imports.
 
-The rule is auto-fixable when the namespace object is only used for direct member access, e.g. `namespace.a`. A deferred import (`import defer * as namespace`) is not fixed, because it can't import names.
+The rule is auto-fixable when the namespace object is only used for direct member access, e.g. `namespace.a`.
 
 ## Options
 
@@ -40,6 +40,10 @@ import * as foo from 'foo'
 ```js
 import defaultExport, * as foo from 'foo'
 ```
+
+## Deferred imports
+
+`import defer * as foo from 'foo'` is ignored, because a deferred import can only import a namespace.
 
 ## When Not To Use It
 
