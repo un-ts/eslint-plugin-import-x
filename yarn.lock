@@ -4533,16 +4533,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"brace-expansion@npm:^5.0.8":
-  version: 5.1.4
-  resolution: "brace-expansion@npm:5.1.4"
-  dependencies:
-    balanced-match: "npm:^4.0.2"
-  checksum: 10c0/6ee4d862ff25029b3d8955a1add3644a25e70832167e4ec92cbcdf2990491fa37ed5f352cdaaaee8ff26437552196d54a211e43125aa6197aa6ab4b185b3c2f7
-  languageName: node
-  linkType: hard
-
-"brace-expansion@npm:^5.1.6":
+"brace-expansion@npm:^5.0.8, brace-expansion@npm:^5.1.6":
   version: 5.1.6
   resolution: "brace-expansion@npm:5.1.6"
   dependencies:
@@ -5707,7 +5698,7 @@ __metadata:
     is-glob: "npm:^4.0.3"
     jest: "npm:^30.0.3"
     klaw-sync: "npm:^8.0.0"
-    minimatch: "npm:^9.0.9 || ^10.2.6 || ^11.0.12"
+    minimatch: "npm:^9.0.9 || ^10.2.6 || ^11.0.31"
     nano-staged: "npm:^1.0.0"
     npm-run-all2: "npm:^9.0.0"
     path-serializer: "npm:^0.8.0"
@@ -9149,7 +9140,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.12":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.31":
   version: 11.0.31
   resolution: "minimatch@npm:11.0.31"
   dependencies:
