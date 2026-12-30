@@ -86,6 +86,9 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     code: 'import * as names from "./re-export-missing-star"; console.log(names.a)',
   }),
   tValid({
+    code: 'import * as names from "./re-export-dynamic-import-cjs-star"; console.log(names.a)',
+  }),
+  tValid({
     code: "import * as elements from './jsx';",
     languageOptions: {
       parserOptions: {
