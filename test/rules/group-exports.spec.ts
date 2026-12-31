@@ -259,6 +259,22 @@ ruleTester.run('group-exports', rule, {
         load().module.exports.first = true
       `,
     }),
+    // dynamic computed properties keep their place, so nested mutations are ignored
+    tValid({
+      code: `
+        exports[getKey()].first = true
+        exports[getKey()].second = true
+        module.exports[getKey()].first = true
+        module.exports[getKey()].second = true
+      `,
+    }),
+    // static nested properties are still ignored
+    tValid({
+      code: `
+        exports.item.first = true
+        exports.item.second = true
+      `,
+    }),
   ],
   invalid: [
     tInvalid({
@@ -495,6 +511,27 @@ ruleTester.run('group-exports', rule, {
         { messageId: 'AssignmentExpression', line: 3 },
       ],
     }),
+    // direct dynamic computed exports are still exports
+    tInvalid({
+      code: `
+        exports[getKey()] = true
+        exports[otherKey()] = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 2 },
+        { messageId: 'AssignmentExpression', line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        module.exports[getKey()] = true
+        module.exports[otherKey()] = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 2 },
+        { messageId: 'AssignmentExpression', line: 3 },
+      ],
+    }),
   ],
 })
 
@@ -543,6 +580,21 @@ describe('TypeScript', () => {
         code: `
           (module.x as any).exports.first = true;
           (module.x as any).exports.second = true
+        `,
+        filename: 'foo.ts',
+      }),
+      // a dynamic computed property keeps its depth when the target is wrapped
+      tValid({
+        code: `
+          (exports[getKey()].first as any) = true;
+          (exports[getKey()].second as any) = true
+        `,
+        filename: 'foo.ts',
+      }),
+      tValid({
+        code: `
+          (module.exports[getKey()].first as any) = true;
+          (module.exports[getKey()].second as any) = true
         `,
         filename: 'foo.ts',
       }),
@@ -662,6 +714,17 @@ describe('TypeScript', () => {
         code: `
           (module.exports as any) = {};
           module.exports.a = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports[getKey()] as any) = true;
+          exports[otherKey()] = true
         `,
         filename: 'foo.ts',
         errors: [

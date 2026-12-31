@@ -20,7 +20,7 @@ export type Literal = string | number | bigint | boolean | RegExp | null
  * `module.exports.property = true` => ['module', 'exports', 'property']
  */
 function accessorChain(node: TSESTree.MemberExpression) {
-  const chain: Literal[] = []
+  const chain: Array<Literal | undefined> = []
 
   let exp: TSESTree.Expression = node
 
@@ -29,6 +29,9 @@ function accessorChain(node: TSESTree.MemberExpression) {
       chain.unshift(exp.property.name)
     } else if ('value' in exp.property) {
       chain.unshift(exp.property.value)
+    } else {
+      // A dynamic computed property still occupies a step in the chain
+      chain.unshift(undefined)
     }
 
     const object = unwrapExpression(exp.object)
