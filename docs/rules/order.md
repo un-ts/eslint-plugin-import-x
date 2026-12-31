@@ -320,6 +320,8 @@ Enforces or forbids new lines between import groups.
 
 - If set to `never`, no new lines are allowed in the entire import section
 
+New lines are never forbidden when there is other code between two imports, for example `vi.mock('./foo')`.
+
 #### Example
 
 With the default [`groups`][18] setting, the following will fail the rule check:

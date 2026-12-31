@@ -740,6 +740,56 @@ ruleTester.run('order', rule, {
       `,
       options: [{ 'newlines-between': 'always' }],
     }),
+    // Option newlines-between: 'never' should ignore empty lines around other statements
+    tValid({
+      code: `
+        import path from 'path';
+        export const abc = 123;
+
+        import 'something-else';
+        import _ from 'lodash';
+      `,
+      options: [{ 'newlines-between': 'never' }],
+    }),
+    tValid({
+      code: `
+        const { vi } = require('vitest');
+
+        vi.mock('./foo');
+
+        const foo = require('./foo');
+      `,
+      options: [{ 'newlines-between': 'never' }],
+    }),
+    // Option newlines-between: 'always' should ignore empty lines around other statements
+    tValid({
+      code: `
+        import { vi } from 'vitest';
+
+        import { bar } from './bar';
+
+        vi.mock('./foo', () => ({ foo: 1 }));
+
+        import { foo } from './foo';
+      `,
+      options: [{ 'newlines-between': 'always' }],
+    }),
+    // Option consolidateIslands should ignore empty lines around other statements
+    tValid({
+      code: `
+        import { bar } from './bar';
+
+        vi.mock('./foo');
+
+        import { foo } from './foo';
+      `,
+      options: [
+        {
+          'newlines-between': 'always-and-inside-groups',
+          consolidateIslands: 'inside-groups',
+        },
+      ],
+    }),
     // Option: newlines-between: 'always-and-inside-groups'
     tValid({
       code: `
@@ -2536,17 +2586,32 @@ ruleTester.run('order', rule, {
       options: [{ 'newlines-between': 'never', warnOnUnassignedImports: true }],
       errors: [{ messageId: 'noLineBetweenGroups', line: 3 }],
     }),
-    // Option newlines-between: 'never' cannot fix if there are other statements between imports
+    // Option newlines-between: 'never' cannot fix if there is an unassigned require between requires
     tInvalid({
       code: `
-        import path from 'path';
-        export const abc = 123;
+        const path = require('path');
+        require('loud-rejection');
 
-        import 'something-else';
-        import _ from 'lodash';
+        const _ = require('lodash');
       `,
       options: [{ 'newlines-between': 'never' }],
       errors: [{ messageId: 'noLineBetweenGroups', line: 2 }],
+    }),
+    // Option newlines-between: 'always' should report missing empty lines if there are other statements between imports
+    tInvalid({
+      code: `
+        import fs from 'fs';
+        vi.mock('./foo');
+        import foo from './foo';
+      `,
+      output: `
+        import fs from 'fs';
+
+        vi.mock('./foo');
+        import foo from './foo';
+      `,
+      options: [{ 'newlines-between': 'always' }],
+      errors: [{ messageId: 'oneLineBetweenGroups', line: 2 }],
     }),
     // Option newlines-between: 'always' should report missing empty lines when using not assigned imports
     tInvalid({

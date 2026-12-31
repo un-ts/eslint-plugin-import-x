@@ -1246,6 +1246,31 @@ function makeNewlinesBetweenReport(
       )
       .filter(line => line.trim().length === 0).length
   }
+  let statementIndexes: Map<TSESTree.Node, number> | undefined
+  // e.g. `vi.mock('./foo')`: the empty lines around it don't separate imports
+  const hasOtherCodeBetween = (
+    currentImport: ImportEntry,
+    previousImport: ImportEntry,
+  ) => {
+    const { body } = context.sourceCode.ast
+    statementIndexes ??= new Map(body.map((node, index) => [node, index]))
+    const start = statementIndexes.get(findRootNode(previousImport.node))
+    const end = statementIndexes.get(findRootNode(currentImport.node))
+    if (start == null || end == null) {
+      return false
+    }
+    return body
+      .slice(start + 1, end)
+      .some(
+        node =>
+          node.type !== 'ImportDeclaration' &&
+          !(
+            node.type === 'ExpressionStatement' &&
+            node.expression.type === 'CallExpression' &&
+            isStaticRequire(node.expression)
+          ),
+      )
+  }
   const getIsStartOfDistinctGroup = (
     currentImport: ImportEntryWithRank,
     previousImport: ImportEntryWithRank,
@@ -1268,6 +1293,14 @@ function makeNewlinesBetweenReport(
       currentImport,
       previousImport,
     )
+
+    if (
+      emptyLinesBetween > 0 &&
+      hasOtherCodeBetween(currentImport, previousImport)
+    ) {
+      previousImport = currentImport
+      continue
+    }
 
     const isStartOfDistinctGroup = getIsStartOfDistinctGroup(
       currentImport,
