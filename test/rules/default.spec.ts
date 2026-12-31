@@ -424,6 +424,56 @@ describe('TypeScript', () => {
           },
         },
       }),
+      tValid({
+        code: `import foobar from "./typescript-export-star"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-module-resolution-bundler/',
+            ),
+          },
+        },
+      }),
+      // `esModuleInterop` also gives a default export to a declaration file
+      // that only passes on what other files export, as in `mysql2`
+      tValid({
+        code: `import foobar from "./typescript-export-star"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-export-assign-default-namespace/',
+            ),
+          },
+        },
+      }),
+      tValid({
+        code: `import foobar from "./typescript-export-from"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-export-assign-default-namespace/',
+            ),
+          },
+        },
+      }),
     ],
 
     invalid: [
@@ -524,6 +574,123 @@ describe('TypeScript', () => {
             messageId: 'noDefaultExport',
             data: {
               module: './typescript',
+            },
+          },
+        ],
+      }),
+      // without `esModuleInterop` or `allowSyntheticDefaultImports` it has none
+      tInvalid({
+        code: `import foobar from "./typescript-export-star"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-export-star',
+            },
+          },
+        ],
+      }),
+      // a source file never gets one, as in TypeScript
+      tInvalid({
+        code: `import foobar from "./typescript-export-star-source"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-export-assign-default-namespace/',
+            ),
+          },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-export-star-source',
+            },
+          },
+        ],
+      }),
+      // neither does an ES module
+      tInvalid({
+        code: `import foobar from "./typescript-declaration-esm-pkg"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-export-assign-default-namespace/',
+            ),
+          },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-declaration-esm-pkg',
+            },
+          },
+        ],
+      }),
+      // `__esModule` says that there is no other default than an exported one
+      tInvalid({
+        code: `import foobar from "./typescript-export-from-es-module-marker"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-export-assign-default-namespace/',
+            ),
+          },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-export-from-es-module-marker',
+            },
+          },
+        ],
+      }),
+      // `allowSyntheticDefaultImports: false` overrides `esModuleInterop`
+      tInvalid({
+        code: `import foobar from "./typescript-export-star"`,
+
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: path.resolve(
+              _dirname,
+              '../fixtures/typescript-no-synthetic-default-imports/',
+            ),
+          },
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: {
+              module: './typescript-export-star',
             },
           },
         ],

@@ -187,6 +187,18 @@ const DYNAMIC_IMPORT_HINT_PATTERN =
   /\bimport\s*(?:\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*|\/\/[^\n]*\n\s*)*\(/
 
 /**
+ * Whether tsconfig lets a CommonJS module be imported by default although its
+ * types have no default export. `esModuleInterop` turns the option on, and an
+ * explicit `false` wins, as in TypeScript.
+ */
+export function allowsSyntheticDefault(context: ChildContext): boolean {
+  const options = getTsconfigWithContext(context)?.compilerOptions
+  return (
+    options?.allowSyntheticDefaultImports ?? options?.esModuleInterop ?? false
+  )
+}
+
+/**
  * Parse `content` with the configured ESLint parser and extract the module's
  * facts from its AST.
  *
@@ -250,12 +262,7 @@ export function analyzeAstModule(
     bindings: lazy(() => collectBindings(ast.body)),
     remotePath: specifier =>
       relative(specifier, filepath, context.settings, context) ?? null,
-    allowsSyntheticDefault: lazy(() => {
-      const options = getTsconfigWithContext(context)?.compilerOptions
-      return Boolean(
-        options?.esModuleInterop || options?.allowSyntheticDefaultImports,
-      )
-    }),
+    allowsSyntheticDefault: lazy(() => allowsSyntheticDefault(context)),
     ast,
   }
 

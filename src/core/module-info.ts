@@ -789,7 +789,7 @@ export class ModuleInfo {
     return (
       this.parseError === undefined &&
       this.format === 'ambiguous' &&
-      mayBeCommonJS(this, this.context.settings)
+      mayBeCommonJS(this)
     )
   }
 

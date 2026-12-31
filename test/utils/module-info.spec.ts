@@ -15,6 +15,7 @@ import {
   getModuleDoc,
   getStarExportPaths,
   mayExposeValue,
+  mayHaveSyntheticDefault,
   ModuleInfo,
   resolveDeepExport,
 } from 'eslint-plugin-import-x/core/index'
@@ -940,6 +941,29 @@ describe('ModuleInfo', () => {
       expect(getStarExportPaths(barrel)).toEqual([
         path.join(dir, 'becomes-dep.ts'),
       ])
+    })
+
+    it('notices that the package of declarations becomes an ES module', () => {
+      write('package.json', '{}')
+      write('tsconfig.json', '{"compilerOptions":{"esModuleInterop":true}}')
+      write('synthetic-dep.d.ts', 'export const x: number\n')
+      write('synthetic-barrel.d.ts', "export * from './synthetic-dep'\n")
+      const settings = {
+        ...context.settings,
+        'import-x/cache': { lifetime: 0 },
+      }
+      const lint = () =>
+        ModuleInfo.get('./stale-dependency/synthetic-barrel', {
+          ...context,
+          settings,
+          languageOptions: { parserOptions: { tsconfigRootDir: dir } },
+        })!
+      const barrel = lint()
+      expect(mayHaveSyntheticDefault(barrel)).toBe(true)
+
+      write('package.json', '{"type":"module"}')
+      expect(lint()).toBe(barrel)
+      expect(mayHaveSyntheticDefault(barrel)).toBe(false)
     })
 
     it('keeps a change seen in the middle of a lint', () => {
