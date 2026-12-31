@@ -47,10 +47,25 @@ function toMatcher(pattern: string) {
     : (path: string) => mm.match(path) || inDir(path)
 }
 
-// `new Minimatch('')` matches the empty path that `.`, `./` and `..`
-// normalize to, so drop empty patterns.
+const matcherCache = new Map<string, ReturnType<typeof toMatcher>>()
+
 function toMatchers(patterns: string[] = []) {
-  return patterns.filter(Boolean).map(toMatcher)
+  const matchers = []
+  for (const pattern of patterns) {
+    // `new Minimatch('')` matches the empty path that `.`, `./` and `..`
+    // normalize to, so drop empty patterns.
+    if (!pattern) {
+      continue
+    }
+
+    let matcher = matcherCache.get(pattern)
+    if (!matcher) {
+      matcher = toMatcher(pattern)
+      matcherCache.set(pattern, matcher)
+    }
+    matchers.push(matcher)
+  }
+  return matchers
 }
 
 const potentialViolationTypes = new Set([
