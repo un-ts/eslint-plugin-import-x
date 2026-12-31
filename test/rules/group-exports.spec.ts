@@ -203,6 +203,17 @@ ruleTester.run('group-exports', rule, {
     }),
     tValid({
       code: `
+        function setup(module) {
+          function inner() {
+            type module = number
+            module.exports.first = true
+            module.exports.second = true
+          }
+        }
+      `,
+    }),
+    tValid({
+      code: `
         import module from './module'
         module.exports.first = true
         module.exports.second = true
@@ -431,6 +442,33 @@ ruleTester.run('group-exports', rule, {
       errors: [
         { messageId: 'AssignmentExpression', line: 3 },
         { messageId: 'AssignmentExpression', line: 4 },
+      ],
+    }),
+    // a nested Flow type alias doesn't shadow the CommonJS objects
+    tInvalid({
+      code: `
+        function setup() {
+          type module = number
+          module.exports.first = true
+          module.exports.second = true
+        }
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 4 },
+        { messageId: 'AssignmentExpression', line: 5 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        function setup() {
+          type exports = number
+          exports.first = true
+          exports.second = true
+        }
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 4 },
+        { messageId: 'AssignmentExpression', line: 5 },
       ],
     }),
     // Flow casts don't hide the CommonJS object

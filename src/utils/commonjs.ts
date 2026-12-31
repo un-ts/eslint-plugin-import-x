@@ -29,14 +29,13 @@ export function isCommonJSGlobal(
   context: RuleContext,
   node: TSESTree.Identifier,
 ) {
-  const variable = declaredVariable(context, node)
-  if (variable == null) return true
-  if (variable.scope.type === 'global' && variable.defs.length === 0)
-    return true
-  if (variable.scope.type !== 'global' && variable.scope.type !== 'module') {
-    return false
+  let variable = declaredVariable(context, node)
+  while (variable != null) {
+    // Ignore type-only declarations merged into the same binding, and keep
+    // looking outward for a runtime binding that shadows the CommonJS one.
+    const valueDefs = variable.defs.filter(def => def.type !== 'Type')
+    if (valueDefs.some(def => !isAmbientDefinition(def))) return false
+    variable = variable.scope.upper?.set.get(node.name)
   }
-  // Ignore type-only declarations merged into the same binding.
-  const valueDefs = variable.defs.filter(def => def.type !== 'Type')
-  return valueDefs.length > 0 && valueDefs.every(isAmbientDefinition)
+  return true
 }
