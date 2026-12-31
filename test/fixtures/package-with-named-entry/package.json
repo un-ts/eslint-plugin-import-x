@@ -1,0 +1,4 @@
+{
+  "name": "package-with-named-entry",
+  "main": "./src/main.js"
+}
