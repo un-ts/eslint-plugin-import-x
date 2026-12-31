@@ -1,3 +1,5 @@
+import type { TSESTree } from '@typescript-eslint/utils'
+
 import { createRule } from '../utils/index.js'
 
 export interface Options {
@@ -60,17 +62,40 @@ export default createRule<[Options?], MessageId>({
           },
           fix(fixer) {
             const localName = node.local.name
+            const { sourceCode } = context
             if (!hasOtherSpecifiers) {
-              return fixer.replaceText(node, `* as ${localName}`)
+              const namespaceFix = fixer.replaceText(node, `* as ${localName}`)
+              const comma = sourceCode.getTokenAfter(node)!
+              if (comma.value !== ',') {
+                return namespaceFix
+              }
+              // `import Foo, {} from 'foo'`: a namespace import can't be followed
+              // by braces, so remove them, but keep the comments around them
+              const [openBrace, closeBrace] = sourceCode.getTokensAfter(
+                comma,
+                2,
+              )
+              return [
+                namespaceFix,
+                ...(sourceCode.commentsExistBetween(comma, closeBrace)
+                  ? [comma, openBrace, closeBrace].map(token =>
+                      fixer.remove(token),
+                    )
+                  : [fixer.removeRange([comma.range[0], closeBrace.range[1]])]),
+              ]
             }
-            const isTypeImport = node.parent.importKind === 'type'
-            const importStringPrefix = `import${isTypeImport ? ' type' : ''}`
+            // Flow also has `import typeof`
+            const importKind = node.parent.importKind as
+              TSESTree.ImportDeclaration['importKind'] | 'typeof'
+            const importStringPrefix =
+              importKind === 'type' || importKind === 'typeof'
+                ? `import ${importKind}`
+                : 'import'
             // remove the default specifier and prepend the namespace import specifier.
             // The other specifiers are either `{ ... }` or `* as name`, so take
             // everything between the comma after the default and `from`. The text
             // before `from` is kept as written, so a `//` comment there still ends
             // before `from`.
-            const { sourceCode } = context
             const comma = sourceCode.getTokenAfter(node)!
             const fromToken = sourceCode.getTokenBefore(node.parent.source)!
             const specifiers = sourceCode.text

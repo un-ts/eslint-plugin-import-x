@@ -127,6 +127,53 @@ import Name6 from 'other-name';
       options,
       output: `import * as Name1 // keep\nfrom 'prefix-name';\nimport * as Name2 from 'prefix-name';`,
     }),
+    tInvalid({
+      code: `import Name1, {} from 'prefix-name';`,
+      errors: [
+        {
+          messageId: 'preferNamespaceImport',
+          data: { source: 'prefix-name', specifier: 'Name1' },
+        },
+      ],
+      options,
+      output: `import * as Name1 from 'prefix-name';`,
+    }),
+    tInvalid({
+      code: `import Name1, {\n} from 'prefix-name' with { type: 'json' };`,
+      errors: [
+        {
+          messageId: 'preferNamespaceImport',
+          data: { source: 'prefix-name', specifier: 'Name1' },
+        },
+      ],
+      options,
+      output: `import * as Name1 from 'prefix-name' with { type: 'json' };`,
+    }),
+    tInvalid({
+      code: `import Name1 /* a */, { // b\n} from 'prefix-name';`,
+      errors: [
+        {
+          messageId: 'preferNamespaceImport',
+          data: { source: 'prefix-name', specifier: 'Name1' },
+        },
+      ],
+      options,
+      output: `import * as Name1 /* a */  // b\n from 'prefix-name';`,
+    }),
+    tInvalid({
+      code: `import typeof Name1, { Name2 } from 'prefix-name';`,
+      errors: [
+        {
+          messageId: 'preferNamespaceImport',
+          data: { source: 'prefix-name', specifier: 'Name1' },
+        },
+      ],
+      options,
+      languageOptions: {
+        parser: require<TSESLint.Parser.LooseParserModule>(parsers.BABEL),
+      },
+      output: `import typeof * as Name1 from 'prefix-name';\nimport typeof { Name2 } from 'prefix-name';`,
+    }),
   ],
 })
 
