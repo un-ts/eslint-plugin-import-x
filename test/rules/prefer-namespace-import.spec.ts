@@ -139,6 +139,17 @@ import Name6 from 'other-name';
       output: `import * as Name1 from 'prefix-name';`,
     }),
     tInvalid({
+      code: `import Name1,{}from 'prefix-name';`,
+      errors: [
+        {
+          messageId: 'preferNamespaceImport',
+          data: { source: 'prefix-name', specifier: 'Name1' },
+        },
+      ],
+      options,
+      output: `import * as Name1 from 'prefix-name';`,
+    }),
+    tInvalid({
       code: `import Name1, {\n} from 'prefix-name' with { type: 'json' };`,
       errors: [
         {

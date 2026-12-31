@@ -81,7 +81,16 @@ export default createRule<[Options?], MessageId>({
                   ? [comma, openBrace, closeBrace].map(token =>
                       fixer.remove(token),
                     )
-                  : [fixer.removeRange([comma.range[0], closeBrace.range[1]])]),
+                  : [
+                      fixer.replaceTextRange(
+                        [comma.range[0], closeBrace.range[1]],
+                        // `import Foo,{}from 'foo'` needs a space before `from`
+                        sourceCode.getTokenAfter(closeBrace)!.range[0] ===
+                          closeBrace.range[1]
+                          ? ' '
+                          : '',
+                      ),
+                    ]),
               ]
             }
             // Flow also has `import typeof`
