@@ -2596,13 +2596,13 @@ describe('with `prefer-inline`, the installed TypeScript', () => {
     },
   )
 
-  it('has to be installed for Flow `typeof` imports', async () => {
+  it('does not matter for Flow `typeof` imports', async () => {
     await expect(
       fix(
-        "import { a } from 'foo'; import typeof { O } from 'foo'",
+        "import typeof { A } from 'foo'; import typeof { B } from 'foo'",
         undefined,
         parsers.BABEL,
       ),
-    ).rejects.toThrow(/does not support inline type imports/)
+    ).resolves.toBe("import typeof { A, B } from 'foo'; ")
   })
 })

@@ -360,14 +360,10 @@ function getFix(
           'importNode' in specifier &&
           specifier.importNode.importKind === 'type'
 
-        // Merging value imports writes no inline `type`. Flow's `typeof` still fails
-        const importKinds = [
-          first.importKind,
-          'importNode' in specifier && specifier.importNode.importKind,
-        ]
+        // Merging value imports writes no inline `type`
         if (
           preferInline &&
-          importKinds.some(kind => kind && kind !== 'value') &&
+          (first.importKind === 'type' || isTypeSpecifier) &&
           isTypeScriptVersionSupportPreferInline()
         ) {
           throw new Error(
