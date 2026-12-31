@@ -136,6 +136,7 @@ ruleTester.run('default', rule, {
     tValid({ code: 'import foo from "./dynamic-import-only"' }),
     tValid({ code: 'import foo from "./dynamic-import-cjs-ext.cjs"' }),
     tValid({ code: 'import foo from "./dynamic-import-cjs-ext-exports.cjs"' }),
+    tValid({ code: 'import foo from "./dynamic-import-cjs-reexports"' }),
     tValid({
       code: 'export foo from "./dynamic-import-cjs-exports"',
       languageOptions: { parser: require(parsers.BABEL) },

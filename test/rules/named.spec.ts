@@ -258,6 +258,11 @@ ruleTester.run('named', rule, {
       code: 'import { p } from "./dynamic-import-cjs-exports"',
     }),
 
+    // through `export { p } from` and `export * from`
+    tValid({
+      code: 'import { p, other } from "./dynamic-import-cjs-reexports"',
+    }),
+
     tValid({
       code: 'import { "foo" as foo } from "./bar"',
       languageOptions: {

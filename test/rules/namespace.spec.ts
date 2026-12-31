@@ -50,6 +50,20 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   }),
 
   tValid({ code: "import * as foo from './empty-folder';" }),
+  // CommonJS with a dynamic `import()`: what it exports is unknown
+  tValid({
+    code: 'import * as foo from "./dynamic-import-in-commonjs"; console.log(foo.something);',
+  }),
+  tValid({
+    code: 'import * as foo from "./dynamic-import-cjs-ext.cjs"; const { p } = foo;',
+  }),
+  tValid({
+    code: 'import { ns } from "./dynamic-import-cjs-reexports"; console.log(ns.p);',
+  }),
+  tValid({
+    code: 'export defport, * as names from "./dynamic-import-in-commonjs"',
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
   tValid({
     code: 'import * as names from "./named-exports"; console.log((names.b).c); ',
   }),
@@ -432,6 +446,17 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 ]
 
 let invalid: RuleRunTests<typeof rule>['invalid'] = [
+  // an ES module with only a dynamic `import()` exports nothing
+  tInvalid({
+    code: 'import * as foo from "./dynamic-import-esm-ext.mjs"; console.log(foo.p);',
+    errors: [
+      {
+        messageId: 'noNamesFound',
+        data: { module: './dynamic-import-esm-ext.mjs' },
+      },
+      createNotFoundInNamespaceError('p', 'foo'),
+    ],
+  }),
   tInvalid({
     code: `
       import * as names from './named-exports'
