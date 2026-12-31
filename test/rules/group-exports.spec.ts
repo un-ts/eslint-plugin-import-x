@@ -214,6 +214,19 @@ ruleTester.run('group-exports', rule, {
     }),
     tValid({
       code: `
+        function setup(module) {
+          function middle() {
+            if (true) {
+              type module = number
+              module.exports.first = true
+              module.exports.second = true
+            }
+          }
+        }
+      `,
+    }),
+    tValid({
+      code: `
         import module from './module'
         module.exports.first = true
         module.exports.second = true
