@@ -14,6 +14,7 @@ export default {
     '^eslint-plugin-import-x/package.json$': `<rootDir>/package.json`,
     '^eslint-plugin-import-x/(.+)$': `<rootDir>/${srcDir}/$1`,
   },
+  resolver: '<rootDir>/test/jest.resolver.cjs',
   snapshotSerializers: ['<rootDir>/test/jest.serializer.cjs'],
   testMatch: ['<rootDir>/test/**/*.spec.ts'],
   transform: {
