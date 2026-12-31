@@ -20,6 +20,7 @@ declare namespace scopes {
     const inner: number
   }
   export { Shape as Private, shadowed, Old, Bare as Mixed }
+  export { Old as default }
 }
 declare namespace scopes {
   export { Shape as Outer, Shape as Merged }

@@ -462,9 +462,9 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
 
 /**
  * TS `export = X` — doesn't declare anything itself, but changes what's being
- * exported: the referenced declarations become the exports, and every member of
- * a referenced `namespace`/`module` block is exported whether or not it is
- * individually marked.
+ * exported: the referenced declarations become the exports, together with the
+ * members of a referenced `namespace`/`module` block, see
+ * `inferNamespaceMembers`.
  */
 function handleTsExportAssignment(
   walk: Walk,
@@ -646,9 +646,6 @@ function inferNamespaceSpecifiers(
   for (const list of lists) {
     for (const s of list.specifiers) {
       const exported = getValue(s.exported)
-      if (exported === 'default' && walk.facts.ownExports.has(exported)) {
-        continue
-      }
       const local = getValue(s.local)
       const own: AstOwnExport = privates.get(local) ??
         members.get(local) ?? {
