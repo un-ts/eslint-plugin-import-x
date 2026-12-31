@@ -316,7 +316,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
       import * as foo from "./typescript-declare-nested"
       foo.bar.MyFunction()
     `,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -325,7 +324,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: `import { foobar } from "./typescript-declare-interface"`,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -334,7 +332,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: 'export * from "typescript/lib/typescript.d"',
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -343,7 +340,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: 'export = function name() {}',
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
