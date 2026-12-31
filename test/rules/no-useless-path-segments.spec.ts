@@ -239,6 +239,44 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         ],
       }),
 
+      // `bar.js` is next to `bar/`, and the resolvers read `..` as `bar.js`
+      tInvalid({
+        code: 'import "../index"',
+        filename: testFilePath('bar/tests/index.test.js'),
+        output: 'import "../"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: { importPath: '../index', proposedPath: '../' },
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import "../../index"',
+        filename: testFilePath('bar/tests/unit/index.test.js'),
+        output: 'import "../../"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: { importPath: '../../index', proposedPath: '../../' },
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import "./index"',
+        filename: testFilePath('bar/index.test.js'),
+        output: 'import "./"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: { importPath: './index', proposedPath: './' },
+          },
+        ],
+      }),
+
       // CommonJS modules
       tInvalid({
         code: 'require("./../fixtures/malformed.js")',
