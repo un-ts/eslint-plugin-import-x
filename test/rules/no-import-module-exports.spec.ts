@@ -69,6 +69,20 @@ ruleTester.run('no-import-module-exports', rule, {
     }),
     tValid({
       code: `
+        import App from './App'
+        if (module.hot) {
+          module.hot.accept('./App', () => {})
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        import logger from './logger'
+        logger.debug(module['id'])
+      `,
+    }),
+    tValid({
+      code: `
         import foo from 'path';
         module.exports = foo;
       `,
@@ -177,6 +191,23 @@ ruleTester.run('no-import-module-exports', rule, {
     }),
   ],
   invalid: [
+    tInvalid({
+      code: `
+        import { stuff } from 'starwars'
+        module['exports'] = stuff
+      `,
+      errors: [NOT_ALLOWED_ERROR],
+    }),
+    tInvalid({
+      code: `
+        import App from './App'
+        if (module.hot) {
+          module.hot.accept()
+        }
+        module.exports.App = App
+      `,
+      errors: [NOT_ALLOWED_ERROR],
+    }),
     tInvalid({
       code: `
         import { stuff } from 'starwars'

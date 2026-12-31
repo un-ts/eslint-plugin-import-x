@@ -20,6 +20,12 @@ function getEntryPoint(context: RuleContext) {
   }
 }
 
+function isExportsProperty({ computed, property }: TSESTree.MemberExpression) {
+  return computed
+    ? property.type !== 'Literal' || property.value === 'exports'
+    : property.type === 'Identifier' && property.name === 'exports'
+}
+
 export interface Options {
   exceptions?: string[]
 }
@@ -76,6 +82,11 @@ export default createRule<[Options?], MessageId>({
           node.object.type !== 'Identifier' ||
           !/^(module|exports)$/.test(node.object.name)
         ) {
+          return
+        }
+
+        // `module.hot`, `module.id` and the like don't export anything
+        if (node.object.name === 'module' && !isExportsProperty(node)) {
           return
         }
 
