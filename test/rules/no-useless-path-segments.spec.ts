@@ -47,6 +47,16 @@ function runResolverTests(resolver: 'node' | 'webpack') {
       tValid({ code: 'import "./bar/"' }),
       tValid({ code: 'import "."' }),
       tValid({ code: 'import ".."' }),
+      // `main` in `package.json` leads back into the folder of the file, and the
+      // shorter path would lead nowhere
+      tValid({
+        code: 'import ".."',
+        filename: testFilePath('package-with-named-entry/src/cli.js'),
+      }),
+      tValid({
+        code: 'import "../.."',
+        filename: testFilePath('package-with-named-entry/src/tests/main.js'),
+      }),
       tValid({ code: 'import fs from "fs"' }),
 
       // ES modules + noUselessIndex

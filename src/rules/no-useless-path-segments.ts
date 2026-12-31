@@ -250,15 +250,19 @@ export default createRule<[Options?], MessageId>({
         return
       }
 
-      // Report and propose minimal number of required relative parents
-      return reportWithProposedPath(
-        toRelativePath(
-          [
-            ...importPathSplit.slice(0, countExpectedRelativeParents),
-            ...importPathSplit.slice(countImportPathRelativeParents + diff),
-          ].join('/'),
-        ),
+      const proposedPath = toRelativePath(
+        [
+          ...importPathSplit.slice(0, countExpectedRelativeParents),
+          ...importPathSplit.slice(countImportPathRelativeParents + diff),
+        ].join('/'),
       )
+
+      // `main` in `package.json` can send `..` back into the current directory,
+      // and the shorter path then leads to another file or nowhere
+      if (resolve(proposedPath, context) === resolvedPath) {
+        // Report and propose minimal number of required relative parents
+        return reportWithProposedPath(proposedPath)
+      }
     }, options)
   },
 })
