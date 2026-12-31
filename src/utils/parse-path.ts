@@ -36,8 +36,9 @@ export const hasBundlerQuery = (
   path: string | null | undefined,
   resolvePath: (specifier: string) => string | null | undefined,
 ) => {
-  const { pathname, query } = parsePath(specifier)
-  return query !== '' && resolvePath(pathname) === path
+  // like resolvers, from right to left: `#a?b?raw` can be `#a?b` with a query
+  const queryIndex = specifier.lastIndexOf('?')
+  return queryIndex > 0 && resolvePath(specifier.slice(0, queryIndex)) === path
 }
 
 export const stringifyPath = ({ pathname, query, hash }: ParsedPath) =>

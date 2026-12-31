@@ -295,6 +295,16 @@ if (!CASE_SENSITIVE_FS) {
 }
 
 describe('TypeScript', () => {
+  // knows `package/worker?query`, and leaves a further query to the bundler
+  const packageQueryResolver = {
+    name: 'package-query',
+    interfaceVersion: 3 as const,
+    resolve: (specifier: string) =>
+      /^package\/worker\?query(?:\?|$)/.test(specifier)
+        ? { found: true, path: testFilePath('import-query/worker.ts') }
+        : { found: false },
+  }
+
   ruleTester.run(`default`, rule, {
     valid: [
       tValid({
@@ -302,6 +312,13 @@ describe('TypeScript', () => {
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+      }),
+      tValid({
+        code: `import foobar from "package/worker?query?raw"`,
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver-next': [packageQueryResolver],
         },
       }),
       // bundlers give an import with a query a default export of their own
@@ -491,19 +508,7 @@ describe('TypeScript', () => {
         code: `import foobar from "package/worker?query"`,
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
-          'import-x/resolver-next': [
-            {
-              name: 'package-query',
-              interfaceVersion: 3,
-              resolve: (specifier: string) =>
-                specifier === 'package/worker?query'
-                  ? {
-                      found: true,
-                      path: testFilePath('import-query/worker.ts'),
-                    }
-                  : { found: false },
-            },
-          ],
+          'import-x/resolver-next': [packageQueryResolver],
         },
         errors: [
           {
