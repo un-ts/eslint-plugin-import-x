@@ -599,6 +599,15 @@ describe('resolve', () => {
       },
     )
 
+    it.each(['?qs=/a/b', '#/hash', '?a=/b?c=/d#/e', '?name=a.js!./b.js'])(
+      'does not take the slash in %s for a folder',
+      suffix => {
+        const f = path.resolve('test/fixtures/jsx/MyUnCoolComponent.jsx')
+        expect(fileExistsWithCaseSync(f + suffix, cacheSettings)).toBe(true)
+        expect(fileExistsWithCaseSync(file + suffix, cacheSettings)).toBe(false)
+      },
+    )
+
     it('detecting case does not include parent folder path (issue #720)', () => {
       const f = path.resolve(
         process.cwd().toUpperCase(),
@@ -648,6 +657,28 @@ describe('resolve', () => {
         }
       })
     }
+
+    it.each(['EACCES', 'EPERM'])(
+      'does not take the hash of a folder without access for a query (%s)',
+      code => {
+        const f = path.resolve('test/fixtures/JSX#v1/hidden/file.js')
+        const originalReaddirSync = fs.readdirSync
+        const readdirSpy = jest.spyOn(fs, 'readdirSync').mockImplementation(((
+          dir: Parameters<typeof fs.readdirSync>[0],
+        ) => {
+          if (dir === path.dirname(f)) {
+            throw Object.assign(new Error(code), { code })
+          }
+          return originalReaddirSync(dir)
+        }) as typeof fs.readdirSync)
+
+        try {
+          expect(fileExistsWithCaseSync(f, cacheSettings)).toBe(true)
+        } finally {
+          readdirSpy.mockRestore()
+        }
+      },
+    )
   })
 
   describe('rename cache correctness', () => {
