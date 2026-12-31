@@ -21,6 +21,9 @@ import {
 
 const dtsRe = /\.d\.[cm]?ts$/
 
+// at least two letters before the colon, because `C:/foo` is a path on Windows
+const urlRe = /^(?:[a-z][\d+.a-z-]+:|\/\/)/i
+
 const runtimeExtensions = ['js', 'jsx', 'mjs', 'cjs'] as const
 
 const modifierValues = ['always', 'ignorePackages', 'never'] as const
@@ -494,10 +497,12 @@ export default createRule<Options, MessageId>({
           return
         }
 
-        // don't enforce anything on builtins
+        // don't enforce anything on builtins and URLs, a URL is never completed
+        // with an extension
         if (
           !overrideAction &&
-          isBuiltIn(importPathWithQueryString, context.settings)
+          (isBuiltIn(importPathWithQueryString, context.settings) ||
+            urlRe.test(importPathWithQueryString))
         ) {
           return
         }

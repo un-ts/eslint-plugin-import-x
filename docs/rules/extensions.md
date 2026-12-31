@@ -109,6 +109,8 @@ When combining `pathGroupOverrides` with per-extension settings, put those setti
 
 When disallowing the use of certain extensions this rule makes an exception and allows the use of extension when the file would not be resolvable without extension.
 
+Imports from a URL, such as `https://esm.sh/react@18.2.0` or `data:text/javascript,…`, are ignored.
+
 For example, given the following folder structure:
 
 ```pt
