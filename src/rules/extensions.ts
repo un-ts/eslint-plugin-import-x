@@ -22,7 +22,7 @@ import {
 const dtsRe = /\.d\.[cm]?ts$/
 
 // not every `name:`, because that can be an alias, too
-const urlRe = /^(?:[a-z][\d+.a-z-]+:\/\/|data:)/i
+const urlRe = /^(?:[a-z][\d+.a-z-]+:\/\/|(?:data|file):)/i
 
 const runtimeExtensions = ['js', 'jsx', 'mjs', 'cjs'] as const
 
