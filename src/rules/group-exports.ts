@@ -149,14 +149,16 @@ export default createRule<[], MessageId>({
       },
 
       AssignmentExpression(node) {
+        const left = unwrapExpression(node.left)
+
         if (
-          node.left.type !== 'MemberExpression' ||
-          !startsAtCommonJSGlobal(context, node.left)
+          left.type !== 'MemberExpression' ||
+          !startsAtCommonJSGlobal(context, left)
         ) {
           return
         }
 
-        const chain = accessorChain(node.left)
+        const chain = accessorChain(left)
 
         // Assignments to module.exports
         // Deeper assignments are ignored since they just modify what's already being exported

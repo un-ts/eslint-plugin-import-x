@@ -216,7 +216,7 @@ ruleTester.run('group-exports', rule, {
       code: `
         function setup(module) {
           function middle() {
-            if (true) {
+            function inner() {
               type module = number
               module.exports.first = true
               module.exports.second = true
@@ -629,6 +629,39 @@ describe('TypeScript', () => {
         code: `
           (module.exports as any).a = true;
           (module.exports as any).b = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports.a as any) = true;
+          (exports.b as any) = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          exports.a! = true;
+          exports.b! = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (module.exports as any) = {};
+          module.exports.a = true
         `,
         filename: 'foo.ts',
         errors: [
