@@ -10,8 +10,8 @@ import {
 export type Literal = string | number | bigint | boolean | RegExp | null
 
 /**
- * Returns an array with names of the properties in the accessor chain for
- * MemberExpression nodes
+ * Returns the property chain when the member expression starts at the CommonJS
+ * `module` or `exports`, and `undefined` otherwise.
  *
  * Example:
  *
@@ -19,7 +19,10 @@ export type Literal = string | number | bigint | boolean | RegExp | null
  *
  * `module.exports.property = true` => ['module', 'exports', 'property']
  */
-function accessorChain(node: TSESTree.MemberExpression) {
+function commonjsAccessorChain(
+  context: RuleContext,
+  node: TSESTree.MemberExpression,
+): Array<Literal | undefined> | undefined {
   const chain: Array<Literal | undefined> = []
 
   let exp: TSESTree.Expression = node
@@ -36,14 +39,19 @@ function accessorChain(node: TSESTree.MemberExpression) {
 
     const object = unwrapExpression(exp.object)
     if (object.type === 'Identifier') {
-      chain.unshift(object.name)
-      break
+      if (
+        (object.name === 'module' || object.name === 'exports') &&
+        isCommonJSGlobal(context, object)
+      ) {
+        chain.unshift(object.name)
+        return chain
+      }
+
+      return
     }
 
     exp = object
   }
-
-  return chain
 }
 
 /** `module as any` or `(module: any)` => `module` */
@@ -60,28 +68,6 @@ function unwrapExpression(node: TSESTree.Expression) {
   }
 
   return node
-}
-
-/**
- * Whether the accessor chain starts at the CommonJS `module` or `exports`, and
- * not at another object (e.g. `this.exports`) or at an import, a variable or a
- * parameter declared in this file.
- */
-function startsAtCommonJSGlobal(
-  context: RuleContext,
-  node: TSESTree.MemberExpression,
-) {
-  let object = unwrapExpression(node.object)
-
-  while (object.type === 'MemberExpression') {
-    object = unwrapExpression(object.object)
-  }
-
-  return (
-    object.type === 'Identifier' &&
-    (object.name === 'module' || object.name === 'exports') &&
-    isCommonJSGlobal(context, object)
-  )
 }
 
 export type MessageId = 'ExportNamedDeclaration' | 'AssignmentExpression'
@@ -144,14 +130,14 @@ export default createRule<[], MessageId>({
       AssignmentExpression(node) {
         const left = unwrapExpression(node.left)
 
-        if (
-          left.type !== 'MemberExpression' ||
-          !startsAtCommonJSGlobal(context, left)
-        ) {
+        if (left.type !== 'MemberExpression') {
           return
         }
 
-        const chain = accessorChain(left)
+        const chain = commonjsAccessorChain(context, left)
+        if (chain == null) {
+          return
+        }
 
         // Assignments to module.exports
         // Deeper assignments are ignored since they just modify what's already being exported
