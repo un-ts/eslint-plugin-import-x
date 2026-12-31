@@ -1246,6 +1246,25 @@ function makeNewlinesBetweenReport(
       )
       .filter(line => line.trim().length === 0).length
   }
+  // e.g. `vi.mock('./foo')`: the empty lines around it don't separate imports
+  const hasOtherCodeBetween = (
+    currentImport: ImportEntry,
+    previousImport: ImportEntry,
+  ) => {
+    const [, start] = findRootNode(previousImport.node).range
+    const [end] = findRootNode(currentImport.node).range
+    return context.sourceCode.ast.body.some(
+      node =>
+        node.range[0] >= start &&
+        node.range[1] <= end &&
+        node.type !== 'ImportDeclaration' &&
+        !(
+          node.type === 'ExpressionStatement' &&
+          node.expression.type === 'CallExpression' &&
+          isStaticRequire(node.expression)
+        ),
+    )
+  }
   const getIsStartOfDistinctGroup = (
     currentImport: ImportEntryWithRank,
     previousImport: ImportEntryWithRank,
@@ -1268,6 +1287,14 @@ function makeNewlinesBetweenReport(
       currentImport,
       previousImport,
     )
+
+    if (
+      emptyLinesBetween > 0 &&
+      hasOtherCodeBetween(currentImport, previousImport)
+    ) {
+      previousImport = currentImport
+      continue
+    }
 
     const isStartOfDistinctGroup = getIsStartOfDistinctGroup(
       currentImport,
