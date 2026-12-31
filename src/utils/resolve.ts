@@ -92,13 +92,6 @@ export function fileExistsWithCaseSync(
   // base case
   if (dir === '' || parsedPath.root === filepath) {
     result = true
-  } else if (leaf && /[#?]/.test(dir) && !fs.existsSync(dir)) {
-    // the slash is in the query or hash, e.g. `worker-loader?name=foo.js!./foo`
-    result = fileExistsWithCaseSync(
-      stripLastQueryOrHash(filepath),
-      cacheSettings,
-      strict,
-    )
   } else {
     try {
       const filenames = fs.readdirSync(dir)
@@ -128,6 +121,13 @@ export function fileExistsWithCaseSync(
     } catch (error) {
       if (isDirectoryAccessError(error)) {
         result = true
+      } else if (leaf && /[#?]/.test(dir)) {
+        // the slash is in the query or hash, e.g. `worker-loader?name=foo.js!./foo`
+        result = fileExistsWithCaseSync(
+          stripLastQueryOrHash(filepath),
+          cacheSettings,
+          strict,
+        )
       } else {
         throw error
       }

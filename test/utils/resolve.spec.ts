@@ -657,6 +657,28 @@ describe('resolve', () => {
         }
       })
     }
+
+    it.each(['EACCES', 'EPERM'])(
+      'does not take the hash of a folder without access for a query (%s)',
+      code => {
+        const f = path.resolve('test/fixtures/JSX#v1/hidden/file.js')
+        const originalReaddirSync = fs.readdirSync
+        const readdirSpy = jest.spyOn(fs, 'readdirSync').mockImplementation(((
+          dir: Parameters<typeof fs.readdirSync>[0],
+        ) => {
+          if (dir === path.dirname(f)) {
+            throw Object.assign(new Error(code), { code })
+          }
+          return originalReaddirSync(dir)
+        }) as typeof fs.readdirSync)
+
+        try {
+          expect(fileExistsWithCaseSync(f, cacheSettings)).toBe(true)
+        } finally {
+          readdirSpy.mockRestore()
+        }
+      },
+    )
   })
 
   describe('rename cache correctness', () => {
