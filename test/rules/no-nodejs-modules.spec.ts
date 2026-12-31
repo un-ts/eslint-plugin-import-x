@@ -1,9 +1,10 @@
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 
-import { createRuleTestCaseFunctions } from '../utils.js'
+import { createRuleTestCaseFunctions, parsers } from '../utils.js'
 import type { GetRuleModuleMessageIds } from '../utils.js'
 
+import { cjsRequire } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-nodejs-modules'
 
 const ruleTester = new TSESLintRuleTester()
@@ -25,6 +26,11 @@ ruleTester.run('no-nodejs-modules', rule, {
     tValid({ code: 'import foo from "foo"' }),
     tValid({ code: 'import foo from "./"' }),
     tValid({ code: 'import foo from "@scope/foo"' }),
+    tValid({ code: 'import type { Stats } from "fs"' }),
+    tValid({ code: 'import type fs from "fs"' }),
+    tValid({ code: 'import type * as path from "node:path"' }),
+    tValid({ code: 'export type { Stats } from "fs"' }),
+    tValid({ code: 'import type fs = require("fs")' }),
     tValid({ code: 'var _ = require("lodash")' }),
     tValid({ code: 'var find = require("lodash.find")' }),
     tValid({ code: 'var foo = require("./foo")' }),
@@ -74,6 +80,15 @@ ruleTester.run('no-nodejs-modules', rule, {
     }),
   ],
   invalid: [
+    // an inline `type` specifier can leave a side-effect import behind
+    tInvalid({
+      code: 'import { type Stats } from "fs"',
+      errors: [createBuilinError('fs')],
+    }),
+    tInvalid({
+      code: 'import type { Stats } from "fs"; import fs from "fs"',
+      errors: [createBuilinError('fs')],
+    }),
     tInvalid({
       code: 'import path from "path"',
       errors: [createBuilinError('path')],
@@ -117,4 +132,35 @@ ruleTester.run('no-nodejs-modules', rule, {
       errors: [createBuilinError('node:fs')],
     }),
   ],
+})
+
+describe('Flow', () => {
+  const flowRuleTester = new TSESLintRuleTester({
+    languageOptions: {
+      parser: cjsRequire(parsers.BABEL),
+      parserOptions: {
+        requireConfigFile: false,
+        babelOptions: {
+          configFile: false,
+          babelrc: false,
+          presets: ['@babel/flow'],
+          parserOpts: { plugins: ['flow'] },
+        },
+      },
+    },
+  })
+
+  flowRuleTester.run('no-nodejs-modules', rule, {
+    valid: [
+      tValid({ code: 'import type { Stats } from "fs"' }),
+      tValid({ code: 'import typeof fs from "fs"' }),
+      tValid({ code: 'import typeof * as path from "node:path"' }),
+    ],
+    invalid: [
+      tInvalid({
+        code: 'import { typeof Stats } from "fs"',
+        errors: [createBuilinError('fs')],
+      }),
+    ],
+  })
 })
