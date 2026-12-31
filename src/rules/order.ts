@@ -279,7 +279,9 @@ function isSupportedRequireModule(node: TSESTree.Node) {
     decl.init.type === 'CallExpression' &&
     decl.init.callee != null &&
     decl.init.callee.type === 'MemberExpression' &&
-    isRequireExpression(decl.init.callee.object)
+    isRequireExpression(decl.init.callee.object) &&
+    // `require('redis').createClient(config.redis)` has to stay after `config`
+    decl.init.arguments.every(arg => arg.type === 'Literal')
   return isPlainRequire || isRequireWithMemberExpression
 }
 

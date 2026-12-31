@@ -3307,6 +3307,31 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    // reorder fixes cannot be applied to a require whose result is called with
+    // a variable, it can come from the import above
+    tInvalid({
+      code: `
+        const config = require('./config');
+        const client = require('redis').createClient(config.redis);
+      `,
+      output: null,
+      errors: [
+        createOrderError(['`redis` import', 'before', 'import of `./config`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        const config = require('./config');
+        const log = require('debug').debug('app');
+      `,
+      output: `
+        const log = require('debug').debug('app');
+        const config = require('./config');
+      `,
+      errors: [
+        createOrderError(['`debug` import', 'before', 'import of `./config`']),
+      ],
+    }),
     // cannot require in case of not assignment require
     tInvalid({
       code: `
