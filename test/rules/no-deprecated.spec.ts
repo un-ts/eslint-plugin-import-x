@@ -1,6 +1,3 @@
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 import type { AST_NODE_TYPES } from '@typescript-eslint/utils'
@@ -9,6 +6,7 @@ import {
   createRuleTestCaseFunctions,
   SYNTAX_VALID_CASES,
   parsers,
+  testFilePath,
 } from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
@@ -18,11 +16,6 @@ import rule from 'eslint-plugin-import-x/rules/no-deprecated'
 const ruleTester = new TSESLintRuleTester()
 
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>()
-
-const _dirname =
-  typeof __dirname === 'undefined'
-    ? path.dirname(fileURLToPath(import.meta.url))
-    : __dirname
 
 function createDeprecatedDescError(
   description: string,
@@ -503,9 +496,8 @@ describe('TypeScript', () => {
         ...parserConfig,
         languageOptions: {
           parserOptions: {
-            tsconfigRootDir: path.resolve(
-              _dirname,
-              '../fixtures/typescript-export-assign-default-namespace/',
+            tsconfigRootDir: testFilePath(
+              'typescript-export-assign-default-namespace',
             ),
           },
         },
