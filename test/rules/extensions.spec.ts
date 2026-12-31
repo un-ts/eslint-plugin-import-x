@@ -1694,6 +1694,20 @@ describe('TypeScript', () => {
         settings: { 'import-x/resolver': { typescript: true } },
         options: ['ignorePackages', { ts: 'never', tsx: 'never' }],
       }),
+      // #756: `index.js` is the runtime file of `index.d.ts`, and the config
+      // forbids its extension
+      tValid({
+        code: 'import { foo } from "./dist-import/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: { 'import-x/resolver': { typescript: true } },
+        options: ['ignorePackages', { js: 'never', ts: 'never' }],
+      }),
+      tValid({
+        code: 'import { foo } from "./dist-import/index";',
+        filename: testFilePath('./foo.ts'),
+        settings: { 'import-x/resolver': { typescript: true } },
+        options: ['ignorePackages', { js: 'ignorePackages', ts: 'never' }],
+      }),
       // #658: a resolved target with no extension has no extension to add
       tValid({
         code: 'import tool from "./extensions-inference/tool";',
