@@ -24,7 +24,12 @@ const isTypeScriptVersionSupportPreferInline = lazy(() => {
     //
   }
 
-  return !typescriptPkg || !semver.satisfies(typescriptPkg.version!, '>= 4.5')
+  return (
+    !typescriptPkg ||
+    !semver.satisfies(typescriptPkg.version!, '>= 4.5', {
+      includePrerelease: true,
+    })
+  )
 })
 
 export interface Options {
@@ -351,15 +356,20 @@ function getFix(
 
     const [specifiersText] = specifiers.reduce(
       ([result, needsComma, existingIdentifiers], specifier) => {
-        if (preferInline && isTypeScriptVersionSupportPreferInline()) {
+        const isTypeSpecifier =
+          'importNode' in specifier &&
+          specifier.importNode.importKind === 'type'
+
+        // Merging value imports writes no inline `type`
+        if (
+          preferInline &&
+          (first.importKind === 'type' || isTypeSpecifier) &&
+          isTypeScriptVersionSupportPreferInline()
+        ) {
           throw new Error(
             'Your version of TypeScript does not support inline type imports.',
           )
         }
-
-        const isTypeSpecifier =
-          'importNode' in specifier &&
-          specifier.importNode.importKind === 'type'
 
         // Add *only* the new identifiers that don't already exist, and track any new identifiers so we don't add them again in the next loop
         const [specifierText, updatedExistingIdentifiers] =
