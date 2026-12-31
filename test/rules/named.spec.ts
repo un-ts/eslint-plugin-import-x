@@ -225,6 +225,29 @@ ruleTester.run('named', rule, {
       options: [{ commonjs: true }],
     }),
 
+    // destructured calls that are not a `require` with a string
+    tValid({
+      code: 'const { baz } = getBar()',
+      options: [{ commonjs: true }],
+    }),
+    tValid({
+      code: 'const { baz } = getBar(...args)',
+      options: [{ commonjs: true }],
+    }),
+    tValid({
+      code: 'const { baz } = require()',
+      options: [{ commonjs: true }],
+    }),
+    tValid({
+      code: 'const { baz } = require(1)',
+      options: [{ commonjs: true }],
+    }),
+
+    tValid({
+      code: 'const baz = "foo"; const { [baz]: foo } = require("./bar")',
+      options: [{ commonjs: true }],
+    }),
+
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
 
     tValid({
