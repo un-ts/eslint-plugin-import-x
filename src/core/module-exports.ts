@@ -68,10 +68,7 @@ export function mayHaveSyntheticDefault(moduleInfo: ModuleInfo): boolean {
   ) {
     return false
   }
-  return (
-    allowsSyntheticDefault(context) &&
-    mayBeCommonJS(moduleInfo, context.settings)
-  )
+  return allowsSyntheticDefault(context) && mayBeCommonJS(moduleInfo)
 }
 
 /** Whether the module has a default export (including re-exported ones). */

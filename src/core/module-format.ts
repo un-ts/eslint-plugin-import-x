@@ -24,13 +24,12 @@ function isInEsmPackage(filepath: string, settings: PluginSettings) {
  * always, `.mjs` and `.mts` never, anything else unless the nearest
  * `package.json` has `"type": "module"`.
  */
-export function mayBeCommonJS(
-  moduleInfo: ModuleInfo,
-  settings: PluginSettings,
-): boolean {
-  const filepath = moduleInfo.path
+export function mayBeCommonJS(moduleInfo: ModuleInfo): boolean {
+  const { context, path: filepath } = moduleInfo
   if (/\.c[jt]s$/.test(filepath)) {
     return true
   }
-  return !/\.m[jt]s$/.test(filepath) && !isInEsmPackage(filepath, settings)
+  return (
+    !/\.m[jt]s$/.test(filepath) && !isInEsmPackage(filepath, context.settings)
+  )
 }
