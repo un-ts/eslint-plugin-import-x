@@ -1300,6 +1300,20 @@ describe('TypeScript', () => {
   ]
 
   const invalid: RuleRunTests<typeof rule>['invalid'] = [
+    // no space around the braces
+    tInvalid({
+      code: "import type {x} from './foo'; import def, {type y}from './foo'",
+      output: "import type {x,y} from './foo'; import def from './foo'",
+      ...parserConfig,
+      errors: [createDuplicatedError('./foo'), createDuplicatedError('./foo')],
+    }),
+    tInvalid({
+      code: "import type{x} from './foo'; import {y} from './foo'",
+      output: "import {type x,y} from './foo'; ",
+      ...parserConfig,
+      options: [{ 'prefer-inline': true }],
+      errors: [createDuplicatedError('./foo'), createDuplicatedError('./foo')],
+    }),
     tInvalid({
       code: "import typeof { A } from './foo'; import typeof { B } from './foo'",
       output: "import typeof { A, B } from './foo'; ",

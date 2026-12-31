@@ -411,6 +411,13 @@ const TS_ONLY: RuleRunTests<typeof rule> = {
         },
       ],
     },
+    // no space before `from`
+    {
+      code: "import Foo, { type Bar }from 'Foo';",
+      output: "import Foo from 'Foo';\nimport type {Bar} from 'Foo';",
+      options: ['prefer-top-level'],
+      errors: [{ messageId: 'topLevel', type: AST_NODE_TYPES.ImportSpecifier }],
+    },
     // string specifier names (arbitrary module namespace identifiers)
     {
       code: `import { type "a-b" as AB } from 'Foo';`,

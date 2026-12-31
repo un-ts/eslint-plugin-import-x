@@ -98,6 +98,11 @@ ruleTester.run('no-empty-named-blocks', rule, {
   ],
   invalid: [
     tInvalid({
+      code: `import Default, {}from 'mod';`,
+      output: `import Default from 'mod';`,
+      errors: [{ messageId: 'emptyNamed' }],
+    }),
+    tInvalid({
       code: `import from, {} from 'mod';`,
       output: `import from from 'mod';`,
       errors: [{ messageId: 'emptyNamed' }],

@@ -1,6 +1,6 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
-import { createRule, getValue } from '../utils/index.js'
+import { createRule, getValue, removeBeforeFrom } from '../utils/index.js'
 
 function isComma(token: TSESTree.Token): token is TSESTree.PunctuatorToken {
   return token.type === 'Punctuator' && token.value === ','
@@ -328,7 +328,7 @@ export default createRule<[Options?], MessageId>({
                   }
 
                   fixes.push(
-                    fixer.removeRange([
+                    removeBeforeFrom(fixer, sourceCode, [
                       comma!.range[0],
                       closingBrace!.range[1],
                     ]),

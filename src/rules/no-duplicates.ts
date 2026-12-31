@@ -10,6 +10,7 @@ import {
   isTypeOnlyImportOrExport,
   lazy,
   parse,
+  removeBeforeFrom,
   resolve,
 } from '../utils/index.js'
 
@@ -427,7 +428,7 @@ function getFix(
         fixes.push(
           fixer.removeRange([
             typeIdentifierToken.range[0],
-            typeIdentifierToken.range[1] + 1,
+            sourceCode.getTokenAfter(typeIdentifierToken)!.range[0],
           ]),
         )
       }
@@ -685,7 +686,7 @@ function getTypeImportFix(
       } else if (getDefaultImportName(node)) {
         // `import def, {type b} from './foo'` becomes `import def from './foo'`
         fixes.push(
-          fixer.removeRange([
+          removeBeforeFrom(fixer, sourceCode, [
             node.specifiers[0].range[1],
             sourceCode.getTokenAfter(named[named.length - 1], token =>
               isPunctuator(token, '}'),
