@@ -472,9 +472,9 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
 
 /**
  * TS `export = X` — doesn't declare anything itself, but changes what's being
- * exported: the referenced declarations become the exports, and every member of
- * a referenced `namespace`/`module` block is exported whether or not it is
- * individually marked.
+ * exported: the referenced declarations become the exports, together with the
+ * members of a referenced `namespace`/`module` block, see
+ * `inferNamespaceMembers`.
  */
 function handleTsExportAssignment(
   walk: Walk,
@@ -531,9 +531,13 @@ function handleTsExportAssignment(
     walk.facts.hasUnknownMembers = true
   }
 
+  const blocks: NamespaceBlock[] = []
   for (const decl of exportedDecls) {
     if (decl.type === 'TSModuleDeclaration') {
-      inferNamespaceMembers(walk, decl)
+      const block = inferNamespaceMembers(walk, decl)
+      if (block) {
+        blocks.push(block)
+      }
     } else {
       // export as default
       addOwnExport(walk, 'default', {
@@ -542,14 +546,24 @@ function handleTsExportAssignment(
       })
     }
   }
+
+  // the lists may name members of any block
+  const members = new Map(walk.facts.ownExports)
+  for (const block of blocks) {
+    inferNamespaceSpecifiers(walk, block, members)
+  }
 }
 
 /**
  * Every member of an `export =`-referenced `namespace N { … }` block is an
- * export, explicitly marked or not. These names are all inferred —
+ * export, explicitly marked or not, unless the block has an `export { … }`
+ * list: then the unmarked ones are private. These names are all inferred —
  * `hasExplicitExport` skips them.
  */
-function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
+function inferNamespaceMembers(
+  walk: Walk,
+  decl: TSESTree.TSModuleDeclaration,
+): NamespaceBlock | undefined {
   const type = decl.body?.type
 
   // @ts-expect-error - legacy parser type
@@ -582,28 +596,80 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
   if (!decl.body?.body) {
     return
   }
+  const lists = decl.body.body.filter(
+    node => node.type === 'ExportNamedDeclaration' && !node.declaration,
+  ) as TSESTree.ExportNamedDeclaration[]
+  const privates: AstModuleFacts['ownExports'] = new Map()
+  const privateWalk = {
+    ...walk,
+    facts: { ...walk.facts, ownExports: privates },
+  }
   for (const moduleBlockNode of decl.body.body) {
+    const target =
+      lists.length > 0 && moduleBlockNode.type !== 'ExportNamedDeclaration'
+        ? privateWalk
+        : walk
     const namespaceDecl =
       moduleBlockNode.type === 'ExportNamedDeclaration'
         ? moduleBlockNode.declaration
         : moduleBlockNode
 
     if (!namespaceDecl) {
-      // TypeScript can check this for us; we needn't
+      // `export { … }`, see `inferNamespaceSpecifiers`
     } else if (namespaceDecl.type === 'VariableDeclaration') {
       for (const d of namespaceDecl.declarations) {
         recursivePatternCapture(d.id, id => {
-          addOwnExport(walk, (id as TSESTree.Identifier).name, {
+          addOwnExport(target, (id as TSESTree.Identifier).name, {
             getDoc: walk.captureDoc(decl, namespaceDecl, moduleBlockNode),
             inferred: true,
           })
         })
       }
     } else if ('id' in namespaceDecl) {
-      addOwnExport(walk, (namespaceDecl.id as TSESTree.Identifier).name, {
+      addOwnExport(target, (namespaceDecl.id as TSESTree.Identifier).name, {
         getDoc: walk.captureDoc(moduleBlockNode),
         inferred: true,
         kind: declarationKind(namespaceDecl),
+      })
+    }
+  }
+  return { lists, privates }
+}
+
+/** The `export { … }` lists of a namespace block and what is private in it. */
+interface NamespaceBlock {
+  lists: TSESTree.ExportNamedDeclaration[]
+  privates: AstModuleFacts['ownExports']
+}
+
+/**
+ * `export { Compiler, type Configuration }` in an `export =`-referenced
+ * namespace, as in the types of webpack. A listed name is private in the block,
+ * one of the `members` which the merged blocks declare as exports, or a binding
+ * of the file, in this order.
+ */
+function inferNamespaceSpecifiers(
+  walk: Walk,
+  { lists, privates }: NamespaceBlock,
+  members: AstModuleFacts['ownExports'],
+) {
+  for (const list of lists) {
+    for (const s of list.specifiers) {
+      const exported = getValue(s.exported)
+      const local = getValue(s.local)
+      const own: AstOwnExport = privates.get(local) ??
+        members.get(local) ?? {
+          namespaceTargetPath: namespaceTargetOf(walk, local),
+          ...walk.bindings().get(local),
+        }
+      // a declaration that shares the name
+      const sameName = walk.facts.ownExports.get(exported)
+      const typeOnly = list.exportKind === 'type' || s.exportKind === 'type'
+      addOwnExport(walk, exported, {
+        ...own,
+        getDoc: () => own.getDoc?.() ?? sameName?.getDoc?.(),
+        ...(typeOnly && { typeOnly: true }),
+        inferred: true,
       })
     }
   }

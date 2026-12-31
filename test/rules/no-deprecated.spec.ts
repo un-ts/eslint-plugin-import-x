@@ -6,6 +6,7 @@ import {
   createRuleTestCaseFunctions,
   SYNTAX_VALID_CASES,
   parsers,
+  testFilePath,
 } from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
@@ -472,6 +473,34 @@ describe('TypeScript', () => {
           createDeprecatedDescError("Don't use this!", 'Identifier'),
         ],
         ...parserConfig,
+      }),
+      // exported by a list in the namespace
+      tInvalid({
+        code: "import { Old, Merged, Mixed } from './typescript-export-assign-namespace-scopes'",
+        errors: [
+          createDeprecatedDescError('Use something else', 'ImportSpecifier'),
+          createDeprecatedDescError('Use the other one', 'ImportSpecifier'),
+          createDeprecatedDescError('Use the third one', 'ImportSpecifier'),
+        ],
+        ...parserConfig,
+      }),
+      // the listed `default` counts with `esModuleInterop`, too
+      tInvalid({
+        code: "import Old from './typescript-export-assign-namespace-scopes'",
+        errors: [
+          createDeprecatedDescError(
+            'Use something else',
+            'ImportDefaultSpecifier',
+          ),
+        ],
+        ...parserConfig,
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: testFilePath(
+              'typescript-export-assign-default-namespace',
+            ),
+          },
+        },
       }),
     ],
   })

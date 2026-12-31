@@ -312,7 +312,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import foobar from "./typescript-export-assign-function"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -320,7 +319,13 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import foobar from "./typescript-export-assign-mixed"`,
-
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+      }),
+      tValid({
+        code: `import foobar from "./typescript-export-assign-namespace-list"`,
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -328,7 +333,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import foobar from "./typescript-export-assign-default-reexport"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -336,7 +340,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import React from "./typescript-export-assign-default-namespace"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -352,7 +355,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import Foo from "./typescript-export-as-default-namespace"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -369,7 +371,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import Foo from "./typescript-export-react-test-renderer"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -385,7 +386,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import Foo from "./typescript-extended-config"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -401,7 +401,6 @@ describe('TypeScript', () => {
       }),
       tValid({
         code: `import foobar from "./typescript-export-assign-property"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -410,7 +409,6 @@ describe('TypeScript', () => {
       // `moduleResolution: "bundler"` implies `allowSyntheticDefaultImports`
       tValid({
         code: `import React from "./typescript-export-assign-default-namespace"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -479,7 +477,6 @@ describe('TypeScript', () => {
     invalid: [
       tInvalid({
         code: `import foobar from "./typescript"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -495,7 +492,6 @@ describe('TypeScript', () => {
       }),
       tInvalid({
         code: `import React from "./typescript-export-assign-default-namespace"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -511,7 +507,6 @@ describe('TypeScript', () => {
       }),
       tInvalid({
         code: `import FooBar from "./typescript-export-as-default-namespace"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -527,7 +522,6 @@ describe('TypeScript', () => {
       }),
       tInvalid({
         code: `import Foo from "./typescript-export-as-default-namespace"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -556,7 +550,6 @@ describe('TypeScript', () => {
       // synthesized only for `export =`, not for a module with named exports
       tInvalid({
         code: `import foobar from "./typescript"`,
-
         settings: {
           'import-x/parsers': { [parsers.TS]: ['.ts'] },
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },

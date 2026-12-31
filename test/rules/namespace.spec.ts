@@ -347,7 +347,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
       import * as foo from "./typescript-declare-nested"
       foo.bar.MyFunction()
     `,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -356,7 +355,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: `import { foobar } from "./typescript-declare-interface"`,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -365,7 +363,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: 'export * from "typescript/lib/typescript.d"',
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -374,7 +371,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: 'export = function name() {}',
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -946,6 +942,23 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./typescript-export-assign-class-merged"; ns.method(); const { inherited } = ns',
         settings,
       }),
+      // `export { Plugin, type Options, … }` in the namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; ns.imported(); const { Plugin } = ns',
+        settings,
+      }),
+      // `export { Plugin as Hooks, Plugin as Replaced }`, values next to
+      // interfaces of these names
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; new ns.Hooks(); new ns.Replaced()',
+        settings,
+      }),
+      // names of one block hide those of the file, and `Merged` is a type and a
+      // namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-scopes"; new ns.Private(); console.log(ns.shadowed.inner, ns.Merged.inner)',
+        settings,
+      }),
       // used as types only
       tValid({
         code: 'import * as ns from "./export-type-star/types"; let x: ns.MyType',
@@ -1018,6 +1031,31 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./typescript-export-assign-class-merged"; console.log(ns.Options)',
         settings,
         errors: [createNotFoundInNamespaceError('Options', 'ns')],
+      }),
+      // types only
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; console.log(ns.Options, ns.Renamed)',
+        settings,
+        errors: [
+          createNotFoundInNamespaceError('Options', 'ns'),
+          createNotFoundInNamespaceError('Renamed', 'ns'),
+        ],
+      }),
+      // `Hooks` is the interface of the file, not `Plugin as Hooks`, and `Later`
+      // is an interface of the next block
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; console.log(ns.PluginHooks, ns.Earlier)',
+        settings,
+        errors: [
+          createNotFoundInNamespaceError('PluginHooks', 'ns'),
+          createNotFoundInNamespaceError('Earlier', 'ns'),
+        ],
+      }),
+      // the other block does not see the private class `Shape`
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-scopes"; new ns.Outer()',
+        settings,
+        errors: [createNotFoundInNamespaceError('Outer', 'ns')],
       }),
       tInvalid({
         code: 'import { b } from "./deep/a"; interface X extends b.T {}',
