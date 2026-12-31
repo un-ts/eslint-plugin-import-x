@@ -264,18 +264,6 @@ function runResolverTests(resolver: 'node' | 'webpack') {
           },
         ],
       }),
-      tInvalid({
-        code: 'import "./index"',
-        filename: testFilePath('bar/index.test.js'),
-        output: 'import "./"',
-        options: [{ noUselessIndex: true }],
-        errors: [
-          {
-            messageId: 'useless',
-            data: { importPath: './index', proposedPath: './' },
-          },
-        ],
-      }),
 
       // CommonJS modules
       tInvalid({

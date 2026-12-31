@@ -202,9 +202,12 @@ export default createRule<[Options?], MessageId>({
           }
         }
 
-        // `package.json` can send an import of the directory to another file
-        if (!resolvedPath || resolve(proposedPath, context) === resolvedPath) {
-          return reportWithProposedPath(proposedPath)
+        // `package.json` can send an import of the directory to another file,
+        // and a resolver can read `..` as the file next to the directory
+        for (const directory of [proposedPath, `${parentDirectory}/`]) {
+          if (!resolvedPath || resolve(directory, context) === resolvedPath) {
+            return reportWithProposedPath(directory)
+          }
         }
       }
 
