@@ -24,6 +24,8 @@ Valid:
 import SomeDefaultClass, * as names from './mod'
 // Flow `type` import from same module is fine
 import type SomeType from './mod'
+// and so is Flow `typeof` import
+import typeof SomeClass from './mod'
 ```
 
 ...whereas here, both `./mod` imports will be reported:
