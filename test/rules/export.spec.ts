@@ -44,6 +44,11 @@ ruleTester.run('export', rule, {
     tValid({ code: 'let foo; export { foo, foo as bar }' }),
     tValid({ code: 'let bar; export { bar }; export * from "./export-all"' }),
     tValid({ code: 'export * from "./export-all"' }),
+    // #742: an `export *` that can't be analyzed may provide any name
+    tValid({ code: 'export * from "./re-export-common-star"' }),
+    tValid({ code: 'export * from "./re-export-missing-star"' }),
+    tValid({ code: 'export * from "./re-export-malformed-star"' }),
+    tValid({ code: 'export * from "./re-export-dynamic-import-cjs-star"' }),
     tValid({ code: 'export * from "./does-not-exist"' }),
     // CommonJS with a dynamic `import()`: what it exports is unknown
     tValid({ code: 'export * from "./dynamic-import-in-commonjs"' }),
@@ -268,6 +273,14 @@ ruleTester.run('export', rule, {
       errors: [
         { messageId: 'multiNamed', data: { name: 'FOO' }, line: 2 },
         { messageId: 'multiNamed', data: { name: 'FOO' }, line: 3 },
+      ],
+    }),
+
+    // every `export *` can be analyzed, and none provides a name
+    tInvalid({
+      code: 'export * from "./cycles/star/empty-a"',
+      errors: [
+        { messageId: 'noNamed', data: { module: './cycles/star/empty-a' } },
       ],
     }),
 
@@ -679,6 +692,11 @@ describe('TypeScript', () => {
       // two paths to one module
       ['diamond', 'foo'],
       ['foo', 'diamond'],
+      // next to an `export *` that can't be analyzed
+      ['builtin-star', 'ordinary-star'],
+      ['ordinary-star', 'builtin-star'],
+      ['unresolved-star', 'missing-type'],
+      ['missing-type', 'unresolved-star'],
       // imported, then exported
       ['imported', 'foo'],
       ['foo', 'imported'],
@@ -748,6 +766,18 @@ describe('TypeScript', () => {
       tInvalid({
         code: `
           export * from "./export-type-star/foo";
+          export * from "./export-type-star/default-value-barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // different bindings, one next to an `export *` that can't be analyzed
+      tInvalid({
+        code: `
+          export * from "./export-type-star/builtin-star";
           export * from "./export-type-star/default-value-barrel";
         `,
         errors: [

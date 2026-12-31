@@ -35,6 +35,21 @@ export function hasAnyExports(
   return false
 }
 
+/** Whether an `export *` leads to a module that can't be analyzed. */
+export function reachesUnresolvedStar(
+  moduleInfo: ModuleInfo,
+  seen = new Set<string>(),
+): boolean {
+  if (seen.has(moduleInfo.path)) {
+    return false
+  }
+  seen.add(moduleInfo.path)
+  return moduleInfo.starExports.some(star => {
+    const target = star.resolveTarget()
+    return target == null || reachesUnresolvedStar(target, seen)
+  })
+}
+
 /**
  * True if `name` is exported, expanding `export * from` — but a `default`
  * export must be explicitly re-exported, `export *` never forwards it. Note
@@ -123,8 +138,9 @@ export function lookupExport(
  * Where an exported name is declared, following re-export chains and names that
  * are imported and then exported.
  *
- * @returns `undefined` when that is not one known declaration: a module on the
- *   way is unanalyzable, or `export *` paths lead to different declarations.
+ * @returns `undefined` when that is not one known declaration: a named link
+ *   leads to an unanalyzable module, or `export *` paths lead to different
+ *   declarations. An `export *` that can't be analyzed is skipped.
  */
 export function resolveExportOrigin(
   moduleInfo: ModuleInfo,
@@ -169,10 +185,11 @@ function findExportOrigin(
   let origin: string | undefined
   for (const star of moduleInfo.starExports) {
     const target = star.resolveTarget()
-    if (target?.hasExport(name) === false) {
+    // an unanalyzable target may export the name too, but that can't be proven
+    if (!target?.hasExport(name)) {
       continue
     }
-    const found = target ? resolveExportOrigin(target, name, seen) : undefined
+    const found = resolveExportOrigin(target, name, seen)
     if (found === undefined || (origin !== undefined && origin !== found)) {
       return
     }

@@ -70,6 +70,7 @@ ruleTester.run('named', rule, {
     tValid({ code: 'import { ActionTypes } from "./qc"' }),
     tValid({ code: 'import {a, b, c, d} from "./re-export"' }),
     tValid({ code: 'import {a, b, c} from "./re-export-common-star"' }),
+    tValid({ code: 'import {a, b, c} from "./re-export-missing-star"' }),
     tValid({ code: 'import {RuleTester} from "./re-export-node_modules"' }),
 
     tValid({

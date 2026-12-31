@@ -74,6 +74,23 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   tValid({
     code: 'import * as names from "./re-export-names"; console.log(names.foo);',
   }),
+  // #742: an `export *` that can't be analyzed may provide any name
+  tValid({
+    code: 'import * as names from "./re-export-common-star"; console.log(names.a); const { b } = names',
+  }),
+  tValid({
+    code: 'export defport, * as names from "./re-export-common-star"',
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
+  tValid({
+    code: 'import * as names from "./re-export-missing-star"; console.log(names.a)',
+  }),
+  tValid({
+    code: 'import * as names from "./re-export-malformed-star"; console.log(names.a)',
+  }),
+  tValid({
+    code: 'import * as names from "./re-export-dynamic-import-cjs-star"; console.log(names.a)',
+  }),
   tValid({
     code: "import * as elements from './jsx';",
     languageOptions: {
@@ -468,6 +485,15 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   tInvalid({
     code: "import * as names from './named-exports'; console.log(names.c)",
     errors: [createNotFoundInNamespaceError('c', 'names')],
+  }),
+
+  // every `export *` can be analyzed, and none provides a name
+  tInvalid({
+    code: 'import * as names from "./cycles/star/empty-a"; console.log(names.a)',
+    errors: [
+      { messageId: 'noNamesFound', data: { module: './cycles/star/empty-a' } },
+      createNotFoundInNamespaceError('a', 'names'),
+    ],
   }),
 
   tInvalid({
@@ -885,6 +911,26 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./export-type-star/type-and-value-paths"; console.log(ns.foo)',
         settings,
       }),
+      // #742: an unresolved `export *` may provide any name
+      tValid({
+        code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.other); class Y extends ns.Other implements ns.Type {}',
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/star-cycle-a"; const { other } = ns; const el = <ns.Other />',
+        languageOptions: {
+          parserOptions: { ecmaFeatures: { jsx: true } },
+        },
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/unresolved-type-star"; interface X extends ns.Other {}',
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/missing-star"; console.log(ns.other)',
+        settings,
+      }),
       // an unresolved `export *` may provide a value of the same name
       tValid({
         code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.missing)',
@@ -1036,6 +1082,12 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./export-type-star/unresolved-type-star"; console.log(ns.missing)',
         settings,
         errors: [createNotFoundInNamespaceError('missing', 'ns')],
+      }),
+      // `export *` never provides a default
+      tInvalid({
+        code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.default)',
+        settings,
+        errors: [createNotFoundInNamespaceError('default', 'ns')],
       }),
       // destructuring
       tInvalid({

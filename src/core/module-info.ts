@@ -29,7 +29,12 @@ import { hasDeprecationMarker } from './module-doc.js'
 import { mayBeCommonJS } from './module-format.js'
 import type { LexedEsModule } from './module-lexer.js'
 import { LEXABLE_EXTENSIONS_PATTERN, lexModule } from './module-lexer.js'
-import { hasAnyExports, hasExport, lookupExport } from './resolve-exports.js'
+import {
+  hasAnyExports,
+  hasExport,
+  lookupExport,
+  reachesUnresolvedStar,
+} from './resolve-exports.js'
 
 const log = debug('eslint-plugin-import-x:core:module-info')
 
@@ -560,11 +565,12 @@ export class ModuleInfo {
     const starExports: AstModuleFacts['starExports'] = []
     let starReexportCount = 0
     for (const imp of lexed.imports) {
-      if (imp.starReexport) {
-        // counted before resolution: an unresolvable target still exports
-        starReexportCount += 1
-      }
       const p = resolvePath(imp.specifier)
+      if (imp.starReexport) {
+        // also when it can't be resolved: such a target still exports
+        starReexportCount += 1
+        starExports.push({ targetPath: p })
+      }
       if (p == null) {
         continue
       }
@@ -578,9 +584,6 @@ export class ModuleInfo {
         list.push(declaration)
       } else {
         imports.set(p, [declaration])
-      }
-      if (imp.starReexport) {
-        starExports.push({ targetPath: p })
       }
     }
 
@@ -689,7 +692,11 @@ export class ModuleInfo {
 
     for (const { targetPath, typeOnly } of facts.starExports) {
       info.starExports.push({
-        resolveTarget: () => resolveExports(targetPath),
+        resolveTarget: () => {
+          const target = targetPath == null ? null : resolveExports(targetPath)
+          // a file with a syntax error may export any name
+          return target?.parseError ? null : target
+        },
         ...(typeOnly && { typeOnly }),
       })
     }
@@ -796,6 +803,14 @@ export class ModuleInfo {
   /** Whether the module exports anything at all (`export *` included). */
   get hasExports(): boolean {
     return memoize(this, 'hasExports', () => hasAnyExports(this))
+  }
+
+  /**
+   * Whether an `export *` leads to a module that can't be analyzed (CommonJS,
+   * ignored or missing), so the module may export more names than are known.
+   */
+  get hasUnresolvedStar(): boolean {
+    return memoize(this, 'hasUnresolvedStar', () => reachesUnresolvedStar(this))
   }
 
   /**

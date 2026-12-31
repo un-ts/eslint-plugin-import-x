@@ -85,8 +85,8 @@ export interface AstModuleFacts {
   cacheable: boolean
   ownExports: Map<string, AstOwnExport>
   reexports: Map<string, AstReexport>
-  /** `export * from '...'` targets by resolved path. */
-  starExports: Array<{ targetPath: string; typeOnly?: true }>
+  /** `export * from '...'` targets by resolved path, `null` when unresolved. */
+  starExports: Array<{ targetPath: string | null; typeOnly?: true }>
   /**
    * `export =` names a variable or a class merged with a namespace: the type of
    * the variable and the static members of the class are not followed.
@@ -363,12 +363,10 @@ function handleExportAll(walk: Walk, n: TSESTree.ExportAllDeclaration) {
     })
     return
   }
-  if (p != null) {
-    walk.facts.starExports.push({
-      targetPath: p,
-      ...(n.exportKind === 'type' && { typeOnly: true }),
-    })
-  }
+  walk.facts.starExports.push({
+    targetPath: p,
+    ...(n.exportKind === 'type' && { typeOnly: true }),
+  })
 }
 
 /**
