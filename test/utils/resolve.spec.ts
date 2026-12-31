@@ -599,6 +599,15 @@ describe('resolve', () => {
       },
     )
 
+    it.each(['?qs=/a/b', '#/hash', '?a=/b?c=/d#/e', '?name=a.js!./b.js'])(
+      'does not take the slash in %s for a folder',
+      suffix => {
+        const f = path.resolve('test/fixtures/jsx/MyUnCoolComponent.jsx')
+        expect(fileExistsWithCaseSync(f + suffix, cacheSettings)).toBe(true)
+        expect(fileExistsWithCaseSync(file + suffix, cacheSettings)).toBe(false)
+      },
+    )
+
     it('detecting case does not include parent folder path (issue #720)', () => {
       const f = path.resolve(
         process.cwd().toUpperCase(),

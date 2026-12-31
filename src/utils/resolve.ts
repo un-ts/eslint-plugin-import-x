@@ -55,6 +55,11 @@ function isDirectoryAccessError(error: unknown): boolean {
   )
 }
 
+function stripLastQueryOrHash(filepath: string) {
+  const index = Math.max(filepath.lastIndexOf('?'), filepath.lastIndexOf('#'))
+  return index > 0 ? filepath.slice(0, index) : null
+}
+
 // https://stackoverflow.com/a/27382838
 export function fileExistsWithCaseSync(
   filepath: string | null,
@@ -87,6 +92,13 @@ export function fileExistsWithCaseSync(
   // base case
   if (dir === '' || parsedPath.root === filepath) {
     result = true
+  } else if (leaf && /[#?]/.test(dir) && !fs.existsSync(dir)) {
+    // the slash is in the query or hash, e.g. `worker-loader?name=foo.js!./foo`
+    result = fileExistsWithCaseSync(
+      stripLastQueryOrHash(filepath),
+      cacheSettings,
+      strict,
+    )
   } else {
     try {
       const filenames = fs.readdirSync(dir)
@@ -101,17 +113,11 @@ export function fileExistsWithCaseSync(
         const isMissing = !hasCaseInsensitiveMatch
 
         if (isMissing && leaf) {
-          const queryIndex = filepath.lastIndexOf('?')
-          const hashIndex = filepath.lastIndexOf('#')
-          const index = Math.max(queryIndex, hashIndex)
+          const strippedPath = stripLastQueryOrHash(filepath)
 
           result =
-            index > 0 &&
-            fileExistsWithCaseSync(
-              filepath.slice(0, index),
-              cacheSettings,
-              strict,
-            )
+            strippedPath != null &&
+            fileExistsWithCaseSync(strippedPath, cacheSettings, strict)
         } else {
           // We tolerate case-insensitive matches if there are no case-insensitive matches.
           // It'll fail anyway on the leaf node if the file truly doesn't exist (if it doesn't
