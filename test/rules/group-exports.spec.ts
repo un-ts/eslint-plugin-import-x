@@ -421,6 +421,29 @@ ruleTester.run('group-exports', rule, {
         { messageId: 'AssignmentExpression' },
       ],
     }),
+    // an ambient Flow declaration doesn't shadow the CommonJS one
+    tInvalid({
+      code: `
+        declare var exports: any
+        exports.first = true
+        exports.second = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 3 },
+        { messageId: 'AssignmentExpression', line: 4 },
+      ],
+    }),
+    // Flow casts don't hide the CommonJS object
+    tInvalid({
+      code: `
+        (module: any).exports.first = true;
+        (module: any).exports.second = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 2 },
+        { messageId: 'AssignmentExpression', line: 3 },
+      ],
+    }),
   ],
 })
 
@@ -461,6 +484,14 @@ describe('TypeScript', () => {
             (module as any).exports.first = true;
             (module as any).exports.second = true
           }
+        `,
+        filename: 'foo.ts',
+      }),
+      // a wrapped object that is not the CommonJS one
+      tValid({
+        code: `
+          (module.x as any).exports.first = true;
+          (module.x as any).exports.second = true
         `,
         filename: 'foo.ts',
       }),
@@ -521,6 +552,39 @@ describe('TypeScript', () => {
           ],
         }),
       ),
+      tInvalid({
+        code: `
+          (module as any).exports = {};
+          (module as any).exports.a = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports as any).a = true;
+          (exports as any).b = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (module.exports as any).a = true;
+          (module.exports as any).b = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
     ],
   })
 })

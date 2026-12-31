@@ -1,9 +1,9 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
 import {
   createRule,
-  declaredVariable,
+  isCommonJSGlobal,
   isInTSModuleBlock,
 } from '../utils/index.js'
 
@@ -24,52 +24,49 @@ function accessorChain(node: TSESTree.MemberExpression) {
 
   let exp: TSESTree.Expression = node
 
-  do {
+  while (exp.type === 'MemberExpression') {
     if ('name' in exp.property) {
       chain.unshift(exp.property.name)
     } else if ('value' in exp.property) {
       chain.unshift(exp.property.value)
     }
 
-    if (exp.object.type === 'Identifier') {
-      chain.unshift(exp.object.name)
+    const object = unwrapExpression(exp.object)
+    if (object.type === 'Identifier') {
+      chain.unshift(object.name)
       break
     }
 
-    exp = exp.object
-  } while (exp.type === 'MemberExpression')
+    exp = object
+  }
 
   return chain
 }
 
-/** `module as any` => `module` */
-function unwrapTSExpression(node: TSESTree.Expression) {
+type TypeCastExpression = TSESTree.Expression & {
+  type: 'TypeCastExpression'
+  expression: TSESTree.Expression
+}
+
+function isTypeCastExpression(
+  node: TSESTree.Expression,
+): node is TypeCastExpression {
+  return (node.type as string) === 'TypeCastExpression'
+}
+
+/** `module as any` or `(module: any)` => `module` */
+function unwrapExpression(node: TSESTree.Expression) {
   while (
     node.type === 'TSAsExpression' ||
     node.type === 'TSNonNullExpression' ||
     node.type === 'TSSatisfiesExpression' ||
-    node.type === 'TSTypeAssertion'
+    node.type === 'TSTypeAssertion' ||
+    isTypeCastExpression(node)
   ) {
     node = node.expression
   }
 
   return node
-}
-
-/**
- * Whether the definition only exists for TypeScript: a type, a type-only import
- * or an ambient (`declare`) declaration.
- */
-function isTypeOnlyDefinition(def: TSESLint.Scope.Definition) {
-  return (
-    def.type === 'Type' ||
-    [def.node, def.parent].some(
-      node =>
-        node != null &&
-        (('declare' in node && node.declare) ||
-          ('importKind' in node && node.importKind === 'type')),
-    )
-  )
 }
 
 /**
@@ -81,23 +78,16 @@ function startsAtCommonJSGlobal(
   context: RuleContext,
   node: TSESTree.MemberExpression,
 ) {
-  let object = unwrapTSExpression(node.object)
+  let object = unwrapExpression(node.object)
 
   while (object.type === 'MemberExpression') {
-    object = unwrapTSExpression(object.object)
+    object = unwrapExpression(object.object)
   }
 
-  if (
-    object.type !== 'Identifier' ||
-    (object.name !== 'module' && object.name !== 'exports')
-  ) {
-    return false
-  }
-
-  // Type-only definitions have no runtime value, so the name still refers to
-  // the CommonJS one.
-  return !declaredVariable(context, object)?.defs.some(
-    def => !isTypeOnlyDefinition(def),
+  return (
+    object.type === 'Identifier' &&
+    (object.name === 'module' || object.name === 'exports') &&
+    isCommonJSGlobal(context, object)
   )
 }
 
