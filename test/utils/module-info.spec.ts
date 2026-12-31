@@ -935,11 +935,11 @@ describe('ModuleInfo', () => {
           languageOptions: { parserOptions: { tsconfigRootDir: dir } },
         })!
       const barrel = lint()
-      expect(mayHaveSyntheticDefault(barrel, settings)).toBe(true)
+      expect(mayHaveSyntheticDefault(barrel)).toBe(true)
 
       write('package.json', '{"type":"module"}')
       expect(lint()).toBe(barrel)
-      expect(mayHaveSyntheticDefault(barrel, settings)).toBe(false)
+      expect(mayHaveSyntheticDefault(barrel)).toBe(false)
     })
 
     it('keeps a change seen in the middle of a lint', () => {

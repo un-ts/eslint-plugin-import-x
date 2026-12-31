@@ -46,7 +46,7 @@ export default createRule<[], MessageId>({
       } else if (
         !imports.hasUnknownExports &&
         imports.getExport('default') === undefined &&
-        !mayHaveSyntheticDefault(imports, context.settings)
+        !mayHaveSyntheticDefault(imports)
       ) {
         context.report({
           node: defaultSpecifier,

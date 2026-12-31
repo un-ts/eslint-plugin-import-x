@@ -1,5 +1,3 @@
-import type { PluginSettings } from '../types.js'
-
 import type { DefaultExportSourceName } from './ast-module.js'
 import { allowsSyntheticDefault } from './ast-module.js'
 import { mayBeCommonJS } from './module-format.js'
@@ -53,10 +51,7 @@ const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
  * Not a part of the analysis: it depends on `package.json`, and a cached
  * analysis is only checked against the module's own file.
  */
-export function mayHaveSyntheticDefault(
-  moduleInfo: ModuleInfo,
-  settings: PluginSettings,
-): boolean {
+export function mayHaveSyntheticDefault(moduleInfo: ModuleInfo): boolean {
   const {
     context,
     ownExports,
@@ -73,7 +68,10 @@ export function mayHaveSyntheticDefault(
   ) {
     return false
   }
-  return allowsSyntheticDefault(context) && mayBeCommonJS(moduleInfo, settings)
+  return (
+    allowsSyntheticDefault(context) &&
+    mayBeCommonJS(moduleInfo, context.settings)
+  )
 }
 
 /** Whether the module has a default export (including re-exported ones). */
