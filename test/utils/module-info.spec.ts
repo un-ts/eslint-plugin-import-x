@@ -11,9 +11,11 @@ import {
   getExportDoc,
   getExportKind,
   getExportNames,
+  getExportOrigin,
   getModuleDoc,
   getStarExportPaths,
   mayExposeValue,
+  mayHaveSyntheticDefault,
   ModuleInfo,
   resolveDeepExport,
 } from 'eslint-plugin-import-x/core/index'
@@ -739,6 +741,104 @@ describe('ModuleInfo', () => {
       expect(getExportKind(moduleInfo, 'missing')).toBe('type')
     })
 
+    it.each([
+      ['foo', 'foo'],
+      ['barrel', 'foo'],
+      ['imported', 'foo'],
+      ['mixed', 'foo'],
+      ['ordinary-star', 'foo'],
+      ['diamond', 'foo'],
+      // next to an `export *` that can't be analyzed
+      ['builtin-star', 'foo'],
+      // `export { foo as default }`
+      ['default-specifier', 'default'],
+    ])('finds the declaration of `foo` through %s', (source, name) => {
+      const moduleInfo = ModuleInfo.get(
+        `./export-type-star/${source}`,
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, name)).toBe(
+        `${testFilePath('export-type-star/foo.ts')}\0foo`,
+      )
+    })
+
+    it.each([
+      ['js/a.js', 'c', 'js/base.js', 'x'],
+      ['js/b.js', 'c', 'js/base.js', 'x'],
+      ['js/x.js', 'c', 'js/base.js', 'y'],
+      ['js/a.js', 'd', 'js/base.js', 'fn'],
+      ['js/b.js', 'd', 'js/base.js', 'fn'],
+      ['a.ts', 'c', 'base.ts', 'x'],
+      ['b.ts', 'c', 'base.ts', 'x'],
+      ['x.ts', 'c', 'base.ts', 'y'],
+      ['a.ts', 'd', 'base.ts', 'fn'],
+      ['b.ts', 'd', 'base.ts', 'fn'],
+    ])(
+      'finds the local name behind `%s` exporting `%s`',
+      (source, name, declaring, localName) => {
+        const moduleInfo = ModuleInfo.get(
+          `./export-same-variable/${source}`,
+          context,
+        )!
+        expect(getExportOrigin(moduleInfo, name)).toBe(
+          `${testFilePath(`export-same-variable/${declaring}`)}\0${localName}`,
+        )
+      },
+    )
+
+    it.each(['default-value', 'default-namespace'])(
+      'takes `export default foo` for a declaration in %s',
+      source => {
+        const moduleInfo = ModuleInfo.get(
+          `./export-type-star/${source}`,
+          context,
+        )!
+        expect(getExportOrigin(moduleInfo, 'default')).toBe(
+          `${testFilePath(`export-type-star/${source}.ts`)}\0default`,
+        )
+      },
+    )
+
+    it.each([
+      // `export *` does not export a default
+      ['ordinary-star', 'default'],
+      // only the CommonJS module may export the name
+      ['unresolved-star', 'other'],
+    ])('has no known declaration in %s for `%s`', (source, name) => {
+      const moduleInfo = ModuleInfo.get(
+        `./export-type-star/${source}`,
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, name)).toBeUndefined()
+    })
+
+    it('finds a declaration next to an unresolved `export *`', () => {
+      const moduleInfo = ModuleInfo.get(
+        './export-type-star/unresolved-star',
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, 'missing')).toBe(
+        `${testFilePath('export-type-star/missing-type.ts')}\0missing`,
+      )
+    })
+
+    it('has no single declaration for a type and a value of two modules', () => {
+      const moduleInfo = ModuleInfo.get(
+        './export-type-star/type-and-value-stars',
+        context,
+      )!
+      expect(getExportKind(moduleInfo, 'missing')).toBe('both')
+      expect(getExportOrigin(moduleInfo, 'missing')).toBeUndefined()
+    })
+
+    it('has no declaration for a name that only imports itself', () => {
+      const moduleInfo = ModuleInfo.get(
+        './export-type-star/import-cycle',
+        context,
+      )!
+      expect(getExportOrigin(moduleInfo, 'loop')).toBeUndefined()
+    })
+
     it('reads import-equals bindings, not expression names', () => {
       const moduleInfo = ModuleInfo.get(
         './export-type-star/binding-edges',
@@ -845,14 +945,39 @@ describe('ModuleInfo', () => {
       write('becomes-barrel.ts', "export * from './becomes-dep'\n")
       const barrel = get('becomes-barrel')
       expect(barrel.hasExports).toBe(false)
+      expect(barrel.hasUnresolvedStar).toBe(true)
       expect(getStarExportPaths(barrel)).toEqual([])
 
       write('becomes-dep.ts', 'export const now = 1\n')
       expect(get('becomes-barrel')).toBe(barrel)
       expect(barrel.hasExports).toBe(true)
+      expect(barrel.hasUnresolvedStar).toBe(false)
       expect(getStarExportPaths(barrel)).toEqual([
         path.join(dir, 'becomes-dep.ts'),
       ])
+    })
+
+    it('notices that the package of declarations becomes an ES module', () => {
+      write('package.json', '{}')
+      write('tsconfig.json', '{"compilerOptions":{"esModuleInterop":true}}')
+      write('synthetic-dep.d.ts', 'export const x: number\n')
+      write('synthetic-barrel.d.ts', "export * from './synthetic-dep'\n")
+      const settings = {
+        ...context.settings,
+        'import-x/cache': { lifetime: 0 },
+      }
+      const lint = () =>
+        ModuleInfo.get('./stale-dependency/synthetic-barrel', {
+          ...context,
+          settings,
+          languageOptions: { parserOptions: { tsconfigRootDir: dir } },
+        })!
+      const barrel = lint()
+      expect(mayHaveSyntheticDefault(barrel)).toBe(true)
+
+      write('package.json', '{"type":"module"}')
+      expect(lint()).toBe(barrel)
+      expect(mayHaveSyntheticDefault(barrel)).toBe(false)
     })
 
     it('keeps a change seen in the middle of a lint', () => {

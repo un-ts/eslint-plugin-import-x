@@ -1257,6 +1257,23 @@ describe('TypeScript', () => {
       languageOptions: { parser: require(parsers.BABEL) },
       options: [{ 'prefer-inline': true }],
     }),
+    // Flow's `import typeof` only imports types
+    ...[
+      "import typeof { A } from './foo'; import { b } from './foo'",
+      "import { b } from './foo'; import typeof { A } from './foo'",
+      "import typeof A from './foo'; import B from './foo'",
+      "import typeof { A } from './foo'; import type { B } from './foo'",
+      "import typeof { A } from './foo'; import './foo'",
+      "import { typeof A } from './foo'; import './foo'",
+    ].flatMap(code =>
+      [false, true].map(preferInline =>
+        tValid({
+          code,
+          languageOptions: { parser: require(parsers.BABEL) },
+          options: [{ 'prefer-inline': preferInline }],
+        }),
+      ),
+    ),
     // the namespace import loads another entry point of the same file
     tValid({
       code: "import * as NS from 'svelte'; import type { A } from 'svelte/easing'; import 'svelte/easing'",
@@ -1283,6 +1300,12 @@ describe('TypeScript', () => {
   ]
 
   const invalid: RuleRunTests<typeof rule>['invalid'] = [
+    tInvalid({
+      code: "import typeof { A } from './foo'; import typeof { B } from './foo'",
+      output: "import typeof { A, B } from './foo'; ",
+      languageOptions: { parser: require(parsers.BABEL) },
+      errors: [createDuplicatedError('./foo'), createDuplicatedError('./foo')],
+    }),
     tInvalid({
       code: "import type * as x from './foo'; import type * as y from './foo'",
       ...parserConfig,
@@ -2528,4 +2551,81 @@ it('does not read a declaration file whose imports the whitelist splits', () => 
   } finally {
     readFileSync.mockRestore()
   }
+})
+
+describe('with `prefer-inline`, the installed TypeScript', () => {
+  const valueImports = "import { a } from 'foo'; import { b } from 'foo'"
+  const typeImports = "import { a } from 'foo'; import type { B } from 'foo'"
+
+  async function fix(code: string, version?: string, parser = parsers.TS) {
+    jest.resetModules()
+    jest.doMock('typescript/package.json', () => {
+      if (!version) {
+        throw new Error("Cannot find module 'typescript/package.json'")
+      }
+      return { version }
+    })
+    try {
+      // The rule reads the version once, so load it anew
+      const { default: freshRule } =
+        await import('eslint-plugin-import-x/rules/no-duplicates')
+      const linter = new TSESLint.Linter({ configType: 'flat' })
+      return linter.verifyAndFix(
+        code,
+        [
+          {
+            files: ['**/*.ts'],
+            languageOptions: { parser: require(parser) },
+            plugins: { 'import-x': { rules: { 'no-duplicates': freshRule } } },
+            rules: {
+              'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
+            },
+          },
+        ],
+        { filename: 'foo.ts' },
+      ).output
+    } finally {
+      jest.dontMock('typescript/package.json')
+      jest.resetModules()
+    }
+  }
+
+  it.each([undefined, '4.4.4'])(
+    'does not matter for value imports (%s)',
+    async version => {
+      await expect(fix(valueImports, version)).resolves.toBe(
+        "import { a, b } from 'foo'; ",
+      )
+    },
+  )
+
+  it.each(['4.5.0-beta', '6.0.1-rc', '7.0.0-dev.20260101', '4.5.0'])(
+    'can be %s for type imports',
+    async version => {
+      await expect(fix(typeImports, version)).resolves.toBe(
+        "import { a, type B } from 'foo'; ",
+      )
+    },
+  )
+
+  it.each([undefined, '4.4.4'])(
+    'has to know inline types for type imports (%s)',
+    async version => {
+      const message = /does not support inline type imports/
+      await expect(fix(typeImports, version)).rejects.toThrow(message)
+      await expect(
+        fix("import type { B } from 'foo'; import { a } from 'foo'", version),
+      ).rejects.toThrow(message)
+    },
+  )
+
+  it('does not matter for Flow `typeof` imports', async () => {
+    await expect(
+      fix(
+        "import typeof { A } from 'foo'; import typeof { B } from 'foo'",
+        undefined,
+        parsers.BABEL,
+      ),
+    ).resolves.toBe("import typeof { A, B } from 'foo'; ")
+  })
 })

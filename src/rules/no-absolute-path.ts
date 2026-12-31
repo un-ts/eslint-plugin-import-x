@@ -5,6 +5,7 @@ import {
   createRule,
   moduleVisitor,
   makeOptionsSchema,
+  resolve,
 } from '../utils/index.js'
 import type { ModuleOptions } from '../utils/index.js'
 
@@ -43,6 +44,15 @@ export default createRule<[ModuleOptions?], MessageId>({
           // `.config/x` would be a package name, so only `..` paths are left as is
           if (relativePath !== '..' && !relativePath.startsWith('../')) {
             relativePath = `./${relativePath}`
+          }
+          // `/logo.svg` can also be a URL from the root of a dev server, such as
+          // Vite's `public` directory, so check that both paths are the same file
+          const resolvedPath = resolve(source.value, context)
+          if (
+            !resolvedPath ||
+            resolve(relativePath, context) !== resolvedPath
+          ) {
+            return null
           }
           return fixer.replaceText(source, JSON.stringify(relativePath))
         },

@@ -24,7 +24,12 @@ const isTypeScriptVersionSupportPreferInline = lazy(() => {
     //
   }
 
-  return !typescriptPkg || !semver.satisfies(typescriptPkg.version!, '>= 4.5')
+  return (
+    !typescriptPkg ||
+    !semver.satisfies(typescriptPkg.version!, '>= 4.5', {
+      includePrerelease: true,
+    })
+  )
 })
 
 export interface Options {
@@ -150,7 +155,7 @@ function splitSideEffectImports(
         !loadedByNamespace.has(node),
     )
     const rest = nodes.filter(node => !sideEffects.includes(node))
-    if (rest.every(isTypeOnlyImport)) {
+    if (rest.every(isTypeOnlyImportOrExport)) {
       result.push([module, sideEffects], [module, rest])
     } else {
       result.push([module, nodes])
@@ -351,15 +356,20 @@ function getFix(
 
     const [specifiersText] = specifiers.reduce(
       ([result, needsComma, existingIdentifiers], specifier) => {
-        if (preferInline && isTypeScriptVersionSupportPreferInline()) {
+        const isTypeSpecifier =
+          'importNode' in specifier &&
+          specifier.importNode.importKind === 'type'
+
+        // Merging value imports writes no inline `type`
+        if (
+          preferInline &&
+          (first.importKind === 'type' || isTypeSpecifier) &&
+          isTypeScriptVersionSupportPreferInline()
+        ) {
           throw new Error(
             'Your version of TypeScript does not support inline type imports.',
           )
         }
-
-        const isTypeSpecifier =
-          'importNode' in specifier &&
-          specifier.importNode.importKind === 'type'
 
         // Add *only* the new identifiers that don't already exist, and track any new identifiers so we don't add them again in the next loop
         const [specifierText, updatedExistingIdentifiers] =
@@ -798,19 +808,6 @@ function hasResolutionMode(node: TSESTree.ImportDeclaration) {
   )
 }
 
-// `import type {a}` or `import {type a, type b}`
-function isTypeOnlyImport(node: TSESTree.ImportDeclaration) {
-  return (
-    node.importKind === 'type' ||
-    (node.specifiers.length > 0 &&
-      node.specifiers.every(
-        specifier =>
-          specifier.type === 'ImportSpecifier' &&
-          specifier.importKind === 'type',
-      ))
-  )
-}
-
 // Get the name of the default import of `node`, if any.
 function getDefaultImportName(node: TSESTree.ImportDeclaration) {
   const defaultSpecifier = node.specifiers.find(
@@ -917,6 +914,8 @@ export interface ModuleMap {
   defaultTypesImported: Map<string, TSESTree.ImportDeclaration[]>
   namespaceTypesImported: Map<string, TSESTree.ImportDeclaration[]>
   namedTypesImported: Map<string, TSESTree.ImportDeclaration[]>
+  typeofImported: Map<string, TSESTree.ImportDeclaration[]>
+  namespaceTypeofImported: Map<string, TSESTree.ImportDeclaration[]>
   reexported: Map<string, Reexport[]>
   typeReexported: Map<string, Reexport[]>
 }
@@ -1138,6 +1137,8 @@ export default createRule<[Options?], MessageId>({
           defaultTypesImported: new Map(),
           namespaceTypesImported: new Map(),
           namedTypesImported: new Map(),
+          typeofImported: new Map(),
+          namespaceTypeofImported: new Map(),
           reexported: new Map(),
           typeReexported: new Map(),
         }
@@ -1148,6 +1149,14 @@ export default createRule<[Options?], MessageId>({
 
     function getImportMap(n: TSESTree.ImportDeclaration) {
       const map = getModuleMap(n)
+
+      // Flow's `import typeof` can't be merged with value or `import type` imports
+      // @ts-expect-error - flow type
+      if (n.importKind === 'typeof') {
+        return hasNamespace(n)
+          ? map.namespaceTypeofImported
+          : map.typeofImported
+      }
 
       if (n.importKind === 'type') {
         if (
@@ -1232,6 +1241,8 @@ export default createRule<[Options?], MessageId>({
             checkImports(splitModules(map.defaultTypesImported), context)
             checkImports(splitModules(map.namespaceTypesImported), context)
             checkImports(splitModules(map.namedTypesImported), context)
+            checkImports(splitModules(map.typeofImported), context)
+            checkImports(splitModules(map.namespaceTypeofImported), context)
             checkImports(splitModules(map.reexported), context, true)
             checkImports(splitModules(map.typeReexported), context, true)
           }

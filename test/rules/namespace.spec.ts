@@ -50,6 +50,20 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   }),
 
   tValid({ code: "import * as foo from './empty-folder';" }),
+  // CommonJS with a dynamic `import()`: what it exports is unknown
+  tValid({
+    code: 'import * as foo from "./dynamic-import-in-commonjs"; console.log(foo.something);',
+  }),
+  tValid({
+    code: 'import * as foo from "./dynamic-import-cjs-ext.cjs"; const { p } = foo;',
+  }),
+  tValid({
+    code: 'import { ns } from "./dynamic-import-cjs-reexports"; console.log(ns.p);',
+  }),
+  tValid({
+    code: 'export defport, * as names from "./dynamic-import-in-commonjs"',
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
   tValid({
     code: 'import * as names from "./named-exports"; console.log((names.b).c); ',
   }),
@@ -59,6 +73,23 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
   }),
   tValid({
     code: 'import * as names from "./re-export-names"; console.log(names.foo);',
+  }),
+  // #742: an `export *` that can't be analyzed may provide any name
+  tValid({
+    code: 'import * as names from "./re-export-common-star"; console.log(names.a); const { b } = names',
+  }),
+  tValid({
+    code: 'export defport, * as names from "./re-export-common-star"',
+    languageOptions: { parser: require(parsers.BABEL) },
+  }),
+  tValid({
+    code: 'import * as names from "./re-export-missing-star"; console.log(names.a)',
+  }),
+  tValid({
+    code: 'import * as names from "./re-export-malformed-star"; console.log(names.a)',
+  }),
+  tValid({
+    code: 'import * as names from "./re-export-dynamic-import-cjs-star"; console.log(names.a)',
   }),
   tValid({
     code: "import * as elements from './jsx';",
@@ -316,7 +347,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
       import * as foo from "./typescript-declare-nested"
       foo.bar.MyFunction()
     `,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -325,7 +355,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: `import { foobar } from "./typescript-declare-interface"`,
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -334,7 +363,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: 'export * from "typescript/lib/typescript.d"',
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -343,7 +371,6 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 
   tValid({
     code: 'export = function name() {}',
-
     settings: {
       'import-x/parsers': { [parsers.TS]: ['.ts'] },
       'import-x/resolver': { 'eslint-import-resolver-typescript': true },
@@ -432,6 +459,17 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
 ]
 
 let invalid: RuleRunTests<typeof rule>['invalid'] = [
+  // an ES module with only a dynamic `import()` exports nothing
+  tInvalid({
+    code: 'import * as foo from "./dynamic-import-esm-ext.mjs"; console.log(foo.p);',
+    errors: [
+      {
+        messageId: 'noNamesFound',
+        data: { module: './dynamic-import-esm-ext.mjs' },
+      },
+      createNotFoundInNamespaceError('p', 'foo'),
+    ],
+  }),
   tInvalid({
     code: `
       import * as names from './named-exports'
@@ -443,6 +481,15 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
   tInvalid({
     code: "import * as names from './named-exports'; console.log(names.c)",
     errors: [createNotFoundInNamespaceError('c', 'names')],
+  }),
+
+  // every `export *` can be analyzed, and none provides a name
+  tInvalid({
+    code: 'import * as names from "./cycles/star/empty-a"; console.log(names.a)',
+    errors: [
+      { messageId: 'noNamesFound', data: { module: './cycles/star/empty-a' } },
+      createNotFoundInNamespaceError('a', 'names'),
+    ],
   }),
 
   tInvalid({
@@ -617,6 +664,28 @@ let invalid: RuleRunTests<typeof rule>['invalid'] = [
         ecmaFeatures: {
           jsx: true,
         },
+      },
+    },
+  }),
+
+  // the closing tag mirrors the opening tag, so it is reported once
+  tInvalid({
+    code: 'import * as Names from "./named-exports"; const Foo = () => <Names.e></Names.e>',
+    errors: [createNotFoundInNamespaceError('e', 'Names')],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+    },
+  }),
+
+  // a member of a nested namespace
+  tInvalid({
+    code: 'import { "b" as b } from "./deep/a"; const Foo = () => <b.c.nope />',
+    errors: [createNotFoundInNamespaceDeepError('nope', 'b.c')],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
       },
     },
   }),
@@ -838,9 +907,56 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./export-type-star/type-and-value-paths"; console.log(ns.foo)',
         settings,
       }),
+      // #742: an unresolved `export *` may provide any name
+      tValid({
+        code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.other); class Y extends ns.Other implements ns.Type {}',
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/star-cycle-a"; const { other } = ns; const el = <ns.Other />',
+        languageOptions: {
+          parserOptions: { ecmaFeatures: { jsx: true } },
+        },
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/unresolved-type-star"; interface X extends ns.Other {}',
+        settings,
+      }),
+      tValid({
+        code: 'import * as ns from "./export-type-star/missing-star"; console.log(ns.other)',
+        settings,
+      }),
       // an unresolved `export *` may provide a value of the same name
       tValid({
         code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.missing)',
+        settings,
+      }),
+      // the type of the variable has more members than the namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-variable-merged"; ns.method(); const { method } = ns',
+        settings,
+      }),
+      // so do the static members of the class
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-class-merged"; ns.method(); const { inherited } = ns',
+        settings,
+      }),
+      // `export { Plugin, type Options, … }` in the namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; ns.imported(); const { Plugin } = ns',
+        settings,
+      }),
+      // `export { Plugin as Hooks, Plugin as Replaced }`, values next to
+      // interfaces of these names
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; new ns.Hooks(); new ns.Replaced()',
+        settings,
+      }),
+      // names of one block hide those of the file, and `Merged` is a type and a
+      // namespace
+      tValid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-scopes"; new ns.Private(); console.log(ns.shadowed.inner, ns.Merged.inner)',
         settings,
       }),
       // used as types only
@@ -907,6 +1023,41 @@ describe('TypeScript type-only exports', () => {
         errors: [createNotFoundInNamespaceError('Missing', 'ns')],
       }),
       tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-variable-merged"; console.log(ns.Assigned)',
+        settings,
+        errors: [createNotFoundInNamespaceError('Assigned', 'ns')],
+      }),
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-class-merged"; console.log(ns.Options)',
+        settings,
+        errors: [createNotFoundInNamespaceError('Options', 'ns')],
+      }),
+      // types only
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; console.log(ns.Options, ns.Renamed)',
+        settings,
+        errors: [
+          createNotFoundInNamespaceError('Options', 'ns'),
+          createNotFoundInNamespaceError('Renamed', 'ns'),
+        ],
+      }),
+      // `Hooks` is the interface of the file, not `Plugin as Hooks`, and `Later`
+      // is an interface of the next block
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-list"; console.log(ns.PluginHooks, ns.Earlier)',
+        settings,
+        errors: [
+          createNotFoundInNamespaceError('PluginHooks', 'ns'),
+          createNotFoundInNamespaceError('Earlier', 'ns'),
+        ],
+      }),
+      // the other block does not see the private class `Shape`
+      tInvalid({
+        code: 'import * as ns from "./typescript-export-assign-namespace-scopes"; new ns.Outer()',
+        settings,
+        errors: [createNotFoundInNamespaceError('Outer', 'ns')],
+      }),
+      tInvalid({
         code: 'import { b } from "./deep/a"; interface X extends b.T {}',
         settings,
         errors: [createNotFoundInNamespaceError('T', 'b')],
@@ -969,6 +1120,12 @@ describe('TypeScript type-only exports', () => {
         code: 'import * as ns from "./export-type-star/unresolved-type-star"; console.log(ns.missing)',
         settings,
         errors: [createNotFoundInNamespaceError('missing', 'ns')],
+      }),
+      // `export *` never provides a default
+      tInvalid({
+        code: 'import * as ns from "./export-type-star/unresolved-star"; console.log(ns.default)',
+        settings,
+        errors: [createNotFoundInNamespaceError('default', 'ns')],
       }),
       // destructuring
       tInvalid({

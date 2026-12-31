@@ -44,7 +44,14 @@ ruleTester.run('export', rule, {
     tValid({ code: 'let foo; export { foo, foo as bar }' }),
     tValid({ code: 'let bar; export { bar }; export * from "./export-all"' }),
     tValid({ code: 'export * from "./export-all"' }),
+    // #742: an `export *` that can't be analyzed may provide any name
+    tValid({ code: 'export * from "./re-export-common-star"' }),
+    tValid({ code: 'export * from "./re-export-missing-star"' }),
+    tValid({ code: 'export * from "./re-export-malformed-star"' }),
+    tValid({ code: 'export * from "./re-export-dynamic-import-cjs-star"' }),
     tValid({ code: 'export * from "./does-not-exist"' }),
+    // CommonJS with a dynamic `import()`: what it exports is unknown
+    tValid({ code: 'export * from "./dynamic-import-in-commonjs"' }),
 
     // #328: "export * from" does not export a default
     tValid({ code: 'export default foo; export * from "./bar"' }),
@@ -269,10 +276,28 @@ ruleTester.run('export', rule, {
       ],
     }),
 
+    // every `export *` can be analyzed, and none provides a name
+    tInvalid({
+      code: 'export * from "./cycles/star/empty-a"',
+      errors: [
+        { messageId: 'noNamed', data: { module: './cycles/star/empty-a' } },
+      ],
+    }),
+
     // #328: "export * from" does not export a default
     tInvalid({
       code: 'export * from "./default-export"',
       errors: [{ messageId: 'noNamed', data: { module: './default-export' } }],
+    }),
+    // an ES module with only a dynamic `import()` exports nothing
+    tInvalid({
+      code: 'export * from "./dynamic-import-esm-ext.mjs"',
+      errors: [
+        {
+          messageId: 'noNamed',
+          data: { module: './dynamic-import-esm-ext.mjs' },
+        },
+      ],
     }),
 
     tInvalid({
@@ -650,6 +675,224 @@ describe('TypeScript', () => {
         errors: [
           { messageId: 'multiNamed', data: { name: 'CycleType' }, line: 2 },
           { messageId: 'multiNamed', data: { name: 'CycleType' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+    ],
+  })
+
+  ruleTester.run('export (one binding through several `export *`)', rule, {
+    valid: [
+      // re-exported by name
+      ['foo', 'barrel'],
+      ['barrel', 'foo'],
+      // re-exported by another `export *`
+      ['ordinary-star', 'mixed'],
+      ['mixed', 'ordinary-star'],
+      // two paths to one module
+      ['diamond', 'foo'],
+      ['foo', 'diamond'],
+      // next to an `export *` that can't be analyzed
+      ['builtin-star', 'ordinary-star'],
+      ['ordinary-star', 'builtin-star'],
+      ['unresolved-star', 'missing-type'],
+      ['missing-type', 'unresolved-star'],
+      // imported, then exported
+      ['imported', 'foo'],
+      ['foo', 'imported'],
+      // one namespace, through `export * as` and an import
+      ['namespaces', 'namespace-imported'],
+      // `export { ns as default }` in plain JavaScript
+      [
+        '../export-default-namespace/specifier-left.js',
+        '../export-default-namespace/right.js',
+      ],
+      // one variable and one function, each exported under two names
+      ['../export-same-variable/a.ts', '../export-same-variable/b.ts'],
+      ['../export-same-variable/js/a.js', '../export-same-variable/js/b.js'],
+      // one export that is a variable and a type
+      [
+        '../export-same-variable/swapped-t.ts',
+        '../export-same-variable/swapped-t-star.ts',
+      ],
+    ].map(([first, second]) =>
+      tValid({
+        code: `
+          export * from "./export-type-star/${first}";
+          export * from "./export-type-star/${second}";
+        `,
+        ...parserConfig,
+      }),
+    ),
+    invalid: [
+      // different bindings
+      tInvalid({
+        code: `
+          export * from './named-export-collision/a';
+          export * from './named-export-collision/b';
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'FOO' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'FOO' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      tInvalid({
+        code: `
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/barrel";
+          export const foo = 2;
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
+      // the type side is the same class, the value side only comes from the second
+      tInvalid({
+        code: `
+          export type * from "./export-type-star/mixed";
+          export * from "./export-type-star/ordinary-star";
+          export const C = 2;
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'C' }, line: 3 },
+          { messageId: 'multiNamed', data: { name: 'C' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
+      // `export default foo` is a new binding with the value of `foo`
+      tInvalid({
+        code: `
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/default-value-barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // different bindings, one next to an `export *` that can't be analyzed
+      tInvalid({
+        code: `
+          export * from "./export-type-star/builtin-star";
+          export * from "./export-type-star/default-value-barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // `export default ns` is a new binding too, also in plain JavaScript
+      tInvalid({
+        code: `
+          export * from "./export-default-namespace/left.js";
+          export * from "./export-default-namespace/right.js";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // a variable `x`, and another one that is exported as `x`
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/a.ts";
+          export * from "./export-same-variable/x.ts";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/js/a.js";
+          export * from "./export-same-variable/js/x.js";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // the first one is a type as well, which is not the variable
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/merged-t.ts";
+          export * from "./export-same-variable/merged-u.ts";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // the variable `x`, exported as `T` next to a type, and the variable `T`
+      tInvalid({
+        code: `
+          export * from "./export-same-variable/swapped-t.ts";
+          export * from "./export-same-variable/swapped-u.ts";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'c' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // an export named `*` is not the namespace of its module
+      tInvalid({
+        code: `
+          export * from "./export-type-star/star-name-barrel";
+          export * from "./export-type-star/star-name-namespace";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'ns' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'ns' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      // the value comes from another module than the type of the same name
+      tInvalid({
+        code: `
+          export * from "./export-type-star/type-and-value-stars";
+          export * from "./export-type-star/missing-type";
+          export type missing = string;
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'missing' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'missing' }, line: 3 },
+          { messageId: 'multiNamed', data: { name: 'missing' }, line: 4 },
+        ],
+        ...parserConfig,
+      }),
+      // the same module twice
+      tInvalid({
+        code: `
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/barrel";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 2 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+        ],
+        ...parserConfig,
+      }),
+      tInvalid({
+        code: `
+          export * from "./export-type-star/barrel";
+          export * from "./export-type-star/foo";
+          export * from "./export-type-star/foo";
+        `,
+        errors: [
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 3 },
+          { messageId: 'multiNamed', data: { name: 'foo' }, line: 4 },
         ],
         ...parserConfig,
       }),

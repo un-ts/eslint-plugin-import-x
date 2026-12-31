@@ -279,7 +279,9 @@ function isSupportedRequireModule(node: TSESTree.Node) {
     decl.init.type === 'CallExpression' &&
     decl.init.callee != null &&
     decl.init.callee.type === 'MemberExpression' &&
-    isRequireExpression(decl.init.callee.object)
+    isRequireExpression(decl.init.callee.object) &&
+    // `require('redis').createClient(config.redis)` has to stay after `config`
+    decl.init.arguments.every(arg => arg.type === 'Literal')
   return isPlainRequire || isRequireWithMemberExpression
 }
 
@@ -404,11 +406,22 @@ function canMoveImportPastCode(
 
 // Unlike an import, `exports.a = a` runs where it is, so it only moves past other
 // exports: moved past other code, it could run before what it uses is defined
+// Not when the right side reads `exports`/`module`: `exports.a = exports.b` has to
+// stay after `exports.b = ...`
 function isCJSExportStatement(context: RuleContext, node: TSESTree.Node) {
   return (
     node.type === 'ExpressionStatement' &&
     node.expression.type === 'AssignmentExpression' &&
-    !!getNamedCJSExports(context, node.expression.left)?.length
+    !!getNamedCJSExports(context, node.expression.left)?.length &&
+    context.sourceCode
+      .getTokens(node.expression.right)
+      .every(
+        token =>
+          !(
+            token.type === 'Identifier' &&
+            (token.value === 'exports' || token.value === 'module')
+          ),
+      )
   )
 }
 

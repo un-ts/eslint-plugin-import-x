@@ -3307,6 +3307,31 @@ ruleTester.run('order', rule, {
         createOrderError(['`fs` import', 'before', 'import of `async`']),
       ],
     }),
+    // reorder fixes cannot be applied to a require whose result is called with
+    // a variable, it can come from the import above
+    tInvalid({
+      code: `
+        const config = require('./config');
+        const client = require('redis').createClient(config.redis);
+      `,
+      output: null,
+      errors: [
+        createOrderError(['`redis` import', 'before', 'import of `./config`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        const config = require('./config');
+        const log = require('debug').debug('app');
+      `,
+      output: `
+        const log = require('debug').debug('app');
+        const config = require('./config');
+      `,
+      errors: [
+        createOrderError(['`debug` import', 'before', 'import of `./config`']),
+      ],
+    }),
     // cannot require in case of not assignment require
     tInvalid({
       code: `
@@ -3886,6 +3911,39 @@ ruleTester.run('order', rule, {
         createOrderError(['`defaults` export', 'before', 'export of `format`']),
         createOrderError(['`options` export', 'before', 'export of `parse`']),
       ],
+    }),
+    // Don't move a CommonJS export before the export its value is read from
+    tInvalid({
+      code: `
+        exports.b = b;
+        exports.a = exports.b;
+      `,
+      output: null,
+      options: [
+        {
+          named: {
+            cjsExports: true,
+          },
+          alphabetize: { order: 'asc' },
+        },
+      ],
+      errors: [createOrderError(['`a` export', 'before', 'export of `b`'])],
+    }),
+    tInvalid({
+      code: `
+        exports.b = b;
+        exports.a = module.exports.b;
+      `,
+      output: null,
+      options: [
+        {
+          named: {
+            cjsExports: true,
+          },
+          alphabetize: { order: 'asc' },
+        },
+      ],
+      errors: [createOrderError(['`a` export', 'before', 'export of `b`'])],
     }),
     // multi-line named specifiers & trailing commas
     tInvalid({

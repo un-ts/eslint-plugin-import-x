@@ -70,6 +70,7 @@ ruleTester.run('named', rule, {
     tValid({ code: 'import { ActionTypes } from "./qc"' }),
     tValid({ code: 'import {a, b, c, d} from "./re-export"' }),
     tValid({ code: 'import {a, b, c} from "./re-export-common-star"' }),
+    tValid({ code: 'import {a, b, c} from "./re-export-missing-star"' }),
     tValid({ code: 'import {RuleTester} from "./re-export-node_modules"' }),
 
     tValid({
@@ -225,6 +226,29 @@ ruleTester.run('named', rule, {
       options: [{ commonjs: true }],
     }),
 
+    // destructured calls that are not a `require` with a string
+    tValid({
+      code: 'const { baz } = getBar()',
+      options: [{ commonjs: true }],
+    }),
+    tValid({
+      code: 'const { baz } = getBar(...args)',
+      options: [{ commonjs: true }],
+    }),
+    tValid({
+      code: 'const { baz } = require()',
+      options: [{ commonjs: true }],
+    }),
+    tValid({
+      code: 'const { baz } = require(1)',
+      options: [{ commonjs: true }],
+    }),
+
+    tValid({
+      code: 'const baz = "foo"; const { [baz]: foo } = require("./bar")',
+      options: [{ commonjs: true }],
+    }),
+
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
 
     tValid({
@@ -256,6 +280,11 @@ ruleTester.run('named', rule, {
 
     tValid({
       code: 'import { p } from "./dynamic-import-cjs-exports"',
+    }),
+
+    // through `export { p } from` and `export * from`
+    tValid({
+      code: 'import { p, other } from "./dynamic-import-cjs-reexports"',
     }),
 
     tValid({
@@ -647,6 +676,21 @@ describe('TypeScript', () => {
       code: `import { topLevel, bar, qux } from "./typescript-export-assign-qualified-namespace"`,
       settings,
     }),
+    // the type of the variable has more members than the namespace
+    tValid({
+      code: `import { method, type Assigned } from "./typescript-export-assign-variable-merged"`,
+      settings,
+    }),
+    // so do the static members of the class
+    tValid({
+      code: `import { method, inherited, type Options } from "./typescript-export-assign-class-merged"`,
+      settings,
+    }),
+    // `export { Plugin, type Options, … }` in the namespace
+    tValid({
+      code: `import { Plugin, Options, Renamed, imported } from "./typescript-export-assign-namespace-list"`,
+      settings,
+    }),
   ]
   invalid = [
     ...invalid,
@@ -677,6 +721,24 @@ describe('TypeScript', () => {
         createNotFoundError(
           'inModule',
           './typescript-export-assign-qualified-namespace',
+        ),
+      ],
+    }),
+    tInvalid({
+      code: `import { getFoo, Nested, Local } from "./typescript-export-assign-namespace-list"`,
+      settings,
+      errors: [
+        createNotFoundError(
+          'getFoo',
+          './typescript-export-assign-namespace-list',
+        ),
+        createNotFoundError(
+          'Nested',
+          './typescript-export-assign-namespace-list',
+        ),
+        createNotFoundError(
+          'Local',
+          './typescript-export-assign-namespace-list',
         ),
       ],
     }),

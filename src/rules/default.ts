@@ -1,6 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { getModuleFormat, mayBeCommonJS, ModuleInfo } from '../core/index.js'
+import { mayHaveSyntheticDefault, ModuleInfo } from '../core/index.js'
 import { createRule } from '../utils/index.js'
 import { reportModuleParseErrors } from '../utils/report-module-parse-errors.js'
 
@@ -44,11 +44,9 @@ export default createRule<[], MessageId>({
       if (imports.parseError) {
         reportModuleParseErrors(context, imports, node)
       } else if (
-        !(
-          getModuleFormat(imports) === 'ambiguous' &&
-          mayBeCommonJS(imports, context.settings)
-        ) &&
-        imports.getExport('default') === undefined
+        !imports.hasUnknownExports &&
+        imports.getExport('default') === undefined &&
+        !mayHaveSyntheticDefault(imports)
       ) {
         context.report({
           node: defaultSpecifier,

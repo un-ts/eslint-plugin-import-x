@@ -55,6 +55,21 @@ function runResolverTests(resolver: 'node' | 'webpack') {
         code: 'import "../my-custom-index"',
         options: [{ noUselessIndex: true }],
       }),
+      // `package.json` sends an import of the directory to another file
+      tValid({
+        code: 'import "./package-with-other-entry/index"',
+        options: [{ noUselessIndex: true }],
+      }),
+      tValid({
+        code: 'import "../index.js"',
+        filename: testFilePath('package-with-other-entry/tests/index.test.js'),
+        options: [{ noUselessIndex: true }],
+      }),
+      tValid({
+        code: 'import "./index"',
+        filename: testFilePath('package-with-other-entry/cli.js'),
+        options: [{ noUselessIndex: true }],
+      }),
       tValid({
         code: 'import "./bar.js"',
         options: [{ noUselessIndex: true }],
@@ -209,6 +224,47 @@ function runResolverTests(resolver: 'node' | 'webpack') {
     ],
 
     invalid: [
+      tInvalid({
+        code: 'import "./package-with-index-entry/index"',
+        output: 'import "./package-with-index-entry"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: {
+              importPath: './package-with-index-entry/index',
+              proposedPath: './package-with-index-entry',
+            },
+          },
+        ],
+      }),
+
+      // `bar.js` is next to `bar/`, and the resolvers read `..` as `bar.js`
+      tInvalid({
+        code: 'import "../index"',
+        filename: testFilePath('bar/tests/index.test.js'),
+        output: 'import "../"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: { importPath: '../index', proposedPath: '../' },
+          },
+        ],
+      }),
+      tInvalid({
+        code: 'import "../../index"',
+        filename: testFilePath('bar/tests/unit/index.test.js'),
+        output: 'import "../../"',
+        options: [{ noUselessIndex: true }],
+        errors: [
+          {
+            messageId: 'useless',
+            data: { importPath: '../../index', proposedPath: '../../' },
+          },
+        ],
+      }),
+
       // CommonJS modules
       tInvalid({
         code: 'require("./../fixtures/malformed.js")',

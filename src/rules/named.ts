@@ -155,18 +155,23 @@ export default createRule<[ModuleOptions?], MessageId>({
         }
 
         const call = node.init
-        const source = call.arguments[0] as TSESTree.StringLiteral
+        const [source] = call.arguments
+
+        // return if it's not a commonjs require statement with a string source
+        if (
+          call.callee.type !== 'Identifier' ||
+          call.callee.name !== 'require' ||
+          call.arguments.length !== 1 ||
+          source.type !== 'Literal' ||
+          typeof source.value !== 'string'
+        ) {
+          return
+        }
 
         const variableImports = node.id.properties
         const variableExports = ModuleInfo.get(source.value, context)
 
         if (
-          // return if it's not a commonjs require statement
-          call.callee.type !== 'Identifier' ||
-          call.callee.name !== 'require' ||
-          call.arguments.length !== 1 ||
-          // return if it's not a string source
-          source.type !== 'Literal' ||
           variableExports == null ||
           getModuleFormat(variableExports) === 'ambiguous'
         ) {
@@ -186,6 +191,7 @@ export default createRule<[ModuleOptions?], MessageId>({
         for (const im of variableImports) {
           if (
             im.type !== 'Property' ||
+            im.computed ||
             !im.key ||
             im.key.type !== 'Identifier'
           ) {

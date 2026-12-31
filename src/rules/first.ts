@@ -103,6 +103,15 @@ export default createRule<[Options?], MessageId>({
 
           anyExpressions = true
 
+          // `import Foo = ns.Foo` is an alias that runs in place, not an import
+          // of a module
+          if (
+            node.type === 'TSImportEqualsDeclaration' &&
+            node.moduleReference.type !== 'TSExternalModuleReference'
+          ) {
+            continue
+          }
+
           if (
             node.type === 'ImportDeclaration' ||
             node.type === 'TSImportEqualsDeclaration'

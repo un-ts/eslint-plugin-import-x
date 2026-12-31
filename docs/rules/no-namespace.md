@@ -41,6 +41,10 @@ import * as foo from 'foo'
 import defaultExport, * as foo from 'foo'
 ```
 
+## Deferred imports
+
+`import defer * as foo from 'foo'` is ignored, because a deferred import can only import a namespace.
+
 ## When Not To Use It
 
 If you want to use namespaces, you don't want to use this rule.

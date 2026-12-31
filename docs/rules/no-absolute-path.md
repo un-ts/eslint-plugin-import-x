@@ -10,6 +10,8 @@ Node.js allows the import of modules using an absolute path such as `/home/xyz/f
 
 This rule forbids the import of modules using absolute paths.
 
+The fix rewrites the path to a relative one when both resolve to the same file. A path such as `/vite.svg`, which a dev server like Vite serves from its `public` directory, is reported but not fixed.
+
 ## Rule Details
 
 ### Fail

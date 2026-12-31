@@ -61,6 +61,10 @@ export interface AstOwnExport {
    * `typeOnly` for `import type { a }`, `import { type a }`.
    */
   alias?: { local: string; specifier: string; typeOnly?: true }
+  /** See `ExportMeta#localName`. */
+  localName?: string
+  /** See `ExportMeta#isExpression`. */
+  isExpression?: true
 }
 
 /** A link to what the module at `targetPath` exports as `local`. */
@@ -81,8 +85,13 @@ export interface AstModuleFacts {
   cacheable: boolean
   ownExports: Map<string, AstOwnExport>
   reexports: Map<string, AstReexport>
-  /** `export * from '...'` targets by resolved path. */
-  starExports: Array<{ targetPath: string; typeOnly?: true }>
+  /** `export * from '...'` targets by resolved path, `null` when unresolved. */
+  starExports: Array<{ targetPath: string | null; typeOnly?: true }>
+  /**
+   * `export =` names a variable or a class merged with a namespace: the type of
+   * the variable and the static members of the class are not followed.
+   */
+  hasUnknownMembers?: true
   /**
    * Runtime export entries the lexer reported (own exports, `export * as ns`,
    * named re-exports, `export * from`), counted **before** the name maps dedup
@@ -143,7 +152,8 @@ interface Walk {
   /** See {@link collectBindings}. */
   bindings(): Map<string, LocalBinding>
   remotePath(specifier: string): string | null
-  isEsModuleInteropTrue(): boolean
+  /** Whether tsconfig lets an `export =` namespace be imported by default. */
+  allowsSyntheticDefault(): boolean
   ast: TSESTree.Program
 }
 
@@ -175,6 +185,18 @@ function noDocCapture(): undefined {}
  */
 const DYNAMIC_IMPORT_HINT_PATTERN =
   /\bimport\s*(?:\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*|\/\/[^\n]*\n\s*)*\(/
+
+/**
+ * Whether tsconfig lets a CommonJS module be imported by default although its
+ * types have no default export. `esModuleInterop` turns the option on, and an
+ * explicit `false` wins, as in TypeScript.
+ */
+export function allowsSyntheticDefault(context: ChildContext): boolean {
+  const options = getTsconfigWithContext(context)?.compilerOptions
+  return (
+    options?.allowSyntheticDefaultImports ?? options?.esModuleInterop ?? false
+  )
+}
 
 /**
  * Parse `content` with the configured ESLint parser and extract the module's
@@ -240,11 +262,7 @@ export function analyzeAstModule(
     bindings: lazy(() => collectBindings(ast.body)),
     remotePath: specifier =>
       relative(specifier, filepath, context.settings, context) ?? null,
-    isEsModuleInteropTrue: lazy(
-      () =>
-        getTsconfigWithContext(context)?.compilerOptions?.esModuleInterop ??
-        false,
-    ),
+    allowsSyntheticDefault: lazy(() => allowsSyntheticDefault(context)),
     ast,
   }
 
@@ -320,8 +338,12 @@ function handleExportDefault(walk: Walk, n: TSESTree.ExportDefaultDeclaration) {
       ? {
           namespaceTargetPath: namespaceTargetOf(walk, n.declaration.name),
           ...walk.bindings().get(n.declaration.name),
+          isExpression: true,
         }
-      : { kind: declarationKind(n.declaration) }),
+      : {
+          kind: declarationKind(n.declaration),
+          localName: declaredName(n.declaration),
+        }),
   })
   walk.facts.defaultExportSourceName ??= resolveDefaultName(n.declaration)
 }
@@ -341,12 +363,10 @@ function handleExportAll(walk: Walk, n: TSESTree.ExportAllDeclaration) {
     })
     return
   }
-  if (p != null) {
-    walk.facts.starExports.push({
-      targetPath: p,
-      ...(n.exportKind === 'type' && { typeOnly: true }),
-    })
-  }
+  walk.facts.starExports.push({
+    targetPath: p,
+    ...(n.exportKind === 'type' && { typeOnly: true }),
+  })
 }
 
 /**
@@ -452,9 +472,9 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
 
 /**
  * TS `export = X` — doesn't declare anything itself, but changes what's being
- * exported: the referenced declarations become the exports, and every member of
- * a referenced `namespace`/`module` block is exported whether or not it is
- * individually marked.
+ * exported: the referenced declarations become the exports, together with the
+ * members of a referenced `namespace`/`module` block, see
+ * `inferNamespaceMembers`.
  */
 function handleTsExportAssignment(
   walk: Walk,
@@ -492,16 +512,32 @@ function handleTsExportAssignment(
   // a namespace adds no default of its own, so the synthesized one carries
   // its value side; any other declaration provides the default itself
   if (
-    walk.isEsModuleInteropTrue() &&
+    walk.allowsSyntheticDefault() &&
     !walk.facts.ownExports.has('default') &&
     exportedDecls.some(decl => decl.type === 'TSModuleDeclaration')
   ) {
     addOwnExport(walk, 'default', {})
   }
 
+  // `declare const _: _.LoDashStatic` or `declare class _ extends Base` with
+  // `declare namespace _`
+  if (
+    exportedDecls.some(
+      decl =>
+        decl.type === 'VariableDeclaration' || decl.type === 'ClassDeclaration',
+    ) &&
+    exportedDecls.some(decl => decl.type === 'TSModuleDeclaration')
+  ) {
+    walk.facts.hasUnknownMembers = true
+  }
+
+  const blocks: NamespaceBlock[] = []
   for (const decl of exportedDecls) {
     if (decl.type === 'TSModuleDeclaration') {
-      inferNamespaceMembers(walk, decl)
+      const block = inferNamespaceMembers(walk, decl)
+      if (block) {
+        blocks.push(block)
+      }
     } else {
       // export as default
       addOwnExport(walk, 'default', {
@@ -510,14 +546,24 @@ function handleTsExportAssignment(
       })
     }
   }
+
+  // the lists may name members of any block
+  const members = new Map(walk.facts.ownExports)
+  for (const block of blocks) {
+    inferNamespaceSpecifiers(walk, block, members)
+  }
 }
 
 /**
  * Every member of an `export =`-referenced `namespace N { … }` block is an
- * export, explicitly marked or not. These names are all inferred —
+ * export, explicitly marked or not, unless the block has an `export { … }`
+ * list: then the unmarked ones are private. These names are all inferred —
  * `hasExplicitExport` skips them.
  */
-function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
+function inferNamespaceMembers(
+  walk: Walk,
+  decl: TSESTree.TSModuleDeclaration,
+): NamespaceBlock | undefined {
   const type = decl.body?.type
 
   // @ts-expect-error - legacy parser type
@@ -550,28 +596,80 @@ function inferNamespaceMembers(walk: Walk, decl: TSESTree.TSModuleDeclaration) {
   if (!decl.body?.body) {
     return
   }
+  const lists = decl.body.body.filter(
+    node => node.type === 'ExportNamedDeclaration' && !node.declaration,
+  ) as TSESTree.ExportNamedDeclaration[]
+  const privates: AstModuleFacts['ownExports'] = new Map()
+  const privateWalk = {
+    ...walk,
+    facts: { ...walk.facts, ownExports: privates },
+  }
   for (const moduleBlockNode of decl.body.body) {
+    const target =
+      lists.length > 0 && moduleBlockNode.type !== 'ExportNamedDeclaration'
+        ? privateWalk
+        : walk
     const namespaceDecl =
       moduleBlockNode.type === 'ExportNamedDeclaration'
         ? moduleBlockNode.declaration
         : moduleBlockNode
 
     if (!namespaceDecl) {
-      // TypeScript can check this for us; we needn't
+      // `export { … }`, see `inferNamespaceSpecifiers`
     } else if (namespaceDecl.type === 'VariableDeclaration') {
       for (const d of namespaceDecl.declarations) {
         recursivePatternCapture(d.id, id => {
-          addOwnExport(walk, (id as TSESTree.Identifier).name, {
+          addOwnExport(target, (id as TSESTree.Identifier).name, {
             getDoc: walk.captureDoc(decl, namespaceDecl, moduleBlockNode),
             inferred: true,
           })
         })
       }
     } else if ('id' in namespaceDecl) {
-      addOwnExport(walk, (namespaceDecl.id as TSESTree.Identifier).name, {
+      addOwnExport(target, (namespaceDecl.id as TSESTree.Identifier).name, {
         getDoc: walk.captureDoc(moduleBlockNode),
         inferred: true,
         kind: declarationKind(namespaceDecl),
+      })
+    }
+  }
+  return { lists, privates }
+}
+
+/** The `export { … }` lists of a namespace block and what is private in it. */
+interface NamespaceBlock {
+  lists: TSESTree.ExportNamedDeclaration[]
+  privates: AstModuleFacts['ownExports']
+}
+
+/**
+ * `export { Compiler, type Configuration }` in an `export =`-referenced
+ * namespace, as in the types of webpack. A listed name is private in the block,
+ * one of the `members` which the merged blocks declare as exports, or a binding
+ * of the file, in this order.
+ */
+function inferNamespaceSpecifiers(
+  walk: Walk,
+  { lists, privates }: NamespaceBlock,
+  members: AstModuleFacts['ownExports'],
+) {
+  for (const list of lists) {
+    for (const s of list.specifiers) {
+      const exported = getValue(s.exported)
+      const local = getValue(s.local)
+      const own: AstOwnExport = privates.get(local) ??
+        members.get(local) ?? {
+          namespaceTargetPath: namespaceTargetOf(walk, local),
+          ...walk.bindings().get(local),
+        }
+      // a declaration that shares the name
+      const sameName = walk.facts.ownExports.get(exported)
+      const typeOnly = list.exportKind === 'type' || s.exportKind === 'type'
+      addOwnExport(walk, exported, {
+        ...own,
+        getDoc: () => own.getDoc?.() ?? sameName?.getDoc?.(),
+        ...(typeOnly && { typeOnly: true }),
+        inferred: true,
       })
     }
   }
@@ -644,29 +742,32 @@ function collectBindings(
       n.type === 'ExportDefaultDeclaration'
         ? n.declaration
         : n
-    // the name of `export default (class A {})` binds nothing in the module
-    if (
-      declaration?.type === 'ClassExpression' ||
-      declaration?.type === 'FunctionExpression'
-    ) {
-      continue
-    }
     if (declaration?.type === 'VariableDeclaration') {
       for (const d of declaration.declarations) {
         recursivePatternCapture(d.id, id => {
           declare((id as TSESTree.Identifier).name)
         })
       }
-    } else if (
-      declaration != null &&
-      'id' in declaration &&
-      declaration.id?.type === 'Identifier'
-    ) {
-      declare(declaration.id.name, declarationKind(declaration))
+    } else if (declaration != null) {
+      const name = declaredName(declaration)
+      if (name != null) {
+        declare(name, declarationKind(declaration))
+      }
     }
   }
 
   return bindings
+}
+
+/** The name a declaration other than `const`, `let` or `var` binds. */
+function declaredName(node: TSESTree.Node): string | undefined {
+  // the name of `export default (class A {})` binds nothing in the module
+  if (node.type === 'ClassExpression' || node.type === 'FunctionExpression') {
+    return
+  }
+  return 'id' in node && node.id?.type === 'Identifier'
+    ? node.id.name
+    : undefined
 }
 
 /** Declarations occupying more than the value space, by node type. */
@@ -717,6 +818,7 @@ function processExportSpecifier(
     addOwnExport(walk, exported, {
       namespaceTargetPath: namespaceTargetOf(walk, local),
       ...walk.bindings().get(local),
+      ...(local !== exported && { localName: local }),
       ...(typeOnly && { typeOnly: true }),
     })
   } else {
@@ -860,7 +962,14 @@ function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
       kind = unionKind(a, b)
     }
   }
-  walk.facts.ownExports.set(name, { ...declared, kind })
+  walk.facts.ownExports.set(name, {
+    ...declared,
+    kind,
+    // two different local names are joined, so neither of them is this export
+    localName: [
+      ...new Set([previous.localName ?? name, meta.localName ?? name]),
+    ].join(','),
+  })
 }
 
 /**

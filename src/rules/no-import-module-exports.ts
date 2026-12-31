@@ -20,6 +20,12 @@ function getEntryPoint(context: RuleContext) {
   }
 }
 
+function isExportsProperty({ computed, property }: TSESTree.MemberExpression) {
+  return computed
+    ? property.type !== 'Literal' || property.value === 'exports'
+    : property.type === 'Identifier' && property.name === 'exports'
+}
+
 export interface Options {
   exceptions?: string[]
 }
@@ -59,7 +65,13 @@ export default createRule<[Options?], MessageId>({
 
     return {
       ImportDeclaration(node) {
-        importDeclarations.push(node)
+        // `import type` and Flow's `import typeof` are erased at runtime.
+        // The AST types only declare `'value' | 'type'`, so widen before
+        // comparing.
+        const importKind: string | undefined = node.importKind
+        if (importKind !== 'type' && importKind !== 'typeof') {
+          importDeclarations.push(node)
+        }
       },
       MemberExpression(node) {
         if (alreadyReported) {
@@ -70,6 +82,11 @@ export default createRule<[Options?], MessageId>({
           node.object.type !== 'Identifier' ||
           !/^(module|exports)$/.test(node.object.name)
         ) {
+          return
+        }
+
+        // `module.hot`, `module.id` and the like don't export anything
+        if (node.object.name === 'module' && !isExportsProperty(node)) {
           return
         }
 

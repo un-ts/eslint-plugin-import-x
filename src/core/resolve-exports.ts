@@ -35,6 +35,21 @@ export function hasAnyExports(
   return false
 }
 
+/** Whether an `export *` leads to a module that can't be analyzed. */
+export function reachesUnresolvedStar(
+  moduleInfo: ModuleInfo,
+  seen = new Set<string>(),
+): boolean {
+  if (seen.has(moduleInfo.path)) {
+    return false
+  }
+  seen.add(moduleInfo.path)
+  return moduleInfo.starExports.some(star => {
+    const target = star.resolveTarget()
+    return target == null || reachesUnresolvedStar(target, seen)
+  })
+}
+
 /**
  * True if `name` is exported, expanding `export * from` — but a `default`
  * export must be explicitly re-exported, `export *` never forwards it. Note
@@ -117,6 +132,70 @@ export function lookupExport(
       }
     }
   }
+}
+
+/**
+ * Where an exported name is declared, following re-export chains and names that
+ * are imported and then exported.
+ *
+ * @returns `undefined` when that is not one known declaration: a named link
+ *   leads to an unanalyzable module, or `export *` paths lead to different
+ *   declarations. An `export *` that can't be analyzed is skipped.
+ */
+export function resolveExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+  seen = new Map<string, string | undefined>(),
+): string | undefined {
+  const visitKey = `${moduleInfo.path}\0${name}`
+  // `undefined` while it is being resolved, so a cycle has no origin
+  if (!seen.has(visitKey)) {
+    seen.set(visitKey, undefined)
+    seen.set(visitKey, findExportOrigin(moduleInfo, name, seen))
+  }
+  return seen.get(visitKey)
+}
+
+function findExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+  seen: Map<string, string | undefined>,
+): string | undefined {
+  const own = moduleInfo.ownExports.get(name)
+  if (own?.getNamespace && !own.isExpression) {
+    const target = own.getNamespace()
+    // without a name, as any name may be exported, even `*`
+    return target?.path
+  }
+  if (own !== undefined && (own.alias === undefined || own.isExpression)) {
+    return `${moduleInfo.path}\0${own.localName ?? name}`
+  }
+
+  const link = own?.alias ?? moduleInfo.reexports.get(name)
+  if (link !== undefined) {
+    const target = link.resolveTarget()
+    return target ? resolveExportOrigin(target, link.local, seen) : undefined
+  }
+
+  // default exports must be explicitly re-exported
+  if (name === 'default') {
+    return
+  }
+
+  let origin: string | undefined
+  for (const star of moduleInfo.starExports) {
+    const target = star.resolveTarget()
+    // an unanalyzable target may export the name too, but that can't be proven
+    if (!target?.hasExport(name)) {
+      continue
+    }
+    const found = resolveExportOrigin(target, name, seen)
+    if (found === undefined || (origin !== undefined && origin !== found)) {
+      return
+    }
+    origin = found
+  }
+  return origin
 }
 
 /**

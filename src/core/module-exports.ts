@@ -1,10 +1,6 @@
-import path from 'node:path'
-
-import type { PluginSettings } from '../types.js'
-import { ModuleCache } from '../utils/module-cache.js'
-import { readPkgUp } from '../utils/read-pkg-up.js'
-
 import type { DefaultExportSourceName } from './ast-module.js'
+import { allowsSyntheticDefault } from './ast-module.js'
+import { mayBeCommonJS } from './module-format.js'
 import type {
   ExportKind,
   ModuleInfo,
@@ -16,6 +12,7 @@ import {
   deepResolveExport,
   mayReachUnresolvedStar,
   resolveExportKind,
+  resolveExportOrigin,
 } from './resolve-exports.js'
 
 export type { DefaultExportSourceName } from './ast-module.js'
@@ -42,33 +39,36 @@ export function getModuleFormat(
   return moduleInfo.format
 }
 
-const esmPackageCache = new ModuleCache()
-
-function isInEsmPackage(filepath: string, settings: PluginSettings) {
-  const cacheSettings = ModuleCache.getSettings(settings)
-  const key = `type-module:${path.dirname(filepath)}`
-  let result = esmPackageCache.get<boolean>(key, cacheSettings)
-  if (result === undefined) {
-    result = readPkgUp({ cwd: filepath }).pkg?.type === 'module'
-    esmPackageCache.set(key, result)
-  }
-  return result
-}
+const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/
 
 /**
- * Whether the module's file may be CommonJS at runtime: `.cjs` and `.cts`
- * always, `.mjs` and `.mts` never, anything else unless the nearest
- * `package.json` has `"type": "module"`.
+ * Whether TypeScript accepts a default import from the module although it only
+ * re-exports other files, such as `mysql2` with its `export * from
+ * './typings/mysql/index.js'`: it does for the declaration file of a CommonJS
+ * module, see {@link allowsSyntheticDefault}. A module with exports of its own
+ * gets its default during analysis, see `ModuleInfo`.
+ *
+ * Not a part of the analysis: it depends on `package.json`, and a cached
+ * analysis is only checked against the module's own file.
  */
-export function mayBeCommonJS(
-  moduleInfo: ModuleInfo,
-  settings: PluginSettings,
-): boolean {
-  const filepath = moduleInfo.path
-  if (/\.c[jt]s$/.test(filepath)) {
-    return true
+export function mayHaveSyntheticDefault(moduleInfo: ModuleInfo): boolean {
+  const {
+    context,
+    ownExports,
+    path: filepath,
+    reexports,
+    starExports,
+  } = moduleInfo
+  if (
+    !DECLARATION_FILE_PATTERN.test(filepath) ||
+    ownExports.size > 0 ||
+    (reexports.size === 0 && starExports.length === 0) ||
+    reexports.has('default') ||
+    reexports.has('__esModule')
+  ) {
+    return false
   }
-  return !/\.m[jt]s$/.test(filepath) && !isInEsmPackage(filepath, settings)
+  return allowsSyntheticDefault(context) && mayBeCommonJS(moduleInfo)
 }
 
 /** Whether the module has a default export (including re-exported ones). */
@@ -164,6 +164,21 @@ export function getExportKind(
 }
 
 /**
+ * Identifies the declaration an exported name leads to, through re-exports and
+ * imports that are exported again: names with the same origin are one binding.
+ *
+ * @returns `undefined` when no declaration can be found.
+ */
+export function getExportOrigin(
+  moduleInfo: ModuleInfo,
+  name: string,
+): string | undefined {
+  return memoize(moduleInfo, `exportOrigin\0${name}`, () =>
+    resolveExportOrigin(moduleInfo, name),
+  )
+}
+
+/**
  * Whether an exported name may exist at runtime: its kind has a value side or
  * cannot be determined, or an `export *` that cannot be analyzed may provide a
  * value of that name. Fails open where {@link getExportKind} answers only for
@@ -175,7 +190,9 @@ export function mayExposeValue(moduleInfo: ModuleInfo, name: string): boolean {
     kind === null ||
     kind === 'value' ||
     kind === 'both' ||
-    mayReachUnresolvedStar(moduleInfo, name)
+    memoize(moduleInfo, `unresolvedStar\0${name}`, () =>
+      mayReachUnresolvedStar(moduleInfo, name),
+    )
   )
 }
 

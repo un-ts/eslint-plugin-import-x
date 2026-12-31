@@ -46,6 +46,8 @@ export interface LexedReexport {
 export interface LexedNamespaceExport {
   exported: string
   specifier: string
+  /** See `ExportMeta#isExpression`. */
+  isExpression?: true
 }
 
 /** The name a module's default export is declared under, in that module. */
@@ -67,6 +69,8 @@ export interface LexedEsModule {
   format: 'module' | 'ambiguous'
   /** Names exported by the module's own code (including `default`). */
   ownExports: string[]
+  /** See `ExportMeta#localName`. */
+  localNames: Map<string, string>
   reexports: LexedReexport[]
   namespaceExports: LexedNamespaceExport[]
   imports: LexedImport[]
@@ -720,6 +724,7 @@ export function lexModule(
       return {
         format: 'ambiguous',
         ownExports: [],
+        localNames: new Map(),
         reexports: [],
         namespaceExports: [],
         imports: collectImportEdges(content, imports),
@@ -737,6 +742,7 @@ export function lexModule(
   }
 
   const ownExports: string[] = []
+  const localNames = new Map<string, string>()
   const reexports: LexedReexport[] = []
   const namespaceExports: LexedNamespaceExport[] = []
 
@@ -829,14 +835,23 @@ export function lexModule(
       localName == null ? undefined : namespaceBindings.get(localName)
     if (namespaceTarget === undefined) {
       ownExports.push(exp.name)
+      if (exp.localName != null && exp.localName !== exp.name) {
+        localNames.set(exp.name, exp.localName)
+      }
     } else {
-      namespaceExports.push({ exported: exp.name, specifier: namespaceTarget })
+      namespaceExports.push({
+        exported: exp.name,
+        specifier: namespaceTarget,
+        // `export default ns`, unlike `export { ns as default }`
+        ...(exp.localName == null && { isExpression: true }),
+      })
     }
   }
 
   return {
     format: 'module',
     ownExports,
+    localNames,
     reexports,
     namespaceExports,
     imports: collectImportEdges(content, imports),

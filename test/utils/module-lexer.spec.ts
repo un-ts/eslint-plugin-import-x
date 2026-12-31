@@ -95,7 +95,7 @@ export default b
       expect.arrayContaining([
         { exported: 'b', specifier: './b.js' },
         { exported: 'renamedNs', specifier: './d.js' },
-        { exported: 'default', specifier: './b.js' },
+        { exported: 'default', specifier: './b.js', isExpression: true },
       ]),
     )
     // v3 resolves non-namespace imports to reexports (importName: 'default')
@@ -250,6 +250,16 @@ export default b
       'f.js',
     ) as LexedEsModule
     expect(parenthesized.namespaceExports).toEqual([
+      { exported: 'default', specifier: './api.js', isExpression: true },
+    ])
+  })
+
+  it('tells `export { ns as default }` from `export default ns`', () => {
+    const result = lexModule(
+      `import * as api from './api.js'\nexport { api as default }`,
+      'f.js',
+    ) as LexedEsModule
+    expect(result.namespaceExports).toEqual([
       { exported: 'default', specifier: './api.js' },
     ])
   })
@@ -839,6 +849,9 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
       'export const [p, q] = arr',
       'export function f() {}\nexport default class A {}',
       `const a = 1\nexport { a as b }\nexport * as ns from './x.js'`,
+      `const a = 1\nexport { a as default, a as 'b c', a }`,
+      'export default (class A {})',
+      'const a = 1\nexport default a',
       `export { c } from './x.js'`,
       'export const a = 1\n/* re-export nothing */',
       "const lazy = () => import('./x.js')\nexport @customElement('my-el') class MyEl {}",
@@ -868,6 +881,16 @@ describe('ModuleInfo tier-2 escalation for lexed modules', () => {
       expect({ source, lexedNames }).toEqual({
         source,
         lexedNames: expect.arrayContaining(astNames),
+      })
+      const astLocalNames = new Map<string, string>()
+      for (const [name, { localName }] of facts!.ownExports) {
+        if (localName != null) {
+          astLocalNames.set(name, localName)
+        }
+      }
+      expect({ source, localNames: lexed.localNames }).toEqual({
+        source,
+        localNames: astLocalNames,
       })
     }
   })

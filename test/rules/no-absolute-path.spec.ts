@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
 
@@ -7,7 +9,37 @@ import type { GetRuleModuleMessageIds } from '../utils.js'
 import { cjsRequire as require } from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/no-absolute-path'
 
-const ruleTester = new TSESLintRuleTester()
+const ruleTester = new TSESLintRuleTester({
+  settings: {
+    'import-x/resolver-next': [
+      {
+        name: 'dev-server',
+        interfaceVersion: 3,
+        resolve(source: string, file: string) {
+          switch (source) {
+            case '/missing.svg': {
+              return { found: false }
+            }
+            // served from the `public` directory, like Vite does
+            case '/logo.svg': {
+              return {
+                found: true,
+                path: path.resolve('/project/public/logo.svg'),
+              }
+            }
+            // the files of the other tests don't exist, so pretend that they do
+            default: {
+              return {
+                found: true,
+                path: path.resolve(path.dirname(file), source),
+              }
+            }
+          }
+        },
+      },
+    ],
+  },
+})
 
 const { tValid, tInvalid } = createRuleTestCaseFunctions<typeof rule>()
 
@@ -151,6 +183,19 @@ ruleTester.run('no-absolute-path', rule, {
       options: [{ amd: true }],
       errors: [ABSOLUTE_ERROR],
       output: 'define(["../../some/path"], function (f) { /* ... */ })',
+    }),
+    tInvalid({
+      code: `import logo from "/missing.svg"`,
+      filename: '/project/src/app.js',
+      errors: [ABSOLUTE_ERROR],
+      output: null,
+    }),
+    // `../../logo.svg` is `/logo.svg` on disk, not `/project/public/logo.svg`
+    tInvalid({
+      code: `import logo from "/logo.svg"`,
+      filename: '/project/src/app.js',
+      errors: [ABSOLUTE_ERROR],
+      output: null,
     }),
   ],
 })

@@ -1,5 +1,8 @@
+import { jest } from '@jest/globals'
 import { RuleTester as TSESLintRuleTester } from '@typescript-eslint/rule-tester'
 import type { TestCaseError as TSESLintTestCaseError } from '@typescript-eslint/rule-tester'
+import { TSESLint } from '@typescript-eslint/utils'
+import { Minimatch } from 'minimatch'
 
 import { createRuleTestCaseFunctions, testFilePath } from '../utils.js'
 import type { GetRuleModuleMessageIds } from '../utils.js'
@@ -515,4 +518,35 @@ ruleTester.run('no-internal-modules', rule, {
       ],
     }),
   ],
+})
+
+it('reuses matchers across files with overlapping pattern lists', () => {
+  const linter = new TSESLint.Linter({ configType: 'flat' })
+  const verify = (filename: string, forbid: string[]) =>
+    linter.verify(
+      'import "pkg/internal"',
+      [
+        {
+          plugins: { 'import-x': { rules: { 'no-internal-modules': rule } } },
+          rules: {
+            'import-x/no-internal-modules': ['error', { forbid }],
+          },
+        },
+      ],
+      { filename },
+    )
+
+  const make = jest.spyOn(Minimatch.prototype, 'make')
+  try {
+    expect(verify('a.js', ['pkg/*'])).toHaveLength(1)
+    expect(verify('b.js', ['other/*', 'pkg/*'])).toHaveLength(1)
+    expect(verify('c.js', ['other/*'])).toHaveLength(0)
+    expect(
+      make.mock.contexts.filter(
+        mm => mm instanceof Minimatch && mm.pattern === 'pkg/*',
+      ),
+    ).toHaveLength(1)
+  } finally {
+    make.mockRestore()
+  }
 })

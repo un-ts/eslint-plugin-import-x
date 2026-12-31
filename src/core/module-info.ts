@@ -26,9 +26,15 @@ import type { AstModuleFacts, DefaultExportSourceName } from './ast-module.js'
 import { analyzeAstModule } from './ast-module.js'
 import type { DocCommentBlock } from './module-doc.js'
 import { hasDeprecationMarker } from './module-doc.js'
+import { mayBeCommonJS } from './module-format.js'
 import type { LexedEsModule } from './module-lexer.js'
 import { LEXABLE_EXTENSIONS_PATTERN, lexModule } from './module-lexer.js'
-import { hasAnyExports, hasExport, lookupExport } from './resolve-exports.js'
+import {
+  hasAnyExports,
+  hasExport,
+  lookupExport,
+  reachesUnresolvedStar,
+} from './resolve-exports.js'
 
 const log = debug('eslint-plugin-import-x:core:module-info')
 
@@ -142,6 +148,18 @@ export interface ExportMeta {
    * './x'; export { a }`): where that binding comes from.
    */
   alias?: ModuleReexportRecord
+  /**
+   * The name of the exported binding inside the module, when that is another
+   * one: `a` for `export { a as b }` and `export default function a() {}`. An
+   * export that merges two bindings, such as a variable and a type, has both
+   * names, joined by a comma.
+   */
+  localName?: string
+  /**
+   * `export default a`: a new binding with the value of `a`, unlike `export { a
+   * as default }`.
+   */
+  isExpression?: true
 }
 
 /**
@@ -524,10 +542,18 @@ export class ModuleInfo {
 
     const ownExports: AstModuleFacts['ownExports'] = new Map()
     for (const name of lexed.ownExports) {
-      ownExports.set(name, {})
+      const localName = lexed.localNames.get(name)
+      ownExports.set(name, { ...(localName != null && { localName }) })
     }
-    for (const { exported, specifier } of lexed.namespaceExports) {
-      ownExports.set(exported, { namespaceTargetPath: resolvePath(specifier) })
+    for (const {
+      exported,
+      specifier,
+      isExpression,
+    } of lexed.namespaceExports) {
+      ownExports.set(exported, {
+        namespaceTargetPath: resolvePath(specifier),
+        ...(isExpression && { isExpression }),
+      })
     }
 
     const reexports: AstModuleFacts['reexports'] = new Map()
@@ -539,11 +565,12 @@ export class ModuleInfo {
     const starExports: AstModuleFacts['starExports'] = []
     let starReexportCount = 0
     for (const imp of lexed.imports) {
-      if (imp.starReexport) {
-        // counted before resolution: an unresolvable target still exports
-        starReexportCount += 1
-      }
       const p = resolvePath(imp.specifier)
+      if (imp.starReexport) {
+        // also when it can't be resolved: such a target still exports
+        starReexportCount += 1
+        starExports.push({ targetPath: p })
+      }
       if (p == null) {
         continue
       }
@@ -557,9 +584,6 @@ export class ModuleInfo {
         list.push(declaration)
       } else {
         imports.set(p, [declaration])
-      }
-      if (imp.starReexport) {
-        starExports.push({ targetPath: p })
       }
     }
 
@@ -604,6 +628,12 @@ export class ModuleInfo {
     // that block added is not mistaken for one the source declares
     info.hasSourceDefaultExport = facts.ownExports.has('default')
 
+    // `null` for CommonJS, also when it was analyzed for a dynamic `import()`
+    const resolveExports = (path: string) => {
+      const target = info.resolvePath(path)
+      return target?.hasUnknownExports ? null : target
+    }
+
     const link = (
       local: string,
       targetPath: () => string | null | undefined,
@@ -612,7 +642,7 @@ export class ModuleInfo {
       local,
       resolveTarget: () => {
         const path = targetPath()
-        return path == null ? null : info.resolvePath(path)
+        return path == null ? null : resolveExports(path)
       },
       ...(typeOnly && { typeOnly }),
     })
@@ -624,9 +654,11 @@ export class ModuleInfo {
         ...(own.inferred && { inferred: true }),
         ...(targetPath !== undefined && {
           getNamespace: () =>
-            targetPath == null ? null : info.resolvePath(targetPath),
+            targetPath == null ? null : resolveExports(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
+        ...(own.localName != null && { localName: own.localName }),
+        ...(own.isExpression && { isExpression: true }),
         ...(own.typeOnly && { typeOnly: true }),
         ...(alias && {
           // resolved only when followed: just kind lookups do
@@ -660,9 +692,18 @@ export class ModuleInfo {
 
     for (const { targetPath, typeOnly } of facts.starExports) {
       info.starExports.push({
-        resolveTarget: () => info.resolvePath(targetPath),
+        resolveTarget: () => {
+          const target = targetPath == null ? null : resolveExports(targetPath)
+          // a file with a syntax error may export any name
+          return target?.parseError ? null : target
+        },
         ...(typeOnly && { typeOnly }),
       })
+    }
+
+    if (facts.hasUnknownMembers) {
+      // like an `export *` that cannot be analyzed: it may provide any name
+      info.starExports.push({ resolveTarget: () => null })
     }
 
     for (const [p, declarations] of facts.imports) {
@@ -747,9 +788,29 @@ export class ModuleInfo {
     readonly parseError: ParseError | undefined,
   ) {}
 
+  /**
+   * Whether the module is only analyzed for its dynamic `import()` calls and
+   * may be CommonJS, so that nothing is known about what it exports.
+   */
+  get hasUnknownExports(): boolean {
+    return (
+      this.parseError === undefined &&
+      this.format === 'ambiguous' &&
+      mayBeCommonJS(this)
+    )
+  }
+
   /** Whether the module exports anything at all (`export *` included). */
   get hasExports(): boolean {
     return memoize(this, 'hasExports', () => hasAnyExports(this))
+  }
+
+  /**
+   * Whether an `export *` leads to a module that can't be analyzed (CommonJS,
+   * ignored or missing), so the module may export more names than are known.
+   */
+  get hasUnresolvedStar(): boolean {
+    return memoize(this, 'hasUnresolvedStar', () => reachesUnresolvedStar(this))
   }
 
   /**

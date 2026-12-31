@@ -6,6 +6,7 @@ import {
   createRuleTestCaseFunctions,
   SYNTAX_VALID_CASES,
   parsers,
+  testFilePath,
 } from '../utils.js'
 import type { GetRuleModuleMessageIds, RuleRunTests } from '../utils.js'
 
@@ -69,6 +70,13 @@ ruleTester.run('no-deprecated', rule, {
         import * as depd from './deprecated'
         const f = (depd: depd.SomeType) => depd.MY_TERRIBLE_ACTION
       `,
+    }),
+    // a shadowed namespace component in JSX
+    tValid({
+      code: "import * as depd from './deprecated'; const X = ({ depd }) => <depd.MY_TERRIBLE_ACTION />",
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
     }),
 
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
@@ -168,6 +176,74 @@ ruleTester.run('no-deprecated', rule, {
         ),
       ],
     }),
+    // a deprecated binding used as a JSX component
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // a lowercase bare tag is an intrinsic element, not the imported binding
+    tInvalid({
+      code: "import { fn as div } from './deprecated'; const X = () => <div />",
+      errors: [
+        createDeprecatedDescError("Please use 'x' instead.", 'ImportSpecifier'),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // a lowercase root of a member tag still references the imported binding
+    tInvalid({
+      code: "import { fn as div } from './deprecated'; const X = () => <div.Component />",
+      errors: [
+        createDeprecatedDescError("Please use 'x' instead.", 'ImportSpecifier'),
+        createDeprecatedDescError("Please use 'x' instead.", 'JSXIdentifier'),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // a closing tag is not a second use
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <MY_TERRIBLE_ACTION></MY_TERRIBLE_ACTION>",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    // attribute names are not variable references
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; const X = () => <div MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
 
     // don't flag other members
     tInvalid({
@@ -176,6 +252,22 @@ ruleTester.run('no-deprecated', rule, {
         createDeprecatedDescError(
           'Please stop sending/handling this action type.',
           'ImportSpecifier',
+        ),
+      ],
+    }),
+
+    // a computed key is a use of the binding
+    tInvalid({
+      code: "import { MY_TERRIBLE_ACTION } from './deprecated'; handlers[MY_TERRIBLE_ACTION]()",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'ImportSpecifier',
+        ),
+
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'Identifier',
         ),
       ],
     }),
@@ -255,6 +347,43 @@ ruleTester.run('no-deprecated', rule, {
           'Identifier',
         ),
       ],
+    }),
+    // namespace members in JSX
+    tInvalid({
+      code: "import * as depd from './deprecated'; const X = () => <depd.MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as depd from './deprecated'; const X = () => <depd.MY_TERRIBLE_ACTION></depd.MY_TERRIBLE_ACTION>",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+    }),
+    tInvalid({
+      code: "import * as deep from './deep-deprecated'; const X = () => <deep.deepDep.MY_TERRIBLE_ACTION />",
+      errors: [
+        createDeprecatedDescError(
+          'Please stop sending/handling this action type.',
+          'JSXIdentifier',
+        ),
+      ],
+      languageOptions: {
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
     }),
     tInvalid({
       code: "import * as deep from './deep-deprecated'; console.log(deep.deepDep.MY_TERRIBLE_ACTION)",
@@ -344,6 +473,34 @@ describe('TypeScript', () => {
           createDeprecatedDescError("Don't use this!", 'Identifier'),
         ],
         ...parserConfig,
+      }),
+      // exported by a list in the namespace
+      tInvalid({
+        code: "import { Old, Merged, Mixed } from './typescript-export-assign-namespace-scopes'",
+        errors: [
+          createDeprecatedDescError('Use something else', 'ImportSpecifier'),
+          createDeprecatedDescError('Use the other one', 'ImportSpecifier'),
+          createDeprecatedDescError('Use the third one', 'ImportSpecifier'),
+        ],
+        ...parserConfig,
+      }),
+      // the listed `default` counts with `esModuleInterop`, too
+      tInvalid({
+        code: "import Old from './typescript-export-assign-namespace-scopes'",
+        errors: [
+          createDeprecatedDescError(
+            'Use something else',
+            'ImportDefaultSpecifier',
+          ),
+        ],
+        ...parserConfig,
+        languageOptions: {
+          parserOptions: {
+            tsconfigRootDir: testFilePath(
+              'typescript-export-assign-default-namespace',
+            ),
+          },
+        },
       }),
     ],
   })
