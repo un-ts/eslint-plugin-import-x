@@ -164,6 +164,14 @@ ruleTester.run('no-cycle', rule, {
       errors: [{ messageId: 'cycle' }],
     }),
     // a value import-equals declaration still closes the cycle
+    // a query changes what is imported, not what depends on what
+    tInvalid({
+      code: 'import { foo } from "./es6/depth-one?custom"',
+      settings: {
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+      errors: [{ messageId: 'cycle' }],
+    }),
     tInvalid({
       code: 'import depthOne = require("./es6/depth-one")',
       errors: [{ messageId: 'cycle' }],

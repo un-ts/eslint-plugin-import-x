@@ -525,6 +525,19 @@ describe('TypeScript', () => {
   }
 
   let valid: RuleRunTests<typeof rule>['valid'] = [
+    // bundlers decide what an import with a query exports
+    tValid({
+      code: `import { default as Worker } from './import-query/worker?worker'`,
+      settings,
+    }),
+    tValid({
+      code: `import { Worker } from './import-query/reexport-ts'`,
+      settings,
+    }),
+    tValid({
+      code: `import { Worker } from './import-query/reexport-js'`,
+      settings,
+    }),
     tValid({
       code: `import x from './typescript-export-assign-object'`,
       languageOptions: {

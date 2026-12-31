@@ -110,6 +110,14 @@ ruleTester.run('no-named-as-default', rule, {
       languageOptions: { parserOptions: { tsconfigRootDir: testFilePath('') } },
     }),
 
+    // bundlers give an import with a query a default export of their own
+    tValid({
+      code: `import named from "./import-query/main?raw"`,
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
     // https://github.com/un-ts/eslint-plugin-import-x/issues/128
     // https://github.com/un-ts/eslint-plugin-import-x/issues/312
     tValid({

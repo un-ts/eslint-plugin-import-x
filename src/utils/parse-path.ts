@@ -23,5 +23,12 @@ export const parsePath = (path: string): ParsedPath => {
   return { pathname, query, hash }
 }
 
+/**
+ * Whether a specifier has a query. It can make a bundler load something else
+ * than what the file exports: `./foo?raw` gives the file as a string, and
+ * `./foo?worker` a `Worker`.
+ */
+export const hasQuery = (specifier: string) => parsePath(specifier).query !== ''
+
 export const stringifyPath = ({ pathname, query, hash }: ParsedPath) =>
   pathname + query + hash

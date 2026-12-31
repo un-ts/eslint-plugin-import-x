@@ -18,6 +18,7 @@ import type { ChildContext, ParseError, RuleContext } from '../types.js'
 import type { ModuleSurface } from '../utils/barrel-file.js'
 import { childContext } from '../utils/child-context.js'
 import { hasValidExtension, ignore } from '../utils/ignore.js'
+import { hasQuery } from '../utils/parse-path.js'
 import { hasAlternateParser, stripUnicodeBOM } from '../utils/parse.js'
 import { relative, resolve } from '../utils/resolve.js'
 import { isMaybeUnambiguousModule } from '../utils/unambiguous.js'
@@ -174,6 +175,8 @@ export interface ModuleReexportRecord {
   local: string
   /** Lazily analyze the source module; `null` when unanalyzable. */
   resolveTarget: () => ModuleInfo | null
+  /** Where the source module is, also when it is unanalyzable. */
+  targetPath?: string | null
   /**
    * `export type { a } from`, `export { type a } from`; for an
    * {@link ExportMeta.alias}, `import type { a }`, `import { type a }`.
@@ -375,9 +378,13 @@ export class ModuleInfo {
    * and analyze the target module.
    *
    * @returns `null` when the target cannot be resolved, is ignored, or is not
-   *   unambiguously a module.
+   *   unambiguously a module, and for a specifier with a query: see
+   *   {@link hasQuery}.
    */
   static get(source: string, context: RuleContext): ModuleInfo | null {
+    if (hasQuery(source)) {
+      return null
+    }
     const path = resolve(source, context)
     if (path == null) {
       return null
@@ -558,7 +565,11 @@ export class ModuleInfo {
 
     const reexports: AstModuleFacts['reexports'] = new Map()
     for (const { exported, local, specifier } of lexed.reexports) {
-      reexports.set(exported, { local, targetPath: resolvePath(specifier) })
+      reexports.set(exported, {
+        local,
+        targetPath: resolvePath(specifier),
+        ...(hasQuery(specifier) && { withQuery: true }),
+      })
     }
 
     const imports = new Map<string, ModuleImportDeclaration[]>()
@@ -683,11 +694,12 @@ export class ModuleInfo {
       info.ownExports.set('default', {})
     }
 
-    for (const [name, { local, targetPath, typeOnly }] of facts.reexports) {
-      info.reexports.set(
-        name,
-        link(local, () => targetPath, typeOnly),
-      )
+    for (const [name, reexport] of facts.reexports) {
+      const { local, targetPath, typeOnly, withQuery } = reexport
+      info.reexports.set(name, {
+        ...link(local, () => (withQuery ? null : targetPath), typeOnly),
+        targetPath,
+      })
     }
 
     for (const { targetPath, typeOnly } of facts.starExports) {

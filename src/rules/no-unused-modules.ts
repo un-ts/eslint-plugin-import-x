@@ -208,7 +208,7 @@ const prepareImportsAndExports = (
 
       for (const [key, value] of getReexports(currentExports)) {
         exports.set(toKey(key), { whereUsed: new Set() })
-        const reexportPath = value.resolveTarget()?.path
+        const reexportPath = value.targetPath
         if (!reexportPath) {
           continue
         }

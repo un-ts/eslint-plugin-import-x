@@ -13,6 +13,7 @@ import { countModuleSurface } from '../utils/barrel-file.js'
 import type { ModuleSurface } from '../utils/barrel-file.js'
 import { getValue } from '../utils/get-value.js'
 import { lazy } from '../utils/lazy-value.js'
+import { hasQuery } from '../utils/parse-path.js'
 import { parse } from '../utils/parse.js'
 import { recursivePatternCapture } from '../utils/recursive-pattern-capture.js'
 import { relative } from '../utils/resolve.js'
@@ -72,6 +73,8 @@ export interface AstReexport {
   local: string
   targetPath: string | null
   typeOnly?: true
+  /** The specifier has a query, see {@link hasQuery}. */
+  withQuery?: true
 }
 
 export interface AstModuleFacts {
@@ -826,6 +829,7 @@ function processExportSpecifier(
       local,
       targetPath: walk.remotePath(source),
       ...(typeOnly && { typeOnly: true }),
+      ...(hasQuery(source) && { withQuery: true }),
     })
   }
 }

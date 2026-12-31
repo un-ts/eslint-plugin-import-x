@@ -303,6 +303,16 @@ describe('TypeScript', () => {
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
         },
       }),
+      // bundlers give an import with a query a default export of their own
+      ...['raw', 'url', 'worker', 'worker&inline'].map(query =>
+        tValid({
+          code: `import foobar from "./import-query/worker?${query}"`,
+          settings: {
+            'import-x/parsers': { [parsers.TS]: ['.ts'] },
+            'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+          },
+        }),
+      ),
       tValid({
         code: `import foobar from "./typescript-export-assign-default"`,
         settings: {

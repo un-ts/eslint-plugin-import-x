@@ -14,7 +14,7 @@ Note: for packages, the plugin will find exported names
 from [`jsnext:main`] (deprecated) or `module`, if present in `package.json`.
 Redux's npm module includes this key, and thereby is lintable, for example.
 
-A module path that is [ignored] or not [unambiguously an ES module] will not be reported when imported. Note that type imports and exports, as used by [Flow], are always ignored.
+A module path that is [ignored] or not [unambiguously an ES module] will not be reported when imported. Neither will a path with a query, such as Vite's `./worker?worker`, because the bundler decides what it exports. Note that type imports and exports, as used by [Flow], are always ignored.
 
 ## Rule Details
 
