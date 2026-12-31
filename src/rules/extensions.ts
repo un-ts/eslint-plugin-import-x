@@ -579,20 +579,25 @@ export default createRule<Options, MessageId>({
           // when the import path has no extension (its extension would be
           // authoritative otherwise); for a plain extensionless file the same
           // applies. A declaration file still needs an extension when a
-          // runtime sibling exists, since that sibling carries it.
+          // runtime sibling exists, since that sibling carries it, but only if
+          // the config requires the sibling's extension (#756).
           if (
             resolvedPath &&
             !extension &&
             !inference.ambiguous &&
-            !inference.extension &&
-            !(
+            !inference.extension
+          ) {
+            const runtimeExtension =
               resolvedToDts &&
-              runtimeExtensions.some(candidate =>
+              runtimeExtensions.find(candidate =>
                 hasRuntimeFile(resolvedPath, candidate),
               )
-            )
-          ) {
-            return
+            if (
+              !runtimeExtension ||
+              !isUseOfExtensionRequired(runtimeExtension, isPackage)
+            ) {
+              return
+            }
           }
           extension = inference.extension
           const extensionRequired = isUseOfExtensionRequired(
