@@ -759,6 +759,30 @@ describe('ModuleInfo', () => {
       )
     })
 
+    it.each([
+      ['js/a.js', 'c', 'js/base.js', 'x'],
+      ['js/b.js', 'c', 'js/base.js', 'x'],
+      ['js/x.js', 'c', 'js/base.js', 'y'],
+      ['js/a.js', 'd', 'js/base.js', 'fn'],
+      ['js/b.js', 'd', 'js/base.js', 'fn'],
+      ['a.ts', 'c', 'base.ts', 'x'],
+      ['b.ts', 'c', 'base.ts', 'x'],
+      ['x.ts', 'c', 'base.ts', 'y'],
+      ['a.ts', 'd', 'base.ts', 'fn'],
+      ['b.ts', 'd', 'base.ts', 'fn'],
+    ])(
+      'finds the local name behind `%s` exporting `%s`',
+      (source, name, declaring, localName) => {
+        const moduleInfo = ModuleInfo.get(
+          `./export-same-variable/${source}`,
+          context,
+        )!
+        expect(getExportOrigin(moduleInfo, name)).toBe(
+          `${testFilePath(`export-same-variable/${declaring}`)}\0${localName}`,
+        )
+      },
+    )
+
     it.each(['default-value', 'default-namespace'])(
       'takes `export default foo` for a declaration in %s',
       source => {

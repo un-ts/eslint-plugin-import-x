@@ -152,7 +152,7 @@ function findExportOrigin(
     return target?.path
   }
   if (own !== undefined && (own.alias === undefined || own.isExpression)) {
-    return `${moduleInfo.path}\0${name}`
+    return `${moduleInfo.path}\0${own.localName ?? name}`
   }
 
   const link = own?.alias ?? moduleInfo.reexports.get(name)

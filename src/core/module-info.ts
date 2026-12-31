@@ -144,6 +144,13 @@ export interface ExportMeta {
    */
   alias?: ModuleReexportRecord
   /**
+   * The name of the exported binding inside the module, when that is another
+   * one: `a` for `export { a as b }` and `export default function a() {}`. An
+   * export that merges two bindings, such as a variable and a type, has both
+   * names, joined by a comma.
+   */
+  localName?: string
+  /**
    * `export default a`: a new binding with the value of `a`, unlike `export { a
    * as default }`.
    */
@@ -530,7 +537,8 @@ export class ModuleInfo {
 
     const ownExports: AstModuleFacts['ownExports'] = new Map()
     for (const name of lexed.ownExports) {
-      ownExports.set(name, {})
+      const localName = lexed.localNames.get(name)
+      ownExports.set(name, { ...(localName != null && { localName }) })
     }
     for (const {
       exported,
@@ -646,6 +654,7 @@ export class ModuleInfo {
             targetPath == null ? null : resolveExports(targetPath),
         }),
         ...(own.kind && { kind: own.kind }),
+        ...(own.localName != null && { localName: own.localName }),
         ...(own.isExpression && { isExpression: true }),
         ...(own.typeOnly && { typeOnly: true }),
         ...(alias && {
