@@ -190,17 +190,28 @@ export default createRule<[Options?], MessageId>({
       // Check if path contains unnecessary index (including a configured extension)
       if (options.noUselessIndex && regexUnnecessaryIndex.test(importPath)) {
         const parentDirectory = path.dirname(importPath)
+        let proposedPath = parentDirectory
 
         // Try to find ambiguous imports
         if (parentDirectory !== '.' && parentDirectory !== '..') {
           for (const fileExtension of fileExtensions) {
             if (resolve(`${parentDirectory}${fileExtension}`, context)) {
-              return reportWithProposedPath(`${parentDirectory}/`)
+              proposedPath = `${parentDirectory}/`
+              break
             }
           }
         }
 
-        return reportWithProposedPath(parentDirectory)
+        // `package.json` can send an import of the directory to another file,
+        // and a resolver can read `..` as the file next to the directory
+        for (const directory of new Set([
+          proposedPath,
+          `${parentDirectory}/`,
+        ])) {
+          if (!resolvedPath || resolve(directory, context) === resolvedPath) {
+            return reportWithProposedPath(directory)
+          }
+        }
       }
 
       if (

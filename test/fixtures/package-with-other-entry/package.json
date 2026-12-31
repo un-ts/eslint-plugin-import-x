@@ -1,0 +1,4 @@
+{
+  "name": "package-with-other-entry",
+  "main": "./built/index.js"
+}
