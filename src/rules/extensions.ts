@@ -21,8 +21,8 @@ import {
 
 const dtsRe = /\.d\.[cm]?ts$/
 
-// at least two letters before the colon, because `C:/foo` is a path on Windows
-const urlRe = /^(?:[a-z][\d+.a-z-]+:|\/\/)/i
+// not every `name:`, because that can be an alias, too
+const urlRe = /^(?:[a-z][\d+.a-z-]+:\/\/|data:)/i
 
 const runtimeExtensions = ['js', 'jsx', 'mjs', 'cjs'] as const
 
