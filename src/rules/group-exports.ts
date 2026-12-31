@@ -46,17 +46,6 @@ function accessorChain(node: TSESTree.MemberExpression) {
   return chain
 }
 
-type TypeCastExpression = TSESTree.Expression & {
-  type: 'TypeCastExpression'
-  expression: TSESTree.Expression
-}
-
-function isTypeCastExpression(
-  node: TSESTree.Expression,
-): node is TypeCastExpression {
-  return (node.type as string) === 'TypeCastExpression'
-}
-
 /** `module as any` or `(module: any)` => `module` */
 function unwrapExpression(node: TSESTree.Expression) {
   while (
@@ -64,7 +53,8 @@ function unwrapExpression(node: TSESTree.Expression) {
     node.type === 'TSNonNullExpression' ||
     node.type === 'TSSatisfiesExpression' ||
     node.type === 'TSTypeAssertion' ||
-    isTypeCastExpression(node)
+    // @ts-expect-error -- flow `as` case
+    node.type === 'TypeCastExpression'
   ) {
     node = node.expression
   }
