@@ -171,8 +171,8 @@ export default createRule<[Options?], MessageId>({
           return // ignore type imports and re-exports
         }
 
-        // `ModuleInfo.get` leaves out imports with a query, but the cycle check
-        // doesn't depend on what they export
+        // `ModuleInfo.get` leaves out imports with a query for the bundler, but
+        // the cycle check doesn't depend on what they export
         const importedPath = resolve(sourceNode.value, context)
         const imported =
           importedPath && ModuleInfo.getResolved(importedPath, context)

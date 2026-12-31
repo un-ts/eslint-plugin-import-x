@@ -7,6 +7,7 @@ import {
   createRuleTestCaseFunctions,
   SYNTAX_VALID_CASES,
   parsers,
+  testFilePath,
 } from '../utils.js'
 import type { RuleRunTests } from '../utils.js'
 
@@ -485,6 +486,32 @@ describe('TypeScript', () => {
     ],
 
     invalid: [
+      // a package can list a name with its query in `exports`
+      tInvalid({
+        code: `import foobar from "package/worker?query"`,
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver-next': [
+            {
+              name: 'package-query',
+              interfaceVersion: 3,
+              resolve: (specifier: string) =>
+                specifier === 'package/worker?query'
+                  ? {
+                      found: true,
+                      path: testFilePath('import-query/worker.ts'),
+                    }
+                  : { found: false },
+            },
+          ],
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: { module: 'package/worker?query' },
+          },
+        ],
+      }),
       tInvalid({
         code: `import foobar from "./typescript"`,
         settings: {

@@ -18,7 +18,7 @@ import type { ChildContext, ParseError, RuleContext } from '../types.js'
 import type { ModuleSurface } from '../utils/barrel-file.js'
 import { childContext } from '../utils/child-context.js'
 import { hasValidExtension, ignore } from '../utils/ignore.js'
-import { hasQuery } from '../utils/parse-path.js'
+import { hasBundlerQuery } from '../utils/parse-path.js'
 import { hasAlternateParser, stripUnicodeBOM } from '../utils/parse.js'
 import { relative, resolve } from '../utils/resolve.js'
 import { isMaybeUnambiguousModule } from '../utils/unambiguous.js'
@@ -378,15 +378,15 @@ export class ModuleInfo {
    * and analyze the target module.
    *
    * @returns `null` when the target cannot be resolved, is ignored, or is not
-   *   unambiguously a module, and for a specifier with a query: see
-   *   {@link hasQuery}.
+   *   unambiguously a module, and when a bundler decides what it exports: see
+   *   {@link hasBundlerQuery}.
    */
   static get(source: string, context: RuleContext): ModuleInfo | null {
-    if (hasQuery(source)) {
-      return null
-    }
     const path = resolve(source, context)
-    if (path == null) {
+    if (
+      path == null ||
+      hasBundlerQuery(source, path, pathname => resolve(pathname, context))
+    ) {
       return null
     }
     return ModuleInfo.getResolved(path, context)
@@ -565,10 +565,13 @@ export class ModuleInfo {
 
     const reexports: AstModuleFacts['reexports'] = new Map()
     for (const { exported, local, specifier } of lexed.reexports) {
+      const targetPath = resolvePath(specifier)
       reexports.set(exported, {
         local,
-        targetPath: resolvePath(specifier),
-        ...(hasQuery(specifier) && { withQuery: true }),
+        targetPath,
+        ...(hasBundlerQuery(specifier, targetPath, resolvePath) && {
+          withBundlerQuery: true,
+        }),
       })
     }
 
@@ -695,9 +698,9 @@ export class ModuleInfo {
     }
 
     for (const [name, reexport] of facts.reexports) {
-      const { local, targetPath, typeOnly, withQuery } = reexport
+      const { local, targetPath, typeOnly, withBundlerQuery } = reexport
       info.reexports.set(name, {
-        ...link(local, () => (withQuery ? null : targetPath), typeOnly),
+        ...link(local, () => (withBundlerQuery ? null : targetPath), typeOnly),
         targetPath,
       })
     }

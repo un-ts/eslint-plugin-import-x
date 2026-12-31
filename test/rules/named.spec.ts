@@ -13,7 +13,10 @@ import {
 } from '../utils.js'
 import type { RuleRunTests, GetRuleModuleMessageIds } from '../utils.js'
 
-import { cjsRequire as require } from 'eslint-plugin-import-x'
+import {
+  cjsRequire as require,
+  createNodeResolver,
+} from 'eslint-plugin-import-x'
 import rule from 'eslint-plugin-import-x/rules/named'
 import { CASE_SENSITIVE_FS } from 'eslint-plugin-import-x/utils'
 
@@ -553,6 +556,34 @@ describe('TypeScript', () => {
   ]
 
   let invalid: RuleRunTests<typeof rule>['invalid'] = [
+    // a package can list a name with its query in `exports`
+    tInvalid({
+      code: `import { missing } from './reexport-package'`,
+      filename: testFilePath('import-query/index.ts'),
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver-next': [
+          {
+            name: 'package-query',
+            interfaceVersion: 3,
+            resolve: (specifier: string) =>
+              specifier === 'package/worker?query'
+                ? { found: true, path: testFilePath('import-query/worker.ts') }
+                : { found: false },
+          },
+          createNodeResolver({ extensions: ['.ts'] }),
+        ],
+      },
+      errors: [
+        {
+          messageId: 'notFoundDeep',
+          data: {
+            name: 'missing',
+            deepPath: 'reexport-package.ts -> worker.ts',
+          },
+        },
+      ],
+    }),
     // TODO: uncomment this test
     // tInvalid({
     //   code: `import {a} from './export-star-3/b';`,
