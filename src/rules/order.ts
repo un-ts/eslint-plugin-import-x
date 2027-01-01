@@ -980,8 +980,13 @@ function computePathRank(
   path: string,
   maxPosition: number,
 ) {
-  for (const { pattern, patternOptions, group, position = 1 } of pathGroups) {
-    if (minimatch(path, pattern, patternOptions || { nocomment: true })) {
+  for (const {
+    pattern,
+    patternOptions = { nocomment: true },
+    group,
+    position = 1,
+  } of pathGroups) {
+    if (minimatch(path, pattern, patternOptions)) {
       return ranks[group] + position / maxPosition
     }
   }
