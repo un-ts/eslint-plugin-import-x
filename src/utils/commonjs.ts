@@ -2,7 +2,11 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 
 import type { RuleContext } from '../types.js'
 
-import { declaredVariable, isTypeDefinition } from './declared-scope.js'
+import {
+  declaredVariable,
+  isTypeDefinition,
+  isVisibleDefinition,
+} from './declared-scope.js'
 import { isTypeOnlyImportOrExport } from './type-only.js'
 
 /**
@@ -34,11 +38,19 @@ export function isCommonJSGlobal(
     node,
   )?.scope
   while (scope != null) {
-    const variable = scope.set.get(node.name)
+    const current: TSESLint.Scope.Scope = scope
+    const variable = current.set.get(node.name)
     // Ignore type-only declarations merged into the same binding, and keep
     // looking outward for a runtime binding that shadows the CommonJS one.
-    if (variable?.defs.some(def => !isAmbientDefinition(def))) return false
-    scope = scope.upper
+    if (
+      variable?.defs.some(
+        def =>
+          !isAmbientDefinition(def) && isVisibleDefinition(current, node, def),
+      )
+    ) {
+      return false
+    }
+    scope = current.upper
   }
   return true
 }

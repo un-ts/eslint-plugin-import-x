@@ -18,6 +18,26 @@ export function isTypeDefinition(def: TSESLint.Scope.Definition) {
 }
 
 /**
+ * Whether a definition in `scope` is visible to `identifier`. A parameter
+ * default can't see what the function body declares.
+ */
+export function isVisibleDefinition(
+  scope: TSESLint.Scope.Scope,
+  identifier: TSESTree.Node,
+  def: TSESLint.Scope.Definition,
+) {
+  const bodyStart =
+    scope.type === 'function' && scope.block.type !== 'Program'
+      ? scope.block.body?.range[0]
+      : undefined
+  return !(
+    bodyStart !== undefined &&
+    identifier.range[0] < bodyStart &&
+    def.name.range[0] >= bodyStart
+  )
+}
+
+/**
  * The type of the scope that declares the value a `JSXIdentifier` names.
  *
  * A JSX identifier isn't always recorded as a reference: never by
@@ -31,25 +51,19 @@ function declaredScopeOfJsxIdentifier(
   let scope: TSESLint.Scope.Scope | null =
     context.sourceCode.getScope(identifier)
   while (scope !== null) {
-    // a parameter default can't see what the function body declares
-    const bodyStart =
-      scope.type === 'function' && scope.block.type !== 'Program'
-        ? scope.block.body?.range[0]
-        : undefined
-    const inParams = bodyStart !== undefined && identifier.range[0] < bodyStart
-
+    const current: TSESLint.Scope.Scope = scope
     if (
-      scope.set
+      current.set
         .get(identifier.name)
         ?.defs.some(
           def =>
             !isTypeDefinition(def) &&
-            !(inParams && def.name.range[0] >= bodyStart),
+            isVisibleDefinition(current, identifier, def),
         )
     ) {
-      return scope.type
+      return current.type
     }
-    scope = scope.upper
+    scope = current.upper
   }
 }
 

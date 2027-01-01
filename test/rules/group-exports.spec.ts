@@ -500,6 +500,22 @@ ruleTester.run('group-exports', rule, {
         { messageId: 'AssignmentExpression', line: 5 },
       ],
     }),
+    // a parameter default can't see the function body's variable
+    tInvalid({
+      code: `
+        function setup(callback = () => {
+          type exports = number
+          exports.first = true
+          exports.second = true
+        }) {
+          var exports = {}
+        }
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 4 },
+        { messageId: 'AssignmentExpression', line: 5 },
+      ],
+    }),
     // Flow casts don't hide the CommonJS object
     tInvalid({
       code: `
