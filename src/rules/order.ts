@@ -19,6 +19,7 @@ import type {
 } from '../types.js'
 import {
   getLeadingComments,
+  getStatementEnd,
   getValue,
   importType,
   isStaticRequire,
@@ -63,7 +64,7 @@ function reverse(array: ImportEntryWithRank[]): ImportEntryWithRank[] {
 
 function getTokensOrCommentsAfter(
   sourceCode: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  node: TSESTree.Node | TSESTree.Token,
   count: number,
 ) {
   let currentNodeOrToken: TSESTree.Node | TSESTree.Token | null = node
@@ -101,7 +102,7 @@ function getTokensOrCommentsBefore(
 
 function takeTokensAfterWhile(
   sourceCode: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  node: TSESTree.Node | TSESTree.Token,
   condition: (nodeOrToken: TSESTree.Node | TSESTree.Token) => boolean,
 ) {
   const tokens = getTokensOrCommentsAfter(sourceCode, node, 100)
@@ -162,15 +163,16 @@ function findEndOfLineWithComments(
   sourceCode: TSESLint.SourceCode,
   node: TSESTree.Node,
 ) {
+  const end = getStatementEnd(sourceCode, node)
   const tokensToEndOfLine = takeTokensAfterWhile(
     sourceCode,
-    node,
-    commentOnSameLineAs(node),
+    end,
+    commentOnSameLineAs(end),
   )
   const endOfTokens =
     tokensToEndOfLine.length > 0
       ? tokensToEndOfLine[tokensToEndOfLine.length - 1].range[1]
-      : node.range[1]
+      : end.range[1]
   let result = endOfTokens
   for (let i = endOfTokens; i < sourceCode.text.length; i++) {
     if (sourceCode.text[i] === '\n') {
@@ -189,7 +191,7 @@ function findEndOfLineWithComments(
   return result
 }
 
-function commentOnSameLineAs(node: TSESTree.Node) {
+function commentOnSameLineAs(node: TSESTree.Node | TSESTree.Token) {
   return (token: TSESTree.Node | TSESTree.Token) =>
     (token.type === 'Block' || token.type === 'Line') &&
     token.loc.start.line === token.loc.end.line &&
