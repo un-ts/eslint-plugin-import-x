@@ -155,7 +155,7 @@ export interface RanksPathGroup {
   pattern: string
   patternOptions?: MinimatchOptions
   group: string
-  position?: number
+  position: number
 }
 
 export type RanksGroups = Record<string, number>

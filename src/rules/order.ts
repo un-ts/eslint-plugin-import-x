@@ -984,7 +984,7 @@ function computePathRank(
     pattern,
     patternOptions = { nocomment: true },
     group,
-    position = 1,
+    position,
   } of pathGroups) {
     if (minimatch(path, pattern, patternOptions)) {
       return ranks[group] + position / maxPosition
