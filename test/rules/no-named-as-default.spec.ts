@@ -244,5 +244,9 @@ ruleTester.run('no-named-as-default', rule, {
       code: 'import Foo from "./no-named-as-default/wrapped";',
       errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
     }),
+    tInvalid({
+      code: 'import Foo from "./no-named-as-default/namespace";',
+      errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
+    }),
   ],
 })
