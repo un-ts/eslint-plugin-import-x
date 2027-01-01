@@ -598,6 +598,21 @@ describe('TypeScript', () => {
         `,
         filename: 'foo.ts',
       }),
+      // computed identifier keys are dynamic properties, not `module.exports`
+      tValid({
+        code: `
+          module[exports].first = true;
+          module[exports].second = true
+        `,
+        filename: 'foo.ts',
+      }),
+      tValid({
+        code: `
+          (module as any)[exports].first = true;
+          (module as any)[exports].second = true
+        `,
+        filename: 'foo.ts',
+      }),
     ],
     invalid: [
       tInvalid({
@@ -725,6 +740,17 @@ describe('TypeScript', () => {
         code: `
           (exports[getKey()] as any) = true;
           exports[otherKey()] = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          module['exports'].first = true;
+          module['exports'].second = true
         `,
         filename: 'foo.ts',
         errors: [
