@@ -811,8 +811,18 @@ export default createRule<Options[], MessageId>({
       const oldDefaultImports = new Set<string>()
       const newDefaultImports = new Set<string>()
 
-      const oldImports = new Map<string, string>()
-      const newImports = new Map<string, string>()
+      // keyed by both the module and the name, as the same name can be imported
+      // from several modules
+      const oldImports = new Map<string, { name: string; source: string }>()
+      const newImports = new Map<string, { name: string; source: string }>()
+      const addImport = (
+        imports: typeof oldImports,
+        name: string,
+        source: string,
+      ) => {
+        imports.set(`${source}\0${name}`, { name, source })
+      }
+
       for (const [key, value] of oldImportPaths.entries()) {
         if (value.has(EXPORT_ALL_KEY)) {
           oldExportAll.add(key)
@@ -825,7 +835,7 @@ export default createRule<Options[], MessageId>({
         }
         for (const val of value) {
           if (typeof val === 'string') {
-            oldImports.set(val, key)
+            addImport(oldImports, val, key)
           }
         }
       }
@@ -870,7 +880,7 @@ export default createRule<Options[], MessageId>({
             if (name === DEFAULT) {
               newDefaultImports.add(resolvedPath!)
             } else {
-              newImports.set(name, resolvedPath!)
+              addImport(newImports, name, resolvedPath!)
             }
           }
         }
@@ -918,7 +928,7 @@ export default createRule<Options[], MessageId>({
               if (name === DEFAULT) {
                 newDefaultImports.add(resolvedPath)
               } else {
-                newImports.set(name, resolvedPath)
+                addImport(newImports, name, resolvedPath)
               }
             }
           }
@@ -1051,8 +1061,8 @@ export default createRule<Options[], MessageId>({
         }
       }
 
-      for (const [key, value] of newImports) {
-        if (!oldImports.has(key)) {
+      for (const [id, { name: key, source: value }] of newImports) {
+        if (!oldImports.has(id)) {
           let imports = oldImportPaths.get(value)
           if (imports === undefined) {
             imports = new Set()
@@ -1079,8 +1089,8 @@ export default createRule<Options[], MessageId>({
         }
       }
 
-      for (const [key, value] of oldImports) {
-        if (!newImports.has(key)) {
+      for (const [id, { name: key, source: value }] of oldImports) {
+        if (!newImports.has(id)) {
           const imports = oldImportPaths.get(value)!
           imports.delete(key)
 
