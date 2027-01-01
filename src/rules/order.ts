@@ -1769,7 +1769,8 @@ export default createRule<[Options?], MessageId>({
             displayName: namedImport.value,
             rank: rank === -1 ? namedGroups.length : rank,
             ...namedImport,
-            value: `${namedImport.value}:${namedImport.alias || ''}`,
+            // `\0` sorts before any other character, so `foo` stays before `foo1` and `foo$`
+            value: `${namedImport.value}\0${namedImport.alias || ''}`,
           }
         })
 
