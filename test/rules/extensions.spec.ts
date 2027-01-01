@@ -67,6 +67,18 @@ ruleTester.run('extensions', rule, {
     tValid({ code: 'import a from "@/a"' }),
     tValid({ code: 'import a from "a"' }),
     tValid({ code: 'import dot from "./file.with.dot"' }),
+
+    // URLs
+    ...[
+      'https://esm.sh/react@18.2.0',
+      'https://esm.sh/react-dom@18.2.0/client?bundle',
+      'https://unpkg.com/three@0.160.0/build/three.module.js',
+      'data:text/javascript,export default 1.5',
+      'file:/tmp/mod.mjs',
+    ].flatMap(url => [
+      tValid({ code: `import foo from "${url}"`, options: ['always'] }),
+      tValid({ code: `import foo from "${url}"`, options: ['never'] }),
+    ]),
     tValid({
       code: 'import a from "a/index.js"',
       options: ['always'],
@@ -1880,6 +1892,18 @@ describe('TypeScript', () => {
                   'import { foo } from "./extensions-inference/mts/index.mjs";',
               },
             ],
+          },
+        ],
+      }),
+
+      // an alias with a colon is not a URL
+      tInvalid({
+        code: "import { $exists } from 'rootverse+bfe:src/symbols';",
+        options: ['always'],
+        errors: [
+          {
+            messageId: 'missing',
+            data: { importPath: 'rootverse+bfe:src/symbols' },
           },
         ],
       }),
