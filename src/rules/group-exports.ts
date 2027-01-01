@@ -28,7 +28,7 @@ function commonjsAccessorChain(
   let exp: TSESTree.Expression = node
 
   while (exp.type === 'MemberExpression') {
-    if ('name' in exp.property) {
+    if (!exp.computed && 'name' in exp.property) {
       chain.unshift(exp.property.name)
     } else if ('value' in exp.property) {
       chain.unshift(exp.property.value)

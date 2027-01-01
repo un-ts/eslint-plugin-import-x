@@ -761,8 +761,30 @@ describe('Flow as casts', () => {
           (this as any).exports.second = true;
         `,
       }),
+      tValid({
+        code: `
+          (module as any)[exports].first = true;
+          (module as any)[exports].second = true;
+        `,
+      }),
+      tValid({
+        code: `
+          module[exports].first = true;
+          module[exports].second = true;
+        `,
+      }),
     ],
     invalid: [
+      tInvalid({
+        code: `
+          (module as any)['exports'].first = true;
+          (module as any)['exports'].second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
       tInvalid({
         code: `
           (module as any).exports.first = true;
