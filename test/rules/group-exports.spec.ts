@@ -735,3 +735,64 @@ describe('TypeScript', () => {
     ],
   })
 })
+
+describe('Flow as casts', () => {
+  const hermesRuleTester = new TSESLintRuleTester({
+    languageOptions: {
+      parser: cjsRequire(parsers.HERMES),
+      parserOptions: {
+        ecmaVersion: 6,
+        sourceType: 'module',
+      },
+    },
+  })
+
+  hermesRuleTester.run('group-exports', rule, {
+    valid: [
+      tValid({
+        code: `
+          (module as any).something.else = true;
+          (module as any).something.different = true;
+        `,
+      }),
+      tValid({
+        code: `
+          (this as any).exports.first = true;
+          (this as any).exports.second = true;
+        `,
+      }),
+    ],
+    invalid: [
+      tInvalid({
+        code: `
+          (module as any).exports.first = true;
+          (module as any).exports.second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports as any).first = true;
+          (exports as any).second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (module.exports as any).first = true;
+          (module.exports as any).second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+    ],
+  })
+})
