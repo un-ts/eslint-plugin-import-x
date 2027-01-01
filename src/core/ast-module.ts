@@ -359,6 +359,7 @@ function handleExportAll(walk: Walk, n: TSESTree.ExportAllDeclaration) {
     walk.namespaces.set(name, n.source.value)
     addOwnExport(walk, name, {
       namespaceTargetPath: p,
+      localName: '*',
       ...(n.exportKind === 'type' && { typeOnly: true }),
     })
     return
@@ -1067,7 +1068,8 @@ function resolveDefaultName(
     }
     case 'CallExpression': {
       // export default withHoc(Foo)
-      return resolveDefaultName(node.arguments[0])
+      const argument = resolveDefaultName(node.arguments[0])
+      return argument && { name: argument.name, isBoundName: true }
     }
     case 'ClassDeclaration': {
       // anonymous classes have no name to preserve
@@ -1085,7 +1087,7 @@ function resolveDefaultName(
     }
     case 'Identifier': {
       // const foo = 'foo'; export default foo;
-      return { name: node.name, isBoundName: true }
+      return { name: node.name, isBoundName: true, isIdentifier: true }
     }
     default: {
       // unhandled node type: no name can be determined

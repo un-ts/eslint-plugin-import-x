@@ -128,6 +128,36 @@ ruleTester.run('no-named-as-default', rule, {
       },
     }),
 
+    // the default and the named export are the same thing
+    tValid({ code: 'import styled from "./no-named-as-default/specifiers";' }),
+    tValid({ code: 'import Foo from "./no-named-as-default/hoisted";' }),
+    tValid({
+      code: 'import Foo from "./no-named-as-default/hoisted-typescript";',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
+    tValid({
+      code: 'export styled from "./no-named-as-default/specifiers";',
+      languageOptions: { parser: require(parsers.BABEL) },
+    }),
+    tValid({
+      code: 'import styled from "./no-named-as-default/imported";',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
+    tValid({
+      code: `import figma from "./no-named-as-default/renamed"`,
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
+    tValid({ code: `import importX from 'eslint-plugin-import-x';` }),
+
     ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
   ],
 
@@ -217,9 +247,22 @@ ruleTester.run('no-named-as-default', rule, {
       },
     }),
 
+    // the default is made from the named export, but it is something else
     tInvalid({
-      code: `import importX from 'eslint-plugin-import-x';`,
-      errors: [createDefaultError('importX', 'ImportDefaultSpecifier')],
+      code: 'import Foo from "./no-named-as-default/wrapped";',
+      errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
+    }),
+    tInvalid({
+      code: 'import Foo from "./no-named-as-default/namespace";',
+      errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
+    }),
+    tInvalid({
+      code: 'import Foo from "./no-named-as-default/namespace-typescript";',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+      errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
     }),
   ],
 })

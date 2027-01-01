@@ -152,7 +152,8 @@ export interface ExportMeta {
    * The name of the exported binding inside the module, when that is another
    * one: `a` for `export { a as b }` and `export default function a() {}`. An
    * export that merges two bindings, such as a variable and a type, has both
-   * names, joined by a comma.
+   * names, joined by a comma. `*` for `export * as ns from`, which has no
+   * binding inside the module.
    */
   localName?: string
   /**
@@ -550,8 +551,10 @@ export class ModuleInfo {
       specifier,
       isExpression,
     } of lexed.namespaceExports) {
+      const localName = lexed.localNames.get(exported)
       ownExports.set(exported, {
         namespaceTargetPath: resolvePath(specifier),
+        ...(localName != null && { localName }),
         ...(isExpression && { isExpression }),
       })
     }

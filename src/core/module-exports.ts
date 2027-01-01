@@ -105,6 +105,25 @@ export function hasExplicitExport(
 }
 
 /**
+ * True if this module's own code exports one binding both as `name` and as the
+ * default: `export { a, a as default }`, `export const a = 1; export default
+ * a`.
+ */
+export function isAlsoDefaultExport(
+  moduleInfo: ModuleInfo,
+  name: string,
+): boolean {
+  const own = moduleInfo.ownExports.get(name)
+  const source = moduleInfo.defaultExportSourceName
+  return (
+    own !== undefined &&
+    source !== undefined &&
+    (!source.isBoundName || source.isIdentifier === true) &&
+    source.name === (own.localName ?? name)
+  )
+}
+
+/**
  * Ensure that an imported name fully resolves through re-export chains.
  *
  * Memoized per name: `named` asks once per import specifier, and each miss
