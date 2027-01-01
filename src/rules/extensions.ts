@@ -202,8 +202,12 @@ function computeOverrideAction(
   pathGroupOverrides: PathGroupOverride[],
   path: string,
 ) {
-  for (const { pattern, patternOptions, action } of pathGroupOverrides) {
-    if (minimatch(path, pattern, patternOptions || { nocomment: true })) {
+  for (const {
+    pattern,
+    patternOptions = { nocomment: true },
+    action,
+  } of pathGroupOverrides) {
+    if (minimatch(path, pattern, patternOptions)) {
       return action
     }
   }
