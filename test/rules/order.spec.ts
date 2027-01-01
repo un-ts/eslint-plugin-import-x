@@ -1397,6 +1397,34 @@ ruleTester.run('order', rule, {
         },
       ],
     }),
+    // a name comes before the names that start with it
+    tValid({
+      code: `
+        import { user, user$ } from "./Z";
+        import { Heading, Heading1, Heading2 } from "./Z";
+        import { foo, foo as bar, foo1 } from "./Z";
+        const { item, item$, item1 } = require("./Z");
+        export { list, list$, list1 } from "./Z";
+        module.exports = { node, node$, node1 };
+      `,
+      options: [
+        {
+          named: true,
+          alphabetize: { order: 'asc' },
+        },
+      ],
+    }),
+    tValid({
+      code: `
+        import { Heading2, Heading1, Heading } from "./Z";
+      `,
+      options: [
+        {
+          named: true,
+          alphabetize: { order: 'desc' },
+        },
+      ],
+    }),
   ],
   invalid: [
     // next-line directives move with the import they sit above
@@ -3815,6 +3843,27 @@ ruleTester.run('order', rule, {
         createOrderError(['`A` import', 'before', 'import of `A as B`']),
         createOrderError(['`A as D` export', 'after', 'export of `A as C`']),
         createOrderError(['`a` import', 'before', 'import of `a as b`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        import { Heading1, Heading } from "./Z";
+      `,
+      output: `
+        import { Heading, Heading1 } from "./Z";
+      `,
+      options: [
+        {
+          named: true,
+          alphabetize: { order: 'asc' },
+        },
+      ],
+      errors: [
+        createOrderError([
+          '`Heading` import',
+          'before',
+          'import of `Heading1`',
+        ]),
       ],
     }),
     tInvalid({
