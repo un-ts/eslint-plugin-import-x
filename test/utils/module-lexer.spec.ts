@@ -183,6 +183,7 @@ export default b
       expect(lexed.defaultExportSourceName).toEqual({
         name: 'Foo',
         isBoundName: true,
+        isIdentifier: true,
       })
     }
   })
@@ -521,7 +522,10 @@ describe('core lexer fast path for external modules', () => {
         'const x = 1; export { x as default }',
         { name: 'x', isBoundName: false },
       ],
-      ['const foo = 1; export default foo', { name: 'foo', isBoundName: true }],
+      [
+        'const foo = 1; export default foo',
+        { name: 'foo', isBoundName: true, isIdentifier: true },
+      ],
       ['export default Foo = 1', { name: 'Foo', isBoundName: true }],
       // prettier wraps such assignments in parentheses since v3.9
       ['export default (Foo = 1)', { name: 'Foo', isBoundName: true }],

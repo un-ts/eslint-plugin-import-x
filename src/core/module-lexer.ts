@@ -59,6 +59,8 @@ export interface DefaultExportSourceName {
    * declaration or an explicit `export { x as default }` specifier).
    */
   isBoundName: boolean
+  /** The default is the binding itself: `Foo`, but not `withHoc(Foo)`. */
+  isIdentifier?: boolean
 }
 
 export interface LexedEsModule {
@@ -814,7 +816,11 @@ export function lexModule(
         )
         if (derived) {
           const { name, isBoundName, isIdentifier } = derived
-          defaultExportSourceName = { name, isBoundName }
+          defaultExportSourceName = {
+            name,
+            isBoundName,
+            ...(isIdentifier && { isIdentifier }),
+          }
           // `export default ns` is looked up below; `withRetry(ns)` is not
           // — the AST route only does so for an `Identifier` declaration
           if (isIdentifier) {

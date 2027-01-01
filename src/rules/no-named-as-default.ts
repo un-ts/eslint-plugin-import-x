@@ -4,6 +4,7 @@ import {
   getExportKind,
   hasDefaultExport,
   hasExplicitExport,
+  isAlsoDefaultExport,
   ModuleInfo,
 } from '../core/index.js'
 import { importDeclaration, createRule } from '../utils/index.js'
@@ -68,6 +69,8 @@ export default createRule<[], MessageId>({
         if (
           hasExplicitExport(importedModule, 'default') &&
           hasExplicitExport(importedModule, nameValue) &&
+          // `export { a, a as default }`: both imports get the same thing
+          !isAlsoDefaultExport(importedModule, nameValue) &&
           // A value default can share its name with an exported type: the import
           // gets the value either way, so it isn't a named import without braces.
           (declaration.importKind === 'type' ||
