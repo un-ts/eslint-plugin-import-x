@@ -37,8 +37,7 @@ export function isCommonJSGlobal(
     const variable = scope.set.get(node.name)
     // Ignore type-only declarations merged into the same binding, and keep
     // looking outward for a runtime binding that shadows the CommonJS one.
-    const valueDefs = variable?.defs.filter(def => def.type !== 'Type') ?? []
-    if (valueDefs.some(def => !isAmbientDefinition(def))) return false
+    if (variable?.defs.some(def => !isAmbientDefinition(def))) return false
     scope = scope.upper
   }
   return true
