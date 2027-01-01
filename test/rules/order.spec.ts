@@ -3332,6 +3332,62 @@ ruleTester.run('order', rule, {
         createOrderError(['`debug` import', 'before', 'import of `./config`']),
       ],
     }),
+    // without semicolons, a `;` that starts the next statement stays there
+    tInvalid({
+      code: `
+        const foo = require('./foo')
+        const fs = require('fs')
+
+        ;(function () {})()
+      `,
+      output: `
+        const fs = require('fs')
+        const foo = require('./foo')
+
+        ;(function () {})()
+      `,
+      errors: [
+        createOrderError(['`fs` import', 'before', 'import of `./foo`']),
+      ],
+    }),
+    tInvalid({
+      code: `
+        const foo = require('./foo')
+        const async = require('async')
+        const fs = require('fs') // comment
+        ;[1, 2].forEach(foo)
+      `,
+      output: `
+        const fs = require('fs') // comment
+        const async = require('async')
+        const foo = require('./foo')
+        ;[1, 2].forEach(foo)
+      `,
+      errors: [
+        createOrderError(['`async` import', 'before', 'import of `./foo`']),
+        createOrderError(['`fs` import', 'before', 'import of `./foo`']),
+      ],
+    }),
+    // the only import out of place moves down, after the last one
+    tInvalid({
+      code: `
+        import foo from './foo'
+        import fs from 'fs'
+        import async from 'async'
+
+        ;(async () => {})()
+      `,
+      output: `
+        import fs from 'fs'
+        import async from 'async'
+        import foo from './foo'
+
+        ;(async () => {})()
+      `,
+      errors: [
+        createOrderError(['`./foo` import', 'after', 'import of `async`']),
+      ],
+    }),
     // cannot require in case of not assignment require
     tInvalid({
       code: `

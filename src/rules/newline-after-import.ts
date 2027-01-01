@@ -6,6 +6,7 @@ import debug from 'debug'
 import {
   isStaticRequire,
   createRule,
+  getStatementEnd,
   getTrailingComments,
 } from '../utils/index.js'
 
@@ -201,21 +202,6 @@ export default createRule<[Options?], MessageId>({
       }
     }
 
-    /**
-     * Without semicolons a statement may start with `;`, which the parser
-     * attaches to the previous statement, so that one ends before the `;`.
-     */
-    function getStatementEnd(node: TSESTree.Node, nextNode: TSESTree.Node) {
-      const lastToken = context.sourceCode.getLastToken(node)!
-      const tokenBefore = context.sourceCode.getTokenBefore(lastToken)
-      return lastToken.value === ';' &&
-        lastToken.loc.start.line === nextNode.loc.start.line &&
-        tokenBefore &&
-        tokenBefore.loc.end.line < lastToken.loc.start.line
-        ? tokenBefore
-        : node
-    }
-
     /** The line where the statement and its trailing comments end. */
     function getEndLine(node: TSESTree.Node | TSESTree.Token) {
       const comments = getTrailingComments(context.sourceCode, node)
@@ -259,7 +245,7 @@ export default createRule<[Options?], MessageId>({
 
       const nodePosition = root.body.indexOf(node)
       const nextNode = root.body[nodePosition + 1]
-      const end = nextNode ? getStatementEnd(node, nextNode) : node
+      const end = getStatementEnd(context.sourceCode, node)
       const endLine = getEndLine(end)
 
       let nextComment: TSESTree.Comment | undefined
@@ -335,7 +321,10 @@ export default createRule<[Options?], MessageId>({
             (!nextRequireCall ||
               !containsNodeOrEqual(nextStatement, nextRequireCall))
           ) {
-            const end = getStatementEnd(statementWithRequireCall, nextStatement)
+            const end = getStatementEnd(
+              context.sourceCode,
+              statementWithRequireCall,
+            )
             let nextComment
             if (
               'comments' in statementWithRequireCall.parent &&
