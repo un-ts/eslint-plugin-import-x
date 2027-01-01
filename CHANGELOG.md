@@ -1,5 +1,61 @@
 # eslint-plugin-import-x
 
+## 4.20.6
+
+### Patch Changes
+
+- [#744](https://github.com/un-ts/eslint-plugin-import-x/pull/744) [`0a9a7ac`](https://github.com/un-ts/eslint-plugin-import-x/commit/0a9a7aca8387b7aff182816c3546e342a635b44f) Thanks [@jomylak](https://github.com/jomylak)! - fix(consistent-type-specifier-style): don't write a syntax error when `prefer-inline` fixes Flow's `import type Foo, { Bar }`
+
+- [#751](https://github.com/un-ts/eslint-plugin-import-x/pull/751) [`c8dd0e0`](https://github.com/un-ts/eslint-plugin-import-x/commit/c8dd0e0bb4259310bc679a0af6478ba994b79a19) Thanks [@himavanthkar](https://github.com/himavanthkar)! - fix(default): with `esModuleInterop` or `allowSyntheticDefaultImports`, don't report `import mysql from 'mysql2'`, a package whose declaration file only re-exports other files
+
+- [#729](https://github.com/un-ts/eslint-plugin-import-x/pull/729) [`48c6630`](https://github.com/un-ts/eslint-plugin-import-x/commit/48c6630ea75f2fd449b7dfc45884092dd428048d) Thanks [@prem22k](https://github.com/prem22k)! - fix(no-deprecated): report a deprecated import used as a computed key
+
+- [#736](https://github.com/un-ts/eslint-plugin-import-x/pull/736) [`6b2b03d`](https://github.com/un-ts/eslint-plugin-import-x/commit/6b2b03d5e9e95069565e96cd705a1d71949d2117) Thanks [@jomylak](https://github.com/jomylak)! - fix(dynamic-import-chunkname): don't ask for a chunk name on an import with `webpackIgnore: true`
+
+- [#749](https://github.com/un-ts/eslint-plugin-import-x/pull/749) [`2f9e0d7`](https://github.com/un-ts/eslint-plugin-import-x/commit/2f9e0d7bb5bce6c4d30ce85cc86db49a0c116c4a) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(named, namespace, default): know the names in an `export { … }` list of an `export =` namespace, such as `BannerPlugin` of `webpack`
+
+- [#733](https://github.com/un-ts/eslint-plugin-import-x/pull/733) [`54cd304`](https://github.com/un-ts/eslint-plugin-import-x/commit/54cd304ddea95887ea83db8b29ee16b6dafef704) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(named, namespace): don't report members of a variable or class exported with `export =` and merged with a namespace, such as `map` of `@types/lodash`
+
+- [#731](https://github.com/un-ts/eslint-plugin-import-x/pull/731) [`d02e872`](https://github.com/un-ts/eslint-plugin-import-x/commit/d02e8720aad51ec66828621b02bf34b49906ffc2) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(export): don't report a name that several `export *` get from the same declaration
+
+- [#747](https://github.com/un-ts/eslint-plugin-import-x/pull/747) [`44ff997`](https://github.com/un-ts/eslint-plugin-import-x/commit/44ff997dec45d13fe47d206139a6b0691de6faf7) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(export): don't report a name that several `export *` get from one variable, function or class that its module exports under different names
+
+- [#757](https://github.com/un-ts/eslint-plugin-import-x/pull/757) [`c659150`](https://github.com/un-ts/eslint-plugin-import-x/commit/c65915090106042e5a52f91c1f2ba26652416323) Thanks [@xcscxr](https://github.com/xcscxr)! - fix(extensions): don't ask for an extension that the config forbids when an import resolves to a declaration file
+
+- [#758](https://github.com/un-ts/eslint-plugin-import-x/pull/758) [`cbb9f29`](https://github.com/un-ts/eslint-plugin-import-x/commit/cbb9f29067da923c9946d73a2253c394f4782fa9) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(named): with the `commonjs` option, don't crash on a destructured call that isn't `require("…")`, and ignore computed keys
+
+- [#732](https://github.com/un-ts/eslint-plugin-import-x/pull/732) [`25076cd`](https://github.com/un-ts/eslint-plugin-import-x/commit/25076cdc8702afcd2cd93a34acb27fe734a62ce1) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(namespace, export): don't report CommonJS files that use a dynamic `import()`, such as `prettier`
+
+- [#741](https://github.com/un-ts/eslint-plugin-import-x/pull/741) [`7112a6c`](https://github.com/un-ts/eslint-plugin-import-x/commit/7112a6ccb7e0028a7c9c733fe13b6ae10d149194) Thanks [@jomylak](https://github.com/jomylak)! - fix(no-absolute-path): don't rewrite a path that is not a file on disk, such as Vite's `/vite.svg`
+
+- [#728](https://github.com/un-ts/eslint-plugin-import-x/pull/728) [`cfb2f0b`](https://github.com/un-ts/eslint-plugin-import-x/commit/cfb2f0bf44324f47a12901d058d1ca81de871bf8) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(no-commonjs): ignore `require` declared in the file, such as `const require = createRequire(import.meta.url)`
+
+- [#743](https://github.com/un-ts/eslint-plugin-import-x/pull/743) [`fb76f7d`](https://github.com/un-ts/eslint-plugin-import-x/commit/fb76f7d248b51f9d3aecae3f1e0e7efcc15891a6) Thanks [@jomylak](https://github.com/jomylak)! - fix(no-duplicates): don't merge Flow's `import typeof` with value or `import type` imports
+
+- [#755](https://github.com/un-ts/eslint-plugin-import-x/pull/755) [`daf819b`](https://github.com/un-ts/eslint-plugin-import-x/commit/daf819bc95c1928370a6d0134d0e6fb5ddbbcc73) Thanks [@conorbronsdon](https://github.com/conorbronsdon)! - fix(no-duplicates): don't crash with `prefer-inline` on value or Flow `typeof` imports when TypeScript isn't installed, or with a prerelease of TypeScript
+
+- [#759](https://github.com/un-ts/eslint-plugin-import-x/pull/759) [`f5af31a`](https://github.com/un-ts/eslint-plugin-import-x/commit/f5af31a6e277c311e8d8dc977e2ced5f336b9628) Thanks [@sikhunit10](https://github.com/sikhunit10)! - fix(no-import-module-exports): only report `module.exports` and `exports`, not other `module` properties such as `module.hot`
+
+- [#727](https://github.com/un-ts/eslint-plugin-import-x/pull/727) [`29a1d72`](https://github.com/un-ts/eslint-plugin-import-x/commit/29a1d72ca27ed00f123c39955ecbd3f2e4da3172) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(no-import-module-exports): ignore `import type` and Flow's `import typeof`, which are erased at runtime
+
+- [#760](https://github.com/un-ts/eslint-plugin-import-x/pull/760) [`de453af`](https://github.com/un-ts/eslint-plugin-import-x/commit/de453af603e5dc0659e7bcc4c0cd8928ba04f338) Thanks [@baevm](https://github.com/baevm)! - perf(no-internal-modules): cache compiled glob matchers by pattern across files
+
+- [#735](https://github.com/un-ts/eslint-plugin-import-x/pull/735) [`4e3bf21`](https://github.com/un-ts/eslint-plugin-import-x/commit/4e3bf214e5c1da6feefc00442884d399af1a3c1e) Thanks [@jomylak](https://github.com/jomylak)! - fix(no-named-export): don't report `export {}`, which exports nothing
+
+- [#748](https://github.com/un-ts/eslint-plugin-import-x/pull/748) [`0e9f753`](https://github.com/un-ts/eslint-plugin-import-x/commit/0e9f7535d0a488da89614b166604eff2324c5c77) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(no-namespace): ignore `import defer * as ns`, which can't import names
+
+- [#740](https://github.com/un-ts/eslint-plugin-import-x/pull/740) [`bb3efcd`](https://github.com/un-ts/eslint-plugin-import-x/commit/bb3efcd990f526d807dabc29bf606fa99c35cb3d) Thanks [@jomylak](https://github.com/jomylak)! - fix(no-nodejs-modules): ignore type-only imports and exports of Node.js builtin modules
+
+- [#737](https://github.com/un-ts/eslint-plugin-import-x/pull/737) [`05d4ec4`](https://github.com/un-ts/eslint-plugin-import-x/commit/05d4ec4a89f4de9a59cc05360b8dc2bc8f93b6a9) Thanks [@jomylak](https://github.com/jomylak)! - fix(order): don't move a CommonJS export before another one that its value reads, such as `exports.a = exports.b`
+
+- [#746](https://github.com/un-ts/eslint-plugin-import-x/pull/746) [`34682c4`](https://github.com/un-ts/eslint-plugin-import-x/commit/34682c409b7af3805a7acc32407cea979d682c39) Thanks [@jomylak](https://github.com/jomylak)! - fix(order): don't move `require('redis').createClient(config.redis)` before the import that declares `config`
+
+- [#745](https://github.com/un-ts/eslint-plugin-import-x/pull/745) [`5a7d03b`](https://github.com/un-ts/eslint-plugin-import-x/commit/5a7d03b50a8b385ec48bb75cf46629653b77acef) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(export, namespace, named): don't report missing names when an `export *` leads to a module that can't be analyzed, such as a CommonJS file or a Node built-in
+
+- [#752](https://github.com/un-ts/eslint-plugin-import-x/pull/752) [`8d64b79`](https://github.com/un-ts/eslint-plugin-import-x/commit/8d64b79c3203862f2a18cb41e2f0973dd6d7d903) Thanks [@himavanthkar](https://github.com/himavanthkar)! - fix(no-useless-path-segments): with `noUselessIndex`, don't shorten `../index` to `..` when that leads to another file, such as the `main` of a `package.json` in that directory
+
+- [#763](https://github.com/un-ts/eslint-plugin-import-x/pull/763) [`a418794`](https://github.com/un-ts/eslint-plugin-import-x/commit/a418794f88cd89240e84eb77c9c0aa16c78dd6da) Thanks [@AbrarKhan009](https://github.com/AbrarKhan009)! - fix(no-useless-path-segments): don't shorten `..` when `main` of `package.json` sends it to a file in the current directory and the shorter path leads elsewhere
+
 ## 4.20.5
 
 ### Patch Changes
