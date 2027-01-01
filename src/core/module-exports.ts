@@ -114,16 +114,12 @@ export function isAlsoDefaultExport(
   name: string,
 ): boolean {
   const own = moduleInfo.ownExports.get(name)
-  const defaultExport = moduleInfo.ownExports.get('default')
   const source = moduleInfo.defaultExportSourceName
   return (
     own !== undefined &&
     source !== undefined &&
     (!source.isBoundName || source.isIdentifier === true) &&
-    source.name === (own.localName ?? name) &&
-    // `export * as a from './b'` is not the local `a`
-    (own.getNamespace === undefined) ===
-      (defaultExport?.getNamespace === undefined)
+    source.name === (own.localName ?? name)
   )
 }
 

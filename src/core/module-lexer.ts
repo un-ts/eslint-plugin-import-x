@@ -792,8 +792,12 @@ export function lexModule(
 
     if (exp.type === 'reexport') {
       if (exp.importName === null) {
-        // `export * as ns from '...'`
+        // `export * as ns from '...'`, or `export { ns }` of an
+        // `import * as ns`, which es-module-lexer reports the same way
         namespaceExports.push({ exported: exp.name, specifier: exp.from })
+        if (namespaceBindings.get(exp.name) !== exp.from) {
+          localNames.set(exp.name, '*')
+        }
       } else {
         reexports.push({
           exported: exp.name,

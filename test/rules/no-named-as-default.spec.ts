@@ -130,6 +130,14 @@ ruleTester.run('no-named-as-default', rule, {
 
     // the default and the named export are the same thing
     tValid({ code: 'import styled from "./no-named-as-default/specifiers";' }),
+    tValid({ code: 'import Foo from "./no-named-as-default/hoisted";' }),
+    tValid({
+      code: 'import Foo from "./no-named-as-default/hoisted-typescript";',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
     tValid({
       code: 'export styled from "./no-named-as-default/specifiers";',
       languageOptions: { parser: require(parsers.BABEL) },
@@ -246,6 +254,14 @@ ruleTester.run('no-named-as-default', rule, {
     }),
     tInvalid({
       code: 'import Foo from "./no-named-as-default/namespace";',
+      errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
+    }),
+    tInvalid({
+      code: 'import Foo from "./no-named-as-default/namespace-typescript";',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
       errors: [createDefaultError('Foo', 'ImportDefaultSpecifier')],
     }),
   ],

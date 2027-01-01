@@ -359,6 +359,7 @@ function handleExportAll(walk: Walk, n: TSESTree.ExportAllDeclaration) {
     walk.namespaces.set(name, n.source.value)
     addOwnExport(walk, name, {
       namespaceTargetPath: p,
+      localName: '*',
       ...(n.exportKind === 'type' && { typeOnly: true }),
     })
     return
