@@ -4700,7 +4700,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"character-entities-html4@npm:^2.0.0":
+"character-entities-html4@npm:^2.0.0, character-entities-html4@npm:^2.1.0":
   version: 2.1.0
   resolution: "character-entities-html4@npm:2.1.0"
   checksum: 10c0/fe61b553f083400c20c0b0fd65095df30a0b445d960f3bbf271536ae6c3ba676f39cb7af0b4bf2755812f08ab9b88f2feed68f9aebb73bb153f7a115fe5c6e40
@@ -5688,7 +5688,7 @@ __metadata:
     eslint-plugin-mdx: "npm:^3.10.1"
     eslint-plugin-n: "npm:^18.0.0"
     eslint-plugin-prettier: "npm:^5.5.1"
-    eslint-plugin-unicorn: "npm:^80.0.0"
+    eslint-plugin-unicorn: "npm:^81.0.0"
     eslint-plugin-yml: "npm:^3.0.0"
     eslint8.56: "npm:eslint@~8.56.0"
     eslint9: "npm:eslint@^9.28.0"
@@ -5707,7 +5707,7 @@ __metadata:
     prettier-plugin-ini: "npm:^1.3.0"
     prettier-plugin-jsdoc: "npm:^1.8.1"
     prettier-plugin-jsdoc-type: "npm:^0.2.0"
-    prettier-plugin-sh: "npm:^0.20.0"
+    prettier-plugin-sh: "npm:^0.21.0"
     redux: "npm:^5.0.1"
     remark-frontmatter: "npm:^5.0.0"
     semver: "npm:^7.7.2"
@@ -5719,7 +5719,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     typescript-eslint: "npm:^8.75.0"
     unrs-resolver: "npm:^1.13.0"
-    yarn-berry-deduplicate: "npm:^8.0.0"
+    yarn-berry-deduplicate: "npm:^9.0.0"
   peerDependencies:
     "@typescript-eslint/parser": "*"
     "@typescript-eslint/utils": ^8.56.0
@@ -5831,14 +5831,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-unicorn@npm:^80.0.0":
-  version: 80.0.0
-  resolution: "eslint-plugin-unicorn@npm:80.0.0"
+"eslint-plugin-unicorn@npm:^81.0.0":
+  version: 81.0.2
+  resolution: "eslint-plugin-unicorn@npm:81.0.2"
   dependencies:
     "@eslint-community/eslint-utils": "npm:^4.10.1"
     "@eslint/css-tree": "npm:^4.1.1"
     browserslist: "npm:^4.29.1"
     change-case: "npm:^5.4.4"
+    character-entities-html4: "npm:^2.1.0"
     ci-info: "npm:^4.4.0"
     core-js-compat: "npm:^3.50.0"
     detect-indent: "npm:^7.0.2"
@@ -5848,6 +5849,7 @@ __metadata:
     identifier-regex: "npm:^1.1.0"
     indent-string: "npm:^5.0.0"
     is-builtin-module: "npm:^5.0.0"
+    minimatch: "npm:^11.0.8"
     parse5: "npm:^8.0.1"
     pluralize: "npm:^8.0.0"
     quote-js-string: "npm:^0.1.0"
@@ -5862,7 +5864,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/fe0f1e8c8209cff4aecb7ea5e16cb57e5ec6fbdf87018dba9bd9321fdcec9d60f622092d73278d2b5aa164df8db71d5b3b97f68b7146235418a97147f986d158
+  checksum: 10c0/bd176896ea9617bebf0c0be2e51ab51fc07f16282b0b05cb5ddb0976b83705872fbb527e0e5e5af8eebcc945f9befd057f1584904729467c0ff8c27bc9ccc97e
   languageName: node
   linkType: hard
 
@@ -9140,7 +9142,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.31":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.31":
   version: 11.0.31
   resolution: "minimatch@npm:11.0.31"
   dependencies:
@@ -9788,14 +9790,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pm-dedup-core@npm:3.0.0":
-  version: 3.0.0
-  resolution: "pm-dedup-core@npm:3.0.0"
+"pm-dedup-core@npm:4.0.0":
+  version: 4.0.0
+  resolution: "pm-dedup-core@npm:4.0.0"
   dependencies:
     picomatch: "npm:4.0.7"
-    semver: "npm:7.8.5"
-    tslib: "npm:^2.8.1"
-  checksum: 10c0/0cf507fcc6b481113fb059387bdccf470580d36f8c08f035374c17b51c7ee409011db480c3a0e3c575e224909aa53ed381cc90e744f4676c9916c6d18fe1121e
+    semver: "npm:7.8.6"
+    tslib: "npm:^2.9.1"
+  checksum: 10c0/2d70bf70dfb1998bea2a9df46acd394dd7224531aa6f5bb0181e973c3f3d1bb3c049a25563236814f576301b68383ec914caff4c168e1d2e5c1d7f2c7143a751
   languageName: node
   linkType: hard
 
@@ -9874,15 +9876,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier-plugin-sh@npm:^0.20.0":
-  version: 0.20.2
-  resolution: "prettier-plugin-sh@npm:0.20.2"
+"prettier-plugin-sh@npm:^0.21.0":
+  version: 0.21.0
+  resolution: "prettier-plugin-sh@npm:0.21.0"
   dependencies:
     "@reteps/dockerfmt": "npm:^0.5.4"
-    sh-syntax: "npm:^0.7.0"
+    sh-syntax: "npm:^0.8.7"
   peerDependencies:
     prettier: ^3.6.0
-  checksum: 10c0/3fabfa370c77de6874dfe83e760f9613bc14912260e5319b0c453b41ffdc0c91948f4a2dac98edf1606760fc744cc58b9f9b31198d7fe59219317e86dcc26d63
+  checksum: 10c0/74844bff291fd90172070026707de0e8e0bb047ba114d7390925764c5b857b37ca203b5e2e613e0317c1fe217469af9ab04d2079fc373ef280631cf71f95da39
   languageName: node
   linkType: hard
 
@@ -11225,12 +11227,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"semver@npm:7.8.5":
-  version: 7.8.5
-  resolution: "semver@npm:7.8.5"
+"semver@npm:7.8.6, semver@npm:^7.1.1, semver@npm:^7.3.5, semver@npm:^7.5.3, semver@npm:^7.5.4, semver@npm:^7.6.0, semver@npm:^7.6.3, semver@npm:^7.7.1, semver@npm:^7.7.2, semver@npm:^7.7.3, semver@npm:^7.7.4, semver@npm:^7.8.1, semver@npm:^7.8.5":
+  version: 7.8.6
+  resolution: "semver@npm:7.8.6"
   bin:
     semver: bin/semver.js
-  checksum: 10c0/b1f3127a5be8125a94f37188b361c212466c292c6910adce3ec106cff5dc211ccaedc4739c11bb70fda59d6fc1f040a9bca289f4e093451521a2372e5231fe0c
+  checksum: 10c0/bf0a4d16eb067e5391323649e46b4a268644d7f8ee88e37c7668d35e861ec145b6e7df576d898007fc0d9a2cedcbc33f71460aa3bbea18eedfa5af58c064d7fe
   languageName: node
   linkType: hard
 
@@ -11249,15 +11251,6 @@ __metadata:
   bin:
     semver: bin/semver.js
   checksum: 10c0/210073b9a7ca6e854ae003d2a735937ac9bce09b34975f28e1dd4c9fce41c1ebfa11aa2babf25ed72c1c79037db39ef7cfba441d05888d558745f47becc14c8f
-  languageName: node
-  linkType: hard
-
-"semver@npm:^7.1.1, semver@npm:^7.3.5, semver@npm:^7.5.3, semver@npm:^7.5.4, semver@npm:^7.6.0, semver@npm:^7.6.3, semver@npm:^7.7.1, semver@npm:^7.7.2, semver@npm:^7.7.3, semver@npm:^7.7.4, semver@npm:^7.8.1, semver@npm:^7.8.5":
-  version: 7.8.6
-  resolution: "semver@npm:7.8.6"
-  bin:
-    semver: bin/semver.js
-  checksum: 10c0/bf0a4d16eb067e5391323649e46b4a268644d7f8ee88e37c7668d35e861ec145b6e7df576d898007fc0d9a2cedcbc33f71460aa3bbea18eedfa5af58c064d7fe
   languageName: node
   linkType: hard
 
@@ -11298,10 +11291,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sh-syntax@npm:^0.7.0":
-  version: 0.7.0
-  resolution: "sh-syntax@npm:0.7.0"
-  checksum: 10c0/04eb1589e59d0d0313d1ca09718e0ae675f4ac74eb915377ff1c44dbdc7814d3917c5d981bff4e26fd0b313c358fd8de38e8838a8bd96f4608284de99c412319
+"sh-syntax@npm:^0.8.7":
+  version: 0.8.9
+  resolution: "sh-syntax@npm:0.8.9"
+  checksum: 10c0/c5bc3d10c90990ba79f28ce590b038398415073750d17cf2902851f11016414ae170744bd20f5741782cd2d8838320c17fdd358f2788cae504619e4f007ed8b8
   languageName: node
   linkType: hard
 
@@ -11953,7 +11946,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:^2.4.0, tslib@npm:^2.8.1":
+"tslib@npm:^2.4.0, tslib@npm:^2.8.1, tslib@npm:^2.9.1":
   version: 2.9.1
   resolution: "tslib@npm:2.9.1"
   checksum: 10c0/8ff46e7a4d19fa62c23483c89cf5ccc3906e742ef6e6d60bd3826b686143b300b4f6f04161cc1cf31a6b11fe70e1058ae4d4e4a108b5c68326d469684736a83c
@@ -12760,18 +12753,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yarn-berry-deduplicate@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "yarn-berry-deduplicate@npm:8.0.0"
+"yarn-berry-deduplicate@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "yarn-berry-deduplicate@npm:9.0.0"
   dependencies:
     "@yarnpkg/parsers": "npm:3.1.0"
-    pm-dedup-core: "npm:3.0.0"
-    semver: "npm:7.8.5"
-    tslib: "npm:^2.8.1"
+    pm-dedup-core: "npm:4.0.0"
+    semver: "npm:7.8.6"
+    tslib: "npm:^2.9.1"
   bin:
     yarn-berry-deduplicate: dist/bin/yarn-berry-deduplicate.js
     yarn-berry-why-duplicate: dist/bin/yarn-berry-why-duplicate.js
-  checksum: 10c0/cf43be7cff60bc979ac9e909e71bb72564e22369c98dd1f3e24ab78c8c94bb66459fd88286987fd4ac916f7e9cadfefb7f1f673c5448e957f7d49e2f89fefc34
+  checksum: 10c0/9a14d1d8ffbe53c16ac86e055eb53ff5f97de4a46ff28d6164dfa581aada53bb902156c23860b089fc3867c7011a2539a846aa8562142adeaf7e38ae4d0aff62
   languageName: node
   linkType: hard
 
