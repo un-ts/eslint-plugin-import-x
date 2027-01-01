@@ -1,12 +1,17 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule, isInTSModuleBlock } from '../utils/index.js'
+import type { RuleContext } from '../types.js'
+import {
+  createRule,
+  isCommonJSGlobal,
+  isInTSModuleBlock,
+} from '../utils/index.js'
 
 export type Literal = string | number | bigint | boolean | RegExp | null
 
 /**
- * Returns an array with names of the properties in the accessor chain for
- * MemberExpression nodes
+ * Returns the property chain when the member expression starts at the CommonJS
+ * `module` or `exports`, and `undefined` otherwise.
  *
  * Example:
  *
@@ -14,27 +19,57 @@ export type Literal = string | number | bigint | boolean | RegExp | null
  *
  * `module.exports.property = true` => ['module', 'exports', 'property']
  */
-function accessorChain(node: TSESTree.MemberExpression) {
-  const chain: Literal[] = []
+function commonjsAccessorChain(
+  context: RuleContext,
+  node: TSESTree.MemberExpression,
+): Array<Literal | undefined> | undefined {
+  const chain: Array<Literal | undefined> = []
 
   let exp: TSESTree.Expression = node
 
-  do {
-    if ('name' in exp.property) {
+  while (exp.type === 'MemberExpression') {
+    if (!exp.computed && 'name' in exp.property) {
       chain.unshift(exp.property.name)
     } else if ('value' in exp.property) {
       chain.unshift(exp.property.value)
+    } else {
+      // A dynamic computed property still occupies a step in the chain
+      chain.unshift(undefined)
     }
 
-    if (exp.object.type === 'Identifier') {
-      chain.unshift(exp.object.name)
-      break
+    const object = unwrapExpression(exp.object)
+    if (object.type === 'Identifier') {
+      if (
+        (object.name === 'module' || object.name === 'exports') &&
+        isCommonJSGlobal(context, object)
+      ) {
+        chain.unshift(object.name)
+        return chain
+      }
+
+      return
     }
 
-    exp = exp.object
-  } while (exp.type === 'MemberExpression')
+    exp = object
+  }
+}
 
-  return chain
+/** `module as any` or `(module: any)` => `module` */
+function unwrapExpression(node: TSESTree.Expression) {
+  while (
+    node.type === 'TSAsExpression' ||
+    node.type === 'TSNonNullExpression' ||
+    node.type === 'TSSatisfiesExpression' ||
+    node.type === 'TSTypeAssertion' ||
+    // @ts-expect-error -- Flow type cast (module: any)
+    node.type === 'TypeCastExpression' ||
+    // @ts-expect-error -- Flow as cast (module as any)
+    node.type === 'AsExpression'
+  ) {
+    node = node.expression
+  }
+
+  return node
 }
 
 export type MessageId = 'ExportNamedDeclaration' | 'AssignmentExpression'
@@ -95,11 +130,16 @@ export default createRule<[], MessageId>({
       },
 
       AssignmentExpression(node) {
-        if (node.left.type !== 'MemberExpression') {
+        const left = unwrapExpression(node.left)
+
+        if (left.type !== 'MemberExpression') {
           return
         }
 
-        const chain = accessorChain(node.left)
+        const chain = commonjsAccessorChain(context, left)
+        if (chain == null) {
+          return
+        }
 
         // Assignments to module.exports
         // Deeper assignments are ignored since they just modify what's already being exported

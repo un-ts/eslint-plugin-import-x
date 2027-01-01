@@ -183,6 +183,98 @@ ruleTester.run('group-exports', rule, {
       export { method1 } from './module-1'
     `,
     }),
+
+    // `exports` and `module` declared in the file are not the CommonJS ones
+    tValid({
+      code: `
+        function setup(exports) {
+          exports.first = true
+          exports.second = true
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        function setup(module) {
+          module.exports = {}
+          return () => { module.exports.first = true }
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        function setup(module) {
+          function inner() {
+            type module = number
+            module.exports.first = true
+            module.exports.second = true
+          }
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        function setup(module) {
+          function middle() {
+            function inner() {
+              type module = number
+              module.exports.first = true
+              module.exports.second = true
+            }
+          }
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        import module from './module'
+        module.exports.first = true
+        module.exports.second = true
+      `,
+    }),
+    // top-level declarations in script mode resolve to the global scope
+    tValid({
+      code: `
+        const exports = {}
+        exports.first = true
+        exports.second = true
+      `,
+      languageOptions: { parserOptions: { sourceType: 'script' } },
+    }),
+
+    // neither are properties of another object
+    tValid({
+      code: `
+        class Plugin {
+          constructor() {
+            this.exports.first = true
+            this.exports.second = true
+          }
+        }
+      `,
+    }),
+    tValid({
+      code: `
+        load().module.exports = {}
+        load().module.exports.first = true
+      `,
+    }),
+    // dynamic computed properties keep their place, so nested mutations are ignored
+    tValid({
+      code: `
+        exports[getKey()].first = true
+        exports[getKey()].second = true
+        module.exports[getKey()].first = true
+        module.exports[getKey()].second = true
+      `,
+    }),
+    // static nested properties are still ignored
+    tValid({
+      code: `
+        exports.item.first = true
+        exports.item.second = true
+      `,
+    }),
   ],
   invalid: [
     tInvalid({
@@ -341,6 +433,121 @@ ruleTester.run('group-exports', rule, {
         { messageId: 'ExportNamedDeclaration' },
       ],
     }),
+    tInvalid({
+      code: `
+        function setup(exports, module) {
+          exports.local = true
+          module.exports = {}
+        }
+        exports.first = true
+        module.exports.second = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 6 },
+        { messageId: 'AssignmentExpression', line: 7 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        exports.first = true
+        exports.second = true
+      `,
+      languageOptions: {
+        globals: { exports: 'writable' },
+        parserOptions: { sourceType: 'script' },
+      },
+      errors: [
+        { messageId: 'AssignmentExpression' },
+        { messageId: 'AssignmentExpression' },
+      ],
+    }),
+    // an ambient Flow declaration doesn't shadow the CommonJS one
+    tInvalid({
+      code: `
+        declare var exports: any
+        exports.first = true
+        exports.second = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 3 },
+        { messageId: 'AssignmentExpression', line: 4 },
+      ],
+    }),
+    // a nested Flow type alias doesn't shadow the CommonJS objects
+    tInvalid({
+      code: `
+        function setup() {
+          type module = number
+          module.exports.first = true
+          module.exports.second = true
+        }
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 4 },
+        { messageId: 'AssignmentExpression', line: 5 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        function setup() {
+          type exports = number
+          exports.first = true
+          exports.second = true
+        }
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 4 },
+        { messageId: 'AssignmentExpression', line: 5 },
+      ],
+    }),
+    // a parameter default can't see the function body's variable
+    tInvalid({
+      code: `
+        function setup(callback = () => {
+          type exports = number
+          exports.first = true
+          exports.second = true
+        }) {
+          var exports = {}
+        }
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 4 },
+        { messageId: 'AssignmentExpression', line: 5 },
+      ],
+    }),
+    // Flow casts don't hide the CommonJS object
+    tInvalid({
+      code: `
+        (module: any).exports.first = true;
+        (module: any).exports.second = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 2 },
+        { messageId: 'AssignmentExpression', line: 3 },
+      ],
+    }),
+    // direct dynamic computed exports are still exports
+    tInvalid({
+      code: `
+        exports[getKey()] = true
+        exports[otherKey()] = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 2 },
+        { messageId: 'AssignmentExpression', line: 3 },
+      ],
+    }),
+    tInvalid({
+      code: `
+        module.exports[getKey()] = true
+        module.exports[otherKey()] = true
+      `,
+      errors: [
+        { messageId: 'AssignmentExpression', line: 2 },
+        { messageId: 'AssignmentExpression', line: 3 },
+      ],
+    }),
   ],
 })
 
@@ -375,6 +582,53 @@ describe('TypeScript', () => {
         `,
         filename: 'foo.d.ts',
       }),
+      tValid({
+        code: `
+          function setup(module: unknown) {
+            (module as any).exports.first = true;
+            (module as any).exports.second = true
+          }
+        `,
+        filename: 'foo.ts',
+      }),
+      // a wrapped object that is not the CommonJS one
+      tValid({
+        code: `
+          (module.x as any).exports.first = true;
+          (module.x as any).exports.second = true
+        `,
+        filename: 'foo.ts',
+      }),
+      // a dynamic computed property keeps its depth when the target is wrapped
+      tValid({
+        code: `
+          (exports[getKey()].first as any) = true;
+          (exports[getKey()].second as any) = true
+        `,
+        filename: 'foo.ts',
+      }),
+      tValid({
+        code: `
+          (module.exports[getKey()].first as any) = true;
+          (module.exports[getKey()].second as any) = true
+        `,
+        filename: 'foo.ts',
+      }),
+      // computed identifier keys are dynamic properties, not `module.exports`
+      tValid({
+        code: `
+          module[exports].first = true;
+          module[exports].second = true
+        `,
+        filename: 'foo.ts',
+      }),
+      tValid({
+        code: `
+          (module as any)[exports].first = true;
+          (module as any)[exports].second = true
+        `,
+        filename: 'foo.ts',
+      }),
     ],
     invalid: [
       tInvalid({
@@ -388,6 +642,184 @@ describe('TypeScript', () => {
         errors: [
           { messageId: 'ExportNamedDeclaration', line: 2 },
           { messageId: 'ExportNamedDeclaration', line: 3 },
+        ],
+      }),
+      // ambient declarations and type-only imports only type the CommonJS one
+      ...[
+        'declare const module: any',
+        'declare function module(): void',
+        'declare class module { static exports: any }',
+        'declare enum module { exports }',
+        'declare namespace module { let exports: any }',
+        "import type module from './types'",
+        "import { type module } from './types'",
+        "import type module = require('./types')",
+      ].map(declaration =>
+        tInvalid({
+          code: `
+            ${declaration}
+            module.exports = {}
+            module.exports.first = true
+          `,
+          filename: 'foo.ts',
+          errors: [
+            { messageId: 'AssignmentExpression', line: 3 },
+            { messageId: 'AssignmentExpression', line: 4 },
+          ],
+        }),
+      ),
+      ...[
+        '(module as any)',
+        '(<any>module)',
+        '(module satisfies any)',
+        'module!',
+      ].map(object =>
+        tInvalid({
+          code: `
+              ${object}.exports.first = true;
+              ${object}.exports.second = true
+            `,
+          filename: 'foo.ts',
+          errors: [
+            { messageId: 'AssignmentExpression', line: 2 },
+            { messageId: 'AssignmentExpression', line: 3 },
+          ],
+        }),
+      ),
+      tInvalid({
+        code: `
+          (module as any).exports = {};
+          (module as any).exports.a = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports as any).a = true;
+          (exports as any).b = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (module.exports as any).a = true;
+          (module.exports as any).b = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports.a as any) = true;
+          (exports.b as any) = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          exports.a! = true;
+          exports.b! = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (module.exports as any) = {};
+          module.exports.a = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports[getKey()] as any) = true;
+          exports[otherKey()] = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          module['exports'].first = true;
+          module['exports'].second = true
+        `,
+        filename: 'foo.ts',
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+    ],
+  })
+})
+
+describe('Flow as casts', () => {
+  const hermesRuleTester = new TSESLintRuleTester({
+    languageOptions: {
+      parser: cjsRequire(parsers.HERMES),
+      parserOptions: {
+        ecmaVersion: 6,
+        sourceType: 'module',
+      },
+    },
+  })
+
+  hermesRuleTester.run('group-exports', rule, {
+    valid: [],
+    invalid: [
+      tInvalid({
+        code: `
+          (module as any).exports.first = true;
+          (module as any).exports.second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (exports as any).first = true;
+          (exports as any).second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
+        ],
+      }),
+      tInvalid({
+        code: `
+          (module.exports as any).first = true;
+          (module.exports as any).second = true;
+        `,
+        errors: [
+          { messageId: 'AssignmentExpression', line: 2 },
+          { messageId: 'AssignmentExpression', line: 3 },
         ],
       }),
     ],
