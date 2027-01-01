@@ -399,7 +399,7 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
       // @ts-expect-error - legacy parser type
       case 'TSAbstractClassDeclaration':
       case 'TSModuleDeclaration': {
-        addOwnExport(walk, (n.declaration.id as TSESTree.Identifier).name, {
+        addOwnExport(walk, getRoot(n.declaration.id!).name, {
           getDoc: walk.captureDoc(n),
           kind: declarationKind(n.declaration),
         })
@@ -626,7 +626,7 @@ function inferNamespaceMembers(
         })
       }
     } else if ('id' in namespaceDecl) {
-      addOwnExport(target, (namespaceDecl.id as TSESTree.Identifier).name, {
+      addOwnExport(target, getRoot(namespaceDecl.id!).name, {
         getDoc: walk.captureDoc(moduleBlockNode),
         inferred: true,
         kind: declarationKind(namespaceDecl),
@@ -1126,10 +1126,9 @@ const declTypes = new Set([
   'TSModuleDeclaration',
 ])
 
-/** `A.B.C` → `A` */
-function getRoot(node: TSESTree.TSQualifiedName): TSESTree.Identifier {
-  if (node.left.type === 'TSQualifiedName') {
-    return getRoot(node.left)
-  }
-  return node.left as TSESTree.Identifier
+/** `A.B.C` → `A`, `A` → `A` */
+function getRoot(node: TSESTree.Node): TSESTree.Identifier {
+  return node.type === 'TSQualifiedName'
+    ? getRoot(node.left)
+    : (node as TSESTree.Identifier)
 }

@@ -390,6 +390,15 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     },
   }),
 
+  // `export namespace foo.bar {}` exports `foo`
+  tValid({
+    code: 'import * as ns from "./typescript-qualified-namespace"; ns.foo.bar.baz',
+    settings: {
+      'import-x/parsers': { [parsers.TS]: ['.ts'] },
+      'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+    },
+  }),
+
   ...(SYNTAX_VALID_CASES as RuleRunTests<typeof rule>['valid']),
 
   tValid({

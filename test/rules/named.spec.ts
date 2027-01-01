@@ -668,12 +668,34 @@ describe('TypeScript', () => {
     }),
   ]
 
+  // `export namespace foo.bar {}` exports `foo`
+  valid = [
+    ...valid,
+    tValid({
+      code: `import { foo } from "./typescript-qualified-namespace"`,
+      settings,
+    }),
+  ]
+  invalid = [
+    ...invalid,
+    tInvalid({
+      code: `import { bar } from "./typescript-qualified-namespace"`,
+      settings,
+      errors: [createNotFoundError('bar', './typescript-qualified-namespace')],
+    }),
+  ]
+
   // `declare namespace foo.bar.baz {}` adds only `bar` to `foo`; `baz` and
   // the block's members live further down the chain
   valid = [
     ...valid,
     tValid({
       code: `import { topLevel, bar, qux } from "./typescript-export-assign-qualified-namespace"`,
+      settings,
+    }),
+    // `namespace quux.corge {}` in the block of `foo`
+    tValid({
+      code: `import { quux } from "./typescript-export-assign-qualified-namespace"`,
       settings,
     }),
     // the type of the variable has more members than the namespace
