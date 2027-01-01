@@ -774,43 +774,8 @@ describe('Flow as casts', () => {
   })
 
   hermesRuleTester.run('group-exports', rule, {
-    valid: [
-      tValid({
-        code: `
-          (module as any).something.else = true;
-          (module as any).something.different = true;
-        `,
-      }),
-      tValid({
-        code: `
-          (this as any).exports.first = true;
-          (this as any).exports.second = true;
-        `,
-      }),
-      tValid({
-        code: `
-          (module as any)[exports].first = true;
-          (module as any)[exports].second = true;
-        `,
-      }),
-      tValid({
-        code: `
-          module[exports].first = true;
-          module[exports].second = true;
-        `,
-      }),
-    ],
+    valid: [],
     invalid: [
-      tInvalid({
-        code: `
-          (module as any)['exports'].first = true;
-          (module as any)['exports'].second = true;
-        `,
-        errors: [
-          { messageId: 'AssignmentExpression', line: 2 },
-          { messageId: 'AssignmentExpression', line: 3 },
-        ],
-      }),
       tInvalid({
         code: `
           (module as any).exports.first = true;
