@@ -1,6 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
-import { createRule } from '../utils/index.js'
+import { createRule, removeBeforeFrom } from '../utils/index.js'
 
 function getEmptyBlockRange(tokens: TSESTree.Token[], index: number) {
   const token = tokens[index]
@@ -79,7 +79,11 @@ export default createRule({
                   node,
                   messageId: 'emptyNamed',
                   fix(fixer) {
-                    return fixer.removeRange(getEmptyBlockRange(pTokens, idx))
+                    return removeBeforeFrom(
+                      fixer,
+                      context.sourceCode,
+                      getEmptyBlockRange(pTokens, idx),
+                    )
                   },
                 })
               } else {
