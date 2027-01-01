@@ -61,7 +61,7 @@ function unwrapExpression(node: TSESTree.Expression) {
     node.type === 'TSNonNullExpression' ||
     node.type === 'TSSatisfiesExpression' ||
     node.type === 'TSTypeAssertion' ||
-    // @ts-expect-error -- flow `as` case
+    // @ts-expect-error -- Flow type cast (module: any)
     node.type === 'TypeCastExpression'
   ) {
     node = node.expression
