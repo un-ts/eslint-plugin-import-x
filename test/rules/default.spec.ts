@@ -7,6 +7,7 @@ import {
   createRuleTestCaseFunctions,
   SYNTAX_VALID_CASES,
   parsers,
+  testFilePath,
 } from '../utils.js'
 import type { RuleRunTests } from '../utils.js'
 
@@ -294,6 +295,16 @@ if (!CASE_SENSITIVE_FS) {
 }
 
 describe('TypeScript', () => {
+  // knows `package/worker?query`, and leaves a further query to the bundler
+  const packageQueryResolver = {
+    name: 'package-query',
+    interfaceVersion: 3 as const,
+    resolve: (specifier: string) =>
+      /^package\/worker\?query(?:\?|$)/.test(specifier)
+        ? { found: true, path: testFilePath('import-query/worker.ts') }
+        : { found: false },
+  }
+
   ruleTester.run(`default`, rule, {
     valid: [
       tValid({
@@ -303,6 +314,23 @@ describe('TypeScript', () => {
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
         },
       }),
+      tValid({
+        code: `import foobar from "package/worker?query?raw"`,
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver-next': [packageQueryResolver],
+        },
+      }),
+      // bundlers give an import with a query a default export of their own
+      ...['raw', 'url', 'worker', 'worker&inline'].map(query =>
+        tValid({
+          code: `import foobar from "./import-query/worker?${query}"`,
+          settings: {
+            'import-x/parsers': { [parsers.TS]: ['.ts'] },
+            'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+          },
+        }),
+      ),
       tValid({
         code: `import foobar from "./typescript-export-assign-default"`,
         settings: {
@@ -475,6 +503,20 @@ describe('TypeScript', () => {
     ],
 
     invalid: [
+      // a package can list a name with its query in `exports`
+      tInvalid({
+        code: `import foobar from "package/worker?query"`,
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver-next': [packageQueryResolver],
+        },
+        errors: [
+          {
+            messageId: 'noDefaultExport',
+            data: { module: 'package/worker?query' },
+          },
+        ],
+      }),
       tInvalid({
         code: `import foobar from "./typescript"`,
         settings: {

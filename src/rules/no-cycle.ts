@@ -171,9 +171,13 @@ export default createRule<[Options?], MessageId>({
           return // ignore type imports and re-exports
         }
 
-        const imported = ModuleInfo.get(sourceNode.value, context)
+        // `ModuleInfo.get` leaves out imports with a query for the bundler, but
+        // the cycle check doesn't depend on what they export
+        const importedPath = resolve(sourceNode.value, context)
+        const imported =
+          importedPath && ModuleInfo.getResolved(importedPath, context)
 
-        if (imported == null) {
+        if (!imported) {
           return // no-unresolved territory
         }
 

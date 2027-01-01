@@ -1438,6 +1438,14 @@ describe('TypeScript', function () {
           'import-x/resolver': { 'eslint-import-resolver-typescript': true },
         },
       }),
+      // bundlers give an import with a query a default export of their own
+      tValid({
+        code: `import source from './import-query/main?raw'`,
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+      }),
     ],
     invalid: [],
   })

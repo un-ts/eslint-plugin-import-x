@@ -586,6 +586,26 @@ describe('no-unused-modules', () => {
     })
   })
 
+  // a re-export uses what it exports, also with a query
+  typescriptRuleTester.run('no-unused-modules', rule, {
+    valid: [
+      tValid({
+        options: [
+          {
+            unusedExports: true,
+            src: [testFilePath('./no-unused-modules/query')],
+          },
+        ],
+        code: 'export const a = 1',
+        filename: testFilePath('./no-unused-modules/query/a.ts'),
+        settings: {
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+      }),
+    ],
+    invalid: [],
+  })
+
   // // test for export from
   ruleTester.run('no-unused-modules', rule, {
     valid: [

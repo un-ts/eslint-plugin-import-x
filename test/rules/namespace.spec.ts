@@ -353,6 +353,15 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     },
   }),
 
+  // bundlers decide what an import with a query exports
+  tValid({
+    code: `import * as ns from "./import-query/worker?raw"; ns.default`,
+    settings: {
+      'import-x/parsers': { [parsers.TS]: ['.ts'] },
+      'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+    },
+  }),
+
   tValid({
     code: `import { foobar } from "./typescript-declare-interface"`,
     settings: {

@@ -63,6 +63,14 @@ ruleTester.run('no-named-as-default-member', rule, {
         'import-x/resolver': { 'eslint-import-resolver-typescript': true },
       },
     }),
+    // bundlers give an import with a query a default export of their own
+    tValid({
+      code: 'import main from "./import-query/main?custom"; main.named;',
+      settings: {
+        'import-x/parsers': { [parsers.TS]: ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    }),
     // a type-only `export import` alias is not a value member
     tValid({
       code: 'import obj from "./typescript-export-import-equals"; obj.TypeOnlyFs;',
