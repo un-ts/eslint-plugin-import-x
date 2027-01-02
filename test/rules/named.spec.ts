@@ -525,6 +525,11 @@ describe('TypeScript', () => {
   }
 
   let valid: RuleRunTests<typeof rule>['valid'] = [
+    // an ESM declaration file with only import types may declare anything
+    tValid({
+      code: `import { foo } from './typescript-declaration-esm-pkg/import-types-only-barrel'`,
+      settings,
+    }),
     tValid({
       code: `import x from './typescript-export-assign-object'`,
       languageOptions: {

@@ -433,6 +433,11 @@ describe('TypeScript', () => {
 
   ruleTester.run('export (literal type names)', rule, {
     valid: [
+      // an ESM declaration file with only import types may declare anything
+      tValid({
+        code: 'export * from "./typescript-declaration-esm-pkg/import-types-only"',
+        ...parserConfig,
+      }),
       tValid({
         code: `
           const local = 1;

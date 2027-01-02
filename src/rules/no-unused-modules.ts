@@ -40,6 +40,7 @@ import {
   readPkgUp,
   visit,
   getValue,
+  getImportTypeUsage,
 } from '../utils/index.js'
 import { listFiles } from '../utils/list-files-with-node-fs.js'
 import type { FileEnumeratorApi } from '../utils/list-files-with-node-fs.js'
@@ -254,6 +255,15 @@ const prepareImportsAndExports = (
           }
         }
         imports.set(key, localImport)
+      }
+
+      for (const { path, name } of currentExports.importTypes) {
+        if (isNodeModule(path)) {
+          continue
+        }
+        const localImport = imports.get(path) || new Set()
+        localImport.add(name === undefined ? NAMESPACE_KEY : toKey(name))
+        imports.set(path, localImport)
       }
       importList.set(file, imports)
 
@@ -846,6 +856,23 @@ export default createRule<Options[], MessageId>({
       visit(node, context.sourceCode.visitorKeys, {
         ImportExpression(child) {
           processDynamicImport((child as TSESTree.ImportExpression).source)
+        },
+        TSImportType(child) {
+          const usage = getImportTypeUsage(child as TSESTree.TSImportType)
+          if (usage === undefined) {
+            return
+          }
+          const p = resolve(usage.source.value, context)
+          if (p == null || isNodeModule(p)) {
+            return
+          }
+          if (usage.name === undefined) {
+            newNamespaceImports.add(p)
+          } else if (usage.name === DEFAULT) {
+            newDefaultImports.add(p)
+          } else {
+            newImports.set(usage.name, p)
+          }
         },
         CallExpression(child_) {
           const child = child_ as TSESTree.CallExpression
