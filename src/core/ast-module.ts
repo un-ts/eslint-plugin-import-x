@@ -12,6 +12,7 @@ import type {
 import { countModuleSurface } from '../utils/barrel-file.js'
 import type { ModuleSurface } from '../utils/barrel-file.js'
 import { getValue } from '../utils/get-value.js'
+import { getImportTypeUsage } from '../utils/import-type-usage.js'
 import { lazy } from '../utils/lazy-value.js'
 import { parse } from '../utils/parse.js'
 import { recursivePatternCapture } from '../utils/recursive-pattern-capture.js'
@@ -111,6 +112,13 @@ export interface AstModuleFacts {
   exportCount?: number
   /** Import declarations, keyed by resolved path. */
   imports: Map<string, ModuleImportDeclaration[]>
+  /**
+   * `import('…').Foo` types by resolved path. Kept apart from `imports`: they
+   * are erased, so they never form a runtime edge.
+   */
+  importTypes: Array<{ path: string; name: string | undefined }>
+  /** Analyzed only for its import types: no ESM syntax and no `import()`. */
+  onlyImportTypes?: true
   defaultExportSourceName?: DefaultExportSourceName
   /** Lazily parse the module-level doc block (carrying an `@module` tag). */
   getModuleDoc?: () => DocCommentBlock | undefined
@@ -164,8 +172,8 @@ interface Walk {
 function noDocCapture(): undefined {}
 
 /**
- * A necessary condition for a dynamic `import()` anywhere in the file: the
- * `import` keyword followed by `(`, with only trivia between.
+ * A necessary condition for a dynamic `import()` or an import type anywhere in
+ * the file: the `import` keyword followed by `(`, with only trivia between.
  *
  * {@link scanDynamicImports} is the one part of extraction that walks the
  * _whole_ AST rather than just `Program.body`, and it costs about half of all
@@ -210,8 +218,8 @@ export function allowsSyntheticDefault(context: ChildContext): boolean {
  *   `moduleInfoCache` for the life of the process. Pass `false` and the
  *   analysis retains nothing but its own extracted facts.
  * @returns `null` when the file is not unambiguously a module (and has no
- *   dynamic imports) — CommonJS territory, unanalyzable to rules. Parse
- *   failures return facts carrying `errors` and no exports.
+ *   dynamic imports or import types) — CommonJS territory, unanalyzable to
+ *   rules. Parse failures return facts carrying `errors` and no exports.
  */
 export function analyzeAstModule(
   filepath: string,
@@ -226,6 +234,7 @@ export function analyzeAstModule(
     reexports: new Map(),
     starExports: [],
     imports: new Map(),
+    importTypes: [],
   }
 
   let ast: TSESTree.Program
@@ -266,14 +275,18 @@ export function analyzeAstModule(
     ast,
   }
 
-  // dynamic `import()` anywhere makes an otherwise-CJS file analyzable
-  const hasDynamicImports =
-    DYNAMIC_IMPORT_HINT_PATTERN.test(content) &&
-    scanDynamicImports(walk, visitorKeys)
+  // `import()` or an import type anywhere makes an otherwise-CJS file analyzable
+  const { hasDynamicImports, hasImportTypes } =
+    DYNAMIC_IMPORT_HINT_PATTERN.test(content)
+      ? scanDynamicImports(walk, visitorKeys)
+      : { hasDynamicImports: false, hasImportTypes: false }
 
   const unambiguouslyESM = lazy(() => isUnambiguousModule(ast))
   if (!hasDynamicImports && !unambiguouslyESM()) {
-    return null
+    if (!hasImportTypes) {
+      return null
+    }
+    facts.onlyImportTypes = true
   }
 
   for (const n of ast.body) {
@@ -1000,12 +1013,13 @@ function namespaceTargetOf(
 
 // ─── everything below is statement-independent ─────────────────────────────
 
-/** Record `import('…')` edges anywhere in the AST. */
+/** Record `import('…')` edges and import types anywhere in the AST. */
 function scanDynamicImports(
   walk: Walk,
   visitorKeys: TSESLint.SourceCode.VisitorKeys | null,
-): boolean {
+): { hasDynamicImports: boolean; hasImportTypes: boolean } {
   let hasDynamicImports = false
+  let hasImportTypes = false
 
   function processDynamicImport(source: TSESTree.CallExpressionArgument) {
     hasDynamicImports = true
@@ -1041,9 +1055,20 @@ function scanDynamicImports(
         processDynamicImport(node.arguments[0])
       }
     },
+    TSImportType(node) {
+      hasImportTypes = true
+      const usage = getImportTypeUsage(node as TSESTree.TSImportType)
+      if (usage === undefined) {
+        return
+      }
+      const p = walk.remotePath(usage.source.value)
+      if (p != null) {
+        walk.facts.importTypes.push({ path: p, name: usage.name })
+      }
+    },
   })
 
-  return hasDynamicImports
+  return { hasDynamicImports, hasImportTypes }
 }
 
 /** The AST-route counterpart of the lexer's `deriveDefaultExportSourceName`. */

@@ -296,6 +296,14 @@ if (!CASE_SENSITIVE_FS) {
 describe('TypeScript', () => {
   ruleTester.run(`default`, rule, {
     valid: [
+      // an ESM declaration file with only import types may declare anything
+      tValid({
+        code: `import foobar from "./typescript-declaration-esm-pkg/import-types-only"`,
+        settings: {
+          'import-x/parsers': { [parsers.TS]: ['.ts'] },
+          'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+        },
+      }),
       tValid({
         code: `import foobar from "./typescript-default"`,
         settings: {

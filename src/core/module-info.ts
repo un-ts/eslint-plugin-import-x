@@ -602,6 +602,8 @@ export class ModuleInfo {
         lexed.reexports.length +
         starReexportCount,
       imports,
+      // the lexers never see TypeScript
+      importTypes: [],
       defaultExportSourceName: lexed.defaultExportSourceName,
     }
   }
@@ -624,6 +626,8 @@ export class ModuleInfo {
     info.defaultExportSourceName = facts.defaultExportSourceName
     info.surface = facts.surface
     info.exportCount = facts.exportCount
+    info.importTypes = facts.importTypes
+    info.onlyImportTypes = facts.onlyImportTypes
     // captured before the `esModuleInterop` synthesis below, so a default only
     // that block added is not mistaken for one the source declares
     info.hasSourceDefaultExport = facts.ownExports.has('default')
@@ -737,6 +741,10 @@ export class ModuleInfo {
   readonly starExports: Array<Omit<ModuleReexportRecord, 'local'>> = []
   /** @internal Imported modules, keyed by resolved path. */
   readonly imports = new Map<string, ModuleInfoImport>()
+  /** @internal `import('…')` types, not part of {@link imports}. */
+  declare importTypes: AstModuleFacts['importTypes']
+  /** @internal See `AstModuleFacts.onlyImportTypes`. */
+  declare onlyImportTypes?: true
 
   /** @internal Lazily parse the module-level doc block (AST route only). */
   declare moduleDocGetter?: () => DocCommentBlock | undefined
@@ -789,14 +797,15 @@ export class ModuleInfo {
   ) {}
 
   /**
-   * Whether the module is only analyzed for its dynamic `import()` calls and
-   * may be CommonJS, so that nothing is known about what it exports.
+   * Whether nothing is known about what the module exports: it is only analyzed
+   * for its dynamic `import()` calls and may be CommonJS, or only for its
+   * import types, as a declaration file of `declare module` blocks is.
    */
   get hasUnknownExports(): boolean {
     return (
       this.parseError === undefined &&
       this.format === 'ambiguous' &&
-      mayBeCommonJS(this)
+      (this.onlyImportTypes || mayBeCommonJS(this))
     )
   }
 

@@ -305,6 +305,33 @@ describe('ModuleInfo', () => {
     }
   })
 
+  it('keeps import types apart from the imports', () => {
+    const context = {
+      ...fakeContext,
+      settings: {
+        'import-x/parsers': { '@typescript-eslint/parser': ['.ts'] },
+        'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+      },
+    } as RuleContext
+    const moduleInfo = ModuleInfo.get(
+      './no-unused-modules/import-type/consumer',
+      context,
+    )!
+    // erased at compile time, so no edge for `no-cycle` to follow
+    expect(moduleInfo.getImports().size).toBe(0)
+    expect(
+      moduleInfo.importTypes.map(({ path: p, name }) => [
+        path.basename(p),
+        name,
+      ]),
+    ).toEqual([
+      ['types.ts', 'Foo'],
+      ['types.ts', 'Color'],
+      ['default.ts', 'default'],
+      ['module.ts', undefined],
+    ])
+  })
+
   it('does not return a cached copy after modification', done => {
     const firstAccess = ModuleInfo.get('./mutator', fakeContext)
     expect(firstAccess).toBeDefined()

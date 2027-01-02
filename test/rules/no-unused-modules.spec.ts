@@ -586,6 +586,115 @@ describe('no-unused-modules', () => {
     })
   })
 
+  describe('import types', () => {
+    const options: RuleOptions = [
+      {
+        unusedExports: true,
+        src: [testFilePath('./no-unused-modules/import-type')],
+      },
+    ]
+    const fixture = (name: string) =>
+      testFilePath(`./no-unused-modules/import-type/${name}`)
+
+    typescriptRuleTester.run('no-unused-modules', rule, {
+      valid: [
+        // `Foo` and `Color` are used by consumer.ts
+        tValid({
+          code: 'export interface Foo {}; export enum Color { Red }',
+          filename: fixture('types.ts'),
+          options,
+        }),
+        tValid({
+          code: 'export default interface Bar {}',
+          filename: fixture('default.ts'),
+          options,
+        }),
+        // `typeof import()` uses the whole module
+        tValid({
+          code: 'export const a = 1; export const b = 2',
+          filename: fixture('module.ts'),
+          options,
+        }),
+        // used by global.d.ts, which has no import or export
+        tValid({
+          code: 'export interface App {}',
+          filename: fixture('app.ts'),
+          options,
+        }),
+      ],
+      invalid: [
+        tInvalid({
+          code: 'export interface Foo {}; export interface Unused {}',
+          filename: fixture('types.ts'),
+          options,
+          errors: [createUnusedError('Unused')],
+        }),
+      ],
+    })
+
+    // the import types are removed at runtime
+    typescriptRuleTester.run('no-unused-modules', rule, {
+      valid: [
+        tValid({
+          code: 'type Foo = string',
+          filename: fixture('runtime-consumer.ts'),
+          options,
+        }),
+      ],
+      invalid: [],
+    })
+
+    typescriptRuleTester.run('no-unused-modules', rule, {
+      valid: [],
+      invalid: [
+        tInvalid({
+          code: 'export interface Foo {}; export default interface Bar {}',
+          filename: fixture('runtime-types.ts'),
+          options,
+          errors: [createUnusedError('Foo'), createUnusedError('default')],
+        }),
+        tInvalid({
+          code: 'export const a = 1',
+          filename: fixture('runtime-module.ts'),
+          options,
+          errors: [createUnusedError('a')],
+        }),
+      ],
+    })
+
+    // and added again
+    typescriptRuleTester.run('no-unused-modules', rule, {
+      valid: [
+        tValid({
+          code: `
+            type Foo = import('./runtime-types').Foo
+            type Bar = import('./runtime-types').default
+            type All = typeof import('./runtime-module')
+          `,
+          filename: fixture('runtime-consumer.ts'),
+          options,
+        }),
+      ],
+      invalid: [],
+    })
+
+    typescriptRuleTester.run('no-unused-modules', rule, {
+      valid: [
+        tValid({
+          code: 'export interface Foo {}; export default interface Bar {}',
+          filename: fixture('runtime-types.ts'),
+          options,
+        }),
+        tValid({
+          code: 'export const a = 1',
+          filename: fixture('runtime-module.ts'),
+          options,
+        }),
+      ],
+      invalid: [],
+    })
+  })
+
   // // test for export from
   ruleTester.run('no-unused-modules', rule, {
     valid: [

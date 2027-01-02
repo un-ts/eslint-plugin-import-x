@@ -361,6 +361,15 @@ let valid: RuleRunTests<typeof rule>['valid'] = [
     },
   }),
 
+  // an ESM declaration file with only import types may declare anything
+  tValid({
+    code: 'import * as ns from "./typescript-declaration-esm-pkg/import-types-only"; ns.foo',
+    settings: {
+      'import-x/parsers': { [parsers.TS]: ['.ts'] },
+      'import-x/resolver': { 'eslint-import-resolver-typescript': true },
+    },
+  }),
+
   tValid({
     code: 'export * from "typescript/lib/typescript.d"',
     settings: {

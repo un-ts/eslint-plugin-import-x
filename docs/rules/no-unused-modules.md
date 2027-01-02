@@ -9,6 +9,7 @@ Reports:
 - modules without any exports
 - individual exports not being statically `import`ed or `require`ed from other modules in the same project
 - dynamic imports are supported if argument is a literal string
+- TypeScript import types, such as `import('./types').Foo`, count as a use
 
 > [!NOTE]
 > Files are enumerated with ESLint's `FileEnumerator` when it is available. With flat config and no eslintrc, and on ESLint 10 where `FileEnumerator` is removed, files are listed from the file system instead: `node_modules` and dot directories are skipped, and flat config `ignores` are not applied, so narrow `src` and `ignoreExports` instead.
