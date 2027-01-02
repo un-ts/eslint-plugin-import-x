@@ -1,5 +1,8 @@
 declare namespace foo {
   function topLevel(): void
+  namespace quux.corge {
+    function nested(): void
+  }
 }
 
 declare namespace foo.bar.baz {

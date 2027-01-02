@@ -399,7 +399,7 @@ function handleExportNamed(walk: Walk, n: TSESTree.ExportNamedDeclaration) {
       // @ts-expect-error - legacy parser type
       case 'TSAbstractClassDeclaration':
       case 'TSModuleDeclaration': {
-        addOwnExport(walk, (n.declaration.id as TSESTree.Identifier).name, {
+        addDeclaredExport(walk, n.declaration.id!, {
           getDoc: walk.captureDoc(n),
           kind: declarationKind(n.declaration),
         })
@@ -626,7 +626,7 @@ function inferNamespaceMembers(
         })
       }
     } else if ('id' in namespaceDecl) {
-      addOwnExport(target, (namespaceDecl.id as TSESTree.Identifier).name, {
+      addDeclaredExport(target, namespaceDecl.id!, {
         getDoc: walk.captureDoc(moduleBlockNode),
         inferred: true,
         kind: declarationKind(namespaceDecl),
@@ -937,6 +937,21 @@ function addImportDeclaration(
   }
 }
 
+/** `namespace A.B {}` exports `A`, and keeps the doc of an earlier `A`. */
+function addDeclaredExport(
+  walk: Walk,
+  id: TSESTree.Node,
+  { getDoc, ...meta }: AstOwnExport,
+): void {
+  const { name } = getRoot(id)
+  const earlier =
+    id.type === 'TSQualifiedName' ? walk.facts.ownExports.get(name) : undefined
+  addOwnExport(walk, name, {
+    ...meta,
+    getDoc: earlier?.getDoc ? () => getDoc?.() ?? earlier.getDoc?.() : getDoc,
+  })
+}
+
 function addOwnExport(walk: Walk, name: string, meta: AstOwnExport): void {
   const previous = walk.facts.ownExports.get(name)
   if (previous === undefined) {
@@ -1126,10 +1141,9 @@ const declTypes = new Set([
   'TSModuleDeclaration',
 ])
 
-/** `A.B.C` → `A` */
-function getRoot(node: TSESTree.TSQualifiedName): TSESTree.Identifier {
-  if (node.left.type === 'TSQualifiedName') {
-    return getRoot(node.left)
-  }
-  return node.left as TSESTree.Identifier
+/** `A.B.C` → `A`, `A` → `A` */
+function getRoot(node: TSESTree.Node): TSESTree.Identifier {
+  return node.type === 'TSQualifiedName'
+    ? getRoot(node.left)
+    : (node as TSESTree.Identifier)
 }

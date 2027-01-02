@@ -484,6 +484,21 @@ describe('TypeScript', () => {
         ],
         ...parserConfig,
       }),
+      // `export namespace foo.bar {}` adds to `foo`, which stays deprecated
+      tInvalid({
+        code: "import { foo } from './typescript-deprecated-qualified-namespace'",
+        errors: [
+          createDeprecatedDescError('Use something else', 'ImportSpecifier'),
+        ],
+        ...parserConfig,
+      }),
+      tInvalid({
+        code: "import { quux } from './typescript-export-assign-deprecated-qualified-namespace'",
+        errors: [
+          createDeprecatedDescError('Use something else', 'ImportSpecifier'),
+        ],
+        ...parserConfig,
+      }),
       // the listed `default` counts with `esModuleInterop`, too
       tInvalid({
         code: "import Old from './typescript-export-assign-namespace-scopes'",
