@@ -368,6 +368,81 @@ describe('no-unused-modules', () => {
     })
   })
 
+  describe('imports of the same name from several modules', () => {
+    const options: RuleOptions = [
+      {
+        unusedExports: true,
+        src: [testFilePath('./no-unused-modules/same-name')],
+      },
+    ]
+    const fixture = (name: string) =>
+      testFilePath(`./no-unused-modules/same-name/${name}.js`)
+
+    ruleTester.run('no-unused-modules', rule, {
+      valid: [
+        tValid({
+          code: 'export const foo = 1',
+          filename: fixture('a'),
+          options,
+        }),
+      ],
+      invalid: [
+        tInvalid({
+          code: 'export const foo = 2',
+          filename: fixture('b'),
+          options,
+          errors: [createUnusedError('foo')],
+        }),
+      ],
+    })
+
+    // the import is moved from `./a` to `./b` at runtime
+    ruleTester.run('no-unused-modules', rule, {
+      valid: [
+        tValid({
+          code: "import { foo } from './b'",
+          filename: fixture('consumer'),
+          options,
+        }),
+        tValid({
+          code: 'export const foo = 2',
+          filename: fixture('b'),
+          options,
+        }),
+      ],
+      invalid: [
+        tInvalid({
+          code: 'export const foo = 1',
+          filename: fixture('a'),
+          options,
+          errors: [createUnusedError('foo')],
+        }),
+      ],
+    })
+
+    // both are imported now
+    ruleTester.run('no-unused-modules', rule, {
+      valid: [
+        tValid({
+          code: "import { foo } from './a'; import { foo as bar } from './b'",
+          filename: fixture('consumer'),
+          options,
+        }),
+        tValid({
+          code: 'export const foo = 1',
+          filename: fixture('a'),
+          options,
+        }),
+        tValid({
+          code: 'export const foo = 2',
+          filename: fixture('b'),
+          options,
+        }),
+      ],
+      invalid: [],
+    })
+  })
+
   // tests for exports
   ruleTester.run('no-unused-modules', rule, {
     valid: [
