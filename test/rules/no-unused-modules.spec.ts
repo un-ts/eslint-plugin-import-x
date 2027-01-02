@@ -169,6 +169,30 @@ describe('no-unused-modules', () => {
     ],
   })
 
+  describe('missingExports with TypeScript exports', () => {
+    typescriptRuleTester.run('no-unused-modules', rule, {
+      valid: [
+        'export declare function foo(): void',
+        'export namespace Foo { export const a = 1 }',
+        'export declare namespace Foo.Bar { const a: number }',
+        "import * as ns from 'a'; export import Foo = ns.Foo",
+        'declare const foo: number; export = foo',
+      ].map(code => tValid({ code, options: missingExportsOptions })),
+      invalid: [
+        tInvalid({
+          code: 'namespace Foo { export const a = 1 }',
+          options: missingExportsOptions,
+          errors: [{ messageId: 'notFound' }],
+        }),
+        tInvalid({
+          code: 'declare function foo(): void',
+          options: missingExportsOptions,
+          errors: [{ messageId: 'notFound' }],
+        }),
+      ],
+    })
+  })
+
   describe('missingExports with star re-exports', () => {
     ruleTester.run('no-unused-modules', rule, {
       // @typescript-eslint/parser is the default and is covered above

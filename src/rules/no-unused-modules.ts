@@ -114,6 +114,27 @@ function forEachDeclarationIdentifier(
 }
 
 /**
+ * The name exported by a TypeScript declaration that
+ * `forEachDeclarationIdentifier` doesn't cover: `export declare function foo():
+ * void`, `export namespace Foo {}` and `export import Foo = Bar.Foo`.
+ */
+function getTSDeclarationName(declaration: TSESTree.Node | null) {
+  if (
+    declaration?.type !== 'TSDeclareFunction' &&
+    declaration?.type !== 'TSModuleDeclaration' &&
+    declaration?.type !== 'TSImportEqualsDeclaration'
+  ) {
+    return
+  }
+  let id: TSESTree.Node | null = declaration.id
+  // `export namespace A.B {}` exports `A`
+  while (id?.type === 'TSQualifiedName') {
+    id = id.left
+  }
+  return id?.type === 'Identifier' ? id.name : undefined
+}
+
+/**
  * List of imports per file.
  *
  * Represented by a two-level Map to a Set of identifiers. The upper-level Map
@@ -742,7 +763,10 @@ export default createRule<Options[], MessageId>({
       const newExportIdentifiers = new Set<ExportKey>()
 
       for (const s of node.body) {
-        if (s.type === 'ExportDefaultDeclaration') {
+        if (
+          s.type === 'ExportDefaultDeclaration' ||
+          s.type === 'TSExportAssignment'
+        ) {
           newExportIdentifiers.add(DEFAULT_KEY)
         }
         if (s.type === 'ExportNamedDeclaration') {
@@ -754,6 +778,10 @@ export default createRule<Options[], MessageId>({
           forEachDeclarationIdentifier(s.declaration!, name => {
             newExportIdentifiers.add(name)
           })
+          const tsName = getTSDeclarationName(s.declaration)
+          if (tsName) {
+            newExportIdentifiers.add(tsName)
+          }
         }
         if (s.type === 'ExportAllDeclaration') {
           if (s.exported) {
